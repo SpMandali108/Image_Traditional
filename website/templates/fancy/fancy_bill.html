@@ -247,27 +247,7 @@
                     <div class="info-lbl">Total Amount</div>
                     <div class="fin-val" id="billTotal">&#8377;{{ "%.2f"|format(financials.total_price) }}</div>
                 </div>
-                <div class="fin-box">
-                    <div class="info-lbl">Amount Paid</div>
-                    <div class="fin-val" id="billPaid" style="color:#5ee396;">&#8377;{{ "%.2f"|format(financials.amount_paid) }}</div>
-                </div>
-                <div class="fin-box">
-                    <div class="info-lbl">Remaining Balance</div>
-                    <div class="fin-val" id="billBal" style="color:#f4d35e;">&#8377;{{ "%.2f"|format(financials.remaining_balance) }}</div>
-                </div>
             </div>
-
-            {% if payments %}
-            <div class="info-box" style="margin-bottom:1.5rem;">
-                <div class="info-lbl">Payment History</div>
-                {% for pm in payments %}
-                <div style="font-size:0.86rem;margin-bottom:0.25rem;">
-                    &#8377;{{ "%.2f"|format(pm.amount|float) }} &mdash; {{ pm.note or 'Payment' }}
-                    {% if pm.date %} ({{ pm.date.strftime('%d-%m-%Y') if pm.date.strftime is defined else pm.date }}){% endif %}
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
 
             <div class="actions-bar">
                 <a class="btn-gold" href="{{ url_for('fancy.fancy_bill_pdf', booking_id=booking_id, cycle_id=cycle_id) }}">
@@ -275,7 +255,7 @@
                 </a>
                 {% if primary_mobile %}
                 <a class="btn-wa"
-                   href="https://wa.me/91{{ primary_mobile }}?text={{ ('*Image Traditional - Fancy Booking Invoice*\n\nDear *' ~ booking.name ~ '*,\nTotal Bill: ₹' ~ ('%.2f'|format(financials.total_price)) ~ '\nPaid: ₹' ~ ('%.2f'|format(financials.amount_paid)) ~ '\nBalance Due: ₹' ~ ('%.2f'|format(financials.remaining_balance)) ~ '\n\nView Digital Bill & PDF:\n' ~ request.url) | urlencode }}"
+                   href="https://wa.me/91{{ primary_mobile }}?text={{ ('*Image Traditional - Fancy Booking Invoice*\n\nDear *' ~ booking.name ~ '*,\nTotal Bill: ₹' ~ ('%.2f'|format(financials.total_price)) ~ '\n\nView Digital Bill & PDF:\n' ~ request.url) | urlencode }}"
                    target="_blank">
                     💬 Send via WhatsApp
                 </a>
@@ -284,51 +264,7 @@
                 <a href="/fancy_listing" style="color:#d4af37;font-size:0.85rem;margin-left:auto;">← Back to Bookings</a>
                 {% endif %}
             </div>
-
-            {% if is_admin and not cycle_locked and financials.remaining_balance > 0 %}
-            <div class="collect-box" id="collectBox">
-                <div class="info-lbl">Collect Remaining Payment</div>
-                <form id="collectForm" style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
-                    <input type="number" id="collectAmt" min="1" max="{{ financials.remaining_balance }}" step="1"
-                           value="{{ financials.remaining_balance }}"
-                           style="padding:0.55rem 0.8rem;border-radius:6px;border:1px solid rgba(212,175,55,0.3);background:#0a1929;color:#e8eaf6;width:160px;">
-                    <input type="text" id="collectNote" placeholder="Payment note (optional)"
-                           style="padding:0.55rem 0.8rem;border-radius:6px;border:1px solid rgba(212,175,55,0.3);background:#0a1929;color:#e8eaf6;flex:1;min-width:180px;">
-                    <button type="submit" class="btn-gold">Record Payment</button>
-                </form>
-                <div id="collectMsg" style="margin-top:0.5rem;font-size:0.85rem;"></div>
-            </div>
-            {% endif %}
         </div>
     </div>
 </div>
-
-{% if is_admin and not cycle_locked and financials.remaining_balance > 0 %}
-<script>
-document.getElementById('collectForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    const amt = parseFloat(document.getElementById('collectAmt').value || '0');
-    const note = document.getElementById('collectNote').value.trim();
-    const msgEl = document.getElementById('collectMsg');
-    if (!confirm(`Confirm collecting ₹${amt.toFixed(2)}?`)) return;
-    try {
-        const res = await fetch('/fancy/collect_payment/{{ booking_id }}', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ amount: amt, note: note })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-            msgEl.style.color = '#ff8b7d';
-            msgEl.textContent = data.error || 'Payment failed';
-            return;
-        }
-        location.reload();
-    } catch (err) {
-        msgEl.style.color = '#ff8b7d';
-        msgEl.textContent = 'Network error';
-    }
-});
-</script>
-{% endif %}
 {% endblock %}

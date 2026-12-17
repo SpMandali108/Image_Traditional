@@ -1504,9 +1504,7 @@ $(function () {
             const waText = encodeURIComponent(
                 `*Image Traditional - Fancy Booking Invoice*\n\n` +
                 `Dear *${nameVal}*,\n` +
-                `Total Bill: ₹${Number(resData.total_price || 0).toFixed(2)}\n` +
-                `Paid: ₹${Number(resData.amount_paid || 0).toFixed(2)}\n` +
-                `Balance Due: ₹${Number(resData.remaining_balance || 0).toFixed(2)}\n\n` +
+                `Total Bill: ₹${Number(resData.total_price || 0).toFixed(2)}\n\n` +
                 `View Digital Bill & PDF:\n${fullBillUrl}`
             );
 
