@@ -47,9 +47,66 @@ if not mongo_url:
 import certifi
 
 
+def _build_standard_uri(parsed, userinfo_prefix, srv_host, hosts, txt_params):
+    """Assemble a standard mongodb:// URI from resolved SRV hosts and TXT options."""
+    from urllib.parse import parse_qsl, urlencode, urlunsplit
+
+    merged_params = dict(txt_params)
+    for k, v in parse_qsl(parsed.query, keep_blank_values=True):
+        merged_params[k] = v
+    merged_params.setdefault("tls", "true")
+    if srv_host.endswith(".mongodb.net"):
+        merged_params.setdefault("authSource", "admin")
+
+    new_netloc = f"{userinfo_prefix}{','.join(f'{h}:{p}' for h, p in hosts)}"
+    new_query = urlencode(merged_params)
+    return urlunsplit(("mongodb", new_netloc, parsed.path, new_query, ""))
+
+
+def _resolve_srv_txt_via_windows_dns(srv_host):
+    """Use Windows Resolve-DnsName when direct UDP port 53 queries time out."""
+    import json
+    import subprocess
+    from urllib.parse import parse_qsl
+
+    ps_script = (
+        f"$srv = @(Resolve-DnsName -Name '_mongodb._tcp.{srv_host}' -Type SRV -ErrorAction Stop | "
+        "Where-Object { $_.NameTarget } | Select-Object NameTarget, Port); "
+        f"$txt = @(Resolve-DnsName -Name '{srv_host}' -Type TXT -ErrorAction SilentlyContinue | "
+        "ForEach-Object { $_.Strings }); "
+        "@{ srv = $srv; txt = $txt } | ConvertTo-Json -Compress -Depth 4"
+    )
+    proc = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps_script],
+        capture_output=True,
+        text=True,
+        timeout=8,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return [], []
+
+    payload = json.loads(proc.stdout.strip())
+    srv_items = payload.get("srv") or []
+    if isinstance(srv_items, dict):
+        srv_items = [srv_items]
+    hosts = [
+        (str(item["NameTarget"]).rstrip("."), int(item.get("Port") or 27017))
+        for item in srv_items
+        if item.get("NameTarget")
+    ]
+
+    txt_items = payload.get("txt") or []
+    if isinstance(txt_items, str):
+        txt_items = [txt_items]
+    txt_str = "&".join(str(t) for t in txt_items if t)
+    txt_params = parse_qsl(txt_str, keep_blank_values=True) if txt_str else []
+    return hosts, txt_params
+
+
 def _resolve_srv_to_standard_uri(uri):
-    """Expand a mongodb+srv:// URI via public DNS fallback when local DNS blocks SRV queries."""
-    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    """Expand a mongodb+srv:// URI via public DNS or OS-native DNS fallback when local Do53 fails."""
+    from urllib.parse import parse_qsl, urlsplit
     import dns.resolver
 
     parsed = urlsplit(uri)
@@ -57,11 +114,11 @@ def _resolve_srv_to_standard_uri(uri):
     srv_host = parsed.netloc.rsplit("@", 1)[-1].split(":")[0]
 
     fallback_servers = ["8.8.8.8", "8.8.4.4", "1.1.1.1", "9.9.9.9"]
-    for attempt in range(2):
+    for _ in range(1):
         res = dns.resolver.Resolver(configure=False)
         res.nameservers = fallback_servers
         res.timeout = 1.5
-        res.lifetime = 6.0
+        res.lifetime = 4.0
         try:
             srv_ans = res.resolve(f"_mongodb._tcp.{srv_host}", "SRV")
             hosts = [
@@ -76,26 +133,26 @@ def _resolve_srv_to_standard_uri(uri):
                 txt_res = dns.resolver.Resolver(configure=False)
                 txt_res.nameservers = fallback_servers
                 txt_res.timeout = 1.5
-                txt_res.lifetime = 5.0
+                txt_res.lifetime = 4.0
                 txt_ans = txt_res.resolve(srv_host, "TXT")
                 txt_str = "&".join(b"".join(r.strings).decode("utf-8") for r in txt_ans)
                 txt_params = parse_qsl(txt_str, keep_blank_values=True)
             except Exception:
                 pass
 
-            merged_params = dict(txt_params)
-            for k, v in parse_qsl(parsed.query, keep_blank_values=True):
-                merged_params[k] = v
-            merged_params.setdefault("tls", "true")
-            if srv_host.endswith(".mongodb.net"):
-                merged_params.setdefault("authSource", "admin")
-
-            new_netloc = f"{userinfo_prefix}{','.join(f'{h}:{p}' for h, p in hosts)}"
-            new_query = urlencode(merged_params)
             print("[DB DNS] System DNS timed out for SRV lookup; resolved cluster hosts via fallback DNS.", flush=True)
-            return urlunsplit(("mongodb", new_netloc, parsed.path, new_query, ""))
+            return _build_standard_uri(parsed, userinfo_prefix, srv_host, hosts, txt_params)
         except Exception:
             continue
+
+    if os.name == "nt":
+        try:
+            hosts, txt_params = _resolve_srv_txt_via_windows_dns(srv_host)
+            if hosts:
+                print("[DB DNS] Direct Do53 timed out; resolved cluster hosts via Windows DNS client.", flush=True)
+                return _build_standard_uri(parsed, userinfo_prefix, srv_host, hosts, txt_params)
+        except Exception:
+            pass
 
     return uri
 
@@ -112,6 +169,7 @@ def _init_mongo_client(uri):
                 res.timeout = 1.5
                 res.lifetime = 3.0
                 res.resolve(f"_mongodb._tcp.{srv_host}", "SRV")
+                res.resolve(srv_host, "TXT")
             except Exception:
                 target_uri = _resolve_srv_to_standard_uri(uri)
         except Exception:
