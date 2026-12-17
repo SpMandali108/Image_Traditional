@@ -720,12 +720,15 @@ def validate_and_resolve_booking_products(
     end_date,
     submitted_cycle_id=None,
     exclude_booking_id=None,
+    pricing_mode=None,
+    overall_amount=None,
 ):
     """
     Server-side validation of all products in a multi-product Fancy booking.
     Verifies category validity, non-empty product name, cycle ownership,
     duplicate restriction, and computes line_total & booking total_price server-side
-    without inventory coupling or product codes.
+    without inventory coupling or product codes. Supports both per-product ('per_item')
+    and single overall booking ('overall') pricing modes.
     """
     if not selected_cycle:
         raise ValueError("No active or selected Fancy booking cycle found.")
@@ -747,6 +750,19 @@ def validate_and_resolve_booking_products(
 
     valid_categories = get_cycle_categories(database, selected_cycle)
     valid_cat_keys = {normalize_category_key(c): c for c in valid_categories}
+
+    mode = str(pricing_mode or "per_item").strip().lower()
+    is_overall_mode = mode in ("overall", "total")
+
+    if is_overall_mode:
+        try:
+            overall_val = float(overall_amount if overall_amount not in ("", None) else 0)
+        except (TypeError, ValueError):
+            raise ValueError("Invalid overall amount.")
+        if overall_val < 0:
+            raise ValueError("Overall amount cannot be negative.")
+    else:
+        overall_val = None
 
     resolved_products = []
     seen_line_keys = set()
@@ -788,15 +804,18 @@ def validate_and_resolve_booking_products(
             )
         seen_line_keys.add(line_key)
 
-        raw_unit_price = item.get("unit_price", item.get("price", 0))
-        try:
-            unit_price = float(raw_unit_price if raw_unit_price not in ("", None) else 0)
-        except (TypeError, ValueError):
-            raise ValueError(f"Product #{idx}: Invalid price value.")
-        if unit_price < 0:
-            raise ValueError(f"Product #{idx}: Price cannot be negative.")
-
-        line_total = round(unit_price * qty, 2)
+        if is_overall_mode:
+            unit_price = 0.0
+            line_total = 0.0
+        else:
+            raw_unit_price = item.get("unit_price", item.get("price", 0))
+            try:
+                unit_price = float(raw_unit_price if raw_unit_price not in ("", None) else 0)
+            except (TypeError, ValueError):
+                raise ValueError(f"Product #{idx}: Invalid price value.")
+            if unit_price < 0:
+                raise ValueError(f"Product #{idx}: Price cannot be negative.")
+            line_total = round(unit_price * qty, 2)
 
         resolved_products.append({
             "category": canonical_cat,
@@ -807,29 +826,38 @@ def validate_and_resolve_booking_products(
             "details": details,
         })
 
-    total_price = round(sum(p["line_total"] for p in resolved_products), 2)
+    if is_overall_mode:
+        total_price = round(overall_val, 2)
+    else:
+        total_price = round(sum(p["line_total"] for p in resolved_products), 2)
     return resolved_products, total_price
 
 
 def compute_booking_financials(booking_doc):
     """
     Computes total_price, amount_paid, and remaining_balance from persisted booking data.
-    Backward-compatible with legacy single-product Fancy bookings.
+    Backward-compatible with legacy single-product Fancy bookings and supports overall pricing.
     """
     if not booking_doc:
         return {"total_price": 0.0, "amount_paid": 0.0, "remaining_balance": 0.0}
 
     products = booking_doc.get("products")
-    if isinstance(products, list) and len(products) > 0:
-        total_price = round(
+    pricing_mode = str(booking_doc.get("pricing_mode") or "").strip().lower()
+    stored_total = round(float(booking_doc.get("total_price", booking_doc.get("price", 0)) or 0), 2)
+
+    if pricing_mode in ("overall", "total"):
+        total_price = stored_total
+    elif isinstance(products, list) and len(products) > 0:
+        products_sum = round(
             sum(
                 float(p.get("line_total", float(p.get("unit_price", 0) or 0) * int(p.get("quantity", 1) or 1)) or 0)
                 for p in products if isinstance(p, dict)
             ),
             2,
         )
+        total_price = stored_total if (products_sum == 0 and stored_total > 0) else products_sum
     else:
-        total_price = round(float(booking_doc.get("total_price", booking_doc.get("price", 0)) or 0), 2)
+        total_price = stored_total
 
     payments = booking_doc.get("payments")
     if isinstance(payments, list) and len(payments) > 0:

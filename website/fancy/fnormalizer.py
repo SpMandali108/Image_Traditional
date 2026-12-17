@@ -384,13 +384,29 @@ def normalize_booking(b):
             except ValueError:
                 continue
 
-    # Structured multi-product bookings (new format): emit exact line items directly
+    # Structured multi-product bookings (new format): emit exact line items directly,
+    # or distribute overall booking_price proportionally by units when priced overall
     structured_products = b.get("products")
     if isinstance(structured_products, list) and len(structured_products) > 0:
+        valid_items = [p for p in structured_products if isinstance(p, dict)]
+        is_overall_mode = str(b.get("pricing_mode") or "").strip().lower() in ("overall", "total")
+        sum_line_rev = 0.0
+        total_units = 0
+        for p in valid_items:
+            try:
+                u = max(1, int(p.get("quantity", 1) or 1))
+            except (TypeError, ValueError):
+                u = 1
+            total_units += u
+            try:
+                sum_line_rev += float(p.get("line_total", float(p.get("unit_price", 0) or 0) * u) or 0)
+            except (TypeError, ValueError):
+                pass
+
+        distribute_overall = (is_overall_mode or sum_line_rev == 0) and booking_price > 0 and total_units > 0
+
         structured_results = []
-        for p in structured_products:
-            if not isinstance(p, dict):
-                continue
+        for p in valid_items:
             raw_dress = str(p.get("dress") or p.get("details") or booking_costume or "").strip()
             canon_prod = canonicalize_product_name(raw_dress) if raw_dress else canonicalize_product_name(booking_costume)
             raw_cat = str(p.get("category") or booking_costume or "").strip()
@@ -399,12 +415,15 @@ def normalize_booking(b):
                 units = max(1, int(p.get("quantity", 1) or 1))
             except (TypeError, ValueError):
                 units = 1
-            try:
-                alloc_rev = float(
-                    p.get("line_total", float(p.get("unit_price", 0) or 0) * units) or 0
-                )
-            except (TypeError, ValueError):
-                alloc_rev = 0.0
+            if distribute_overall:
+                alloc_rev = (booking_price * units) / total_units
+            else:
+                try:
+                    alloc_rev = float(
+                        p.get("line_total", float(p.get("unit_price", 0) or 0) * units) or 0
+                    )
+                except (TypeError, ValueError):
+                    alloc_rev = 0.0
             structured_results.append({
                 "canonical_product": canon_prod,
                 "canonical_category": canon_cat,

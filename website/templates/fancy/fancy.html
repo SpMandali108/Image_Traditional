@@ -341,6 +341,62 @@ select.form-control option {
 .product-card-body .form-group:last-child { margin-bottom: 0; }
 .product-meta-row .form-group { margin-bottom: 0; }
 
+.products-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.pricing-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    background: var(--navy-input);
+    border: 1px solid var(--border-line);
+    border-radius: 6px;
+}
+
+.mode-pill {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 0.28rem 0.65rem;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.mode-pill:hover { color: var(--text-main); }
+
+.mode-pill.active {
+    background: rgba(212, 175, 55, 0.18);
+    color: var(--gold-light);
+}
+
+.mode-overall .prod-price-col,
+.mode-overall .product-line-total {
+    display: none;
+}
+
+.mode-overall .product-meta-row {
+    grid-template-columns: 95px minmax(0, 1fr);
+}
+
+.overall-amount-wrap {
+    display: none;
+    margin-bottom: 0.2rem;
+}
+
+.mode-overall .overall-amount-wrap {
+    display: block;
+}
+
 .avail-badge {
     display: inline-flex;
     align-items: center;
@@ -709,7 +765,13 @@ select.form-control option {
             <div class="field-error" id="errDates"></div>
 
             <div id="productsContainer" class="products-list"></div>
-            <button type="button" class="btn-text-add" id="addProductBtn">+ Add Another Product</button>
+            <div class="products-actions-bar">
+                <button type="button" class="btn-text-add" id="addProductBtn">+ Add Another Product</button>
+                <div class="pricing-mode-toggle" role="group" aria-label="Amount mode">
+                    <button type="button" class="mode-pill active" data-mode="per_item">Per Product Amount</button>
+                    <button type="button" class="mode-pill" data-mode="overall">Overall Amount</button>
+                </div>
+            </div>
             <div class="field-error" id="errProducts"></div>
 
             <div class="summary-panel">
@@ -722,6 +784,13 @@ select.form-control option {
                     </div>
 
                     <div class="summary-ledger">
+                        <div class="overall-amount-wrap">
+                            <label for="overallAmountInput" class="form-label">
+                                <span>Overall Amount (&#8377;) <span class="label-req">*</span></span>
+                            </label>
+                            <input type="number" class="form-control" id="overallAmountInput" min="0" step="1" value="0" placeholder="Enter total amount" style="font-variant-numeric: tabular-nums; font-weight: 600;">
+                            <div class="field-error" id="errOverall"></div>
+                        </div>
                         <div class="ledger-row">
                             <span>Customer</span>
                             <strong id="sumCustomer">&mdash;</strong>
@@ -784,11 +853,14 @@ $(function () {
     const mobilesContainer = document.getElementById('mobilesContainer');
     const addressesContainer = document.getElementById('addressesContainer');
     const productsContainer = document.getElementById('productsContainer');
+    const overallAmountInput = document.getElementById('overallAmountInput');
+    const modePills = document.querySelectorAll('.mode-pill');
     const matchBanner = document.getElementById('customerMatchBanner');
     const submitBtn = document.getElementById('submitBtn');
 
     let lastLookedUpMobile = '';
     let productSeq = 0;
+    let pricingMode = 'per_item';
 
     // ── Mobile Repeater ──────────────────────────────────────
     function addMobileRow(numberVal = '', isPrimary = false) {
@@ -973,10 +1045,10 @@ $(function () {
                             <input type="number" class="form-control prod-qty" min="1" step="1" value="1" required>
                         </div>
                     </div>
-                    <div class="form-col">
+                    <div class="form-col prod-price-col">
                         <div class="form-group">
-                            <label class="form-label"><span>Unit Price (&#8377;) <span class="label-req">*</span></span></label>
-                            <input type="number" class="form-control prod-price" min="0" step="1" value="0" required>
+                            <label class="form-label"><span>Unit Price (&#8377;)</span></label>
+                            <input type="number" class="form-control prod-price" min="0" step="1" value="0">
                         </div>
                     </div>
                     <div class="form-col">
@@ -1175,11 +1247,39 @@ $(function () {
         }
     });
 
+    function setPricingMode(nextMode) {
+        const prevMode = pricingMode;
+        pricingMode = (nextMode === 'overall') ? 'overall' : 'per_item';
+        form.classList.toggle('mode-overall', pricingMode === 'overall');
+        modePills.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === pricingMode);
+        });
+
+        if (pricingMode === 'overall' && prevMode !== 'overall') {
+            const curOverall = parseFloat(overallAmountInput.value || '0') || 0;
+            if (curOverall === 0) {
+                let itemsSum = 0;
+                productsContainer.querySelectorAll('.product-card').forEach(card => {
+                    const qty = Math.max(1, parseInt(card.querySelector('.prod-qty').value || '1', 10));
+                    const price = Math.max(0, parseFloat(card.querySelector('.prod-price').value || '0'));
+                    itemsSum += qty * price;
+                });
+                if (itemsSum > 0) overallAmountInput.value = String(itemsSum);
+            }
+        }
+        updateSummary();
+    }
+
+    modePills.forEach(btn => {
+        btn.addEventListener('click', () => setPricingMode(btn.dataset.mode));
+    });
+
     nameInput.addEventListener('input', updateSummary);
+    overallAmountInput.addEventListener('input', updateSummary);
 
     function updateSummary() {
         document.getElementById('sumCustomer').textContent = nameInput.value.trim() || '—';
-        let total = 0;
+        let itemsTotal = 0;
         const linesHtml = [];
 
         productsContainer.querySelectorAll('.product-card').forEach((card, idx) => {
@@ -1192,16 +1292,20 @@ $(function () {
             if (lineBadge) lineBadge.textContent = `₹${lineTotal.toFixed(2)}`;
 
             if (cat && dress) {
-                total += lineTotal;
+                itemsTotal += lineTotal;
+                const amtHtml = pricingMode === 'overall' ? '' : `<strong>&#8377;${lineTotal.toFixed(2)}</strong>`;
                 linesHtml.push(`
                     <div class="summary-item-row">
                         <span>${idx + 1}. ${escHtml(cat)} &mdash; ${escHtml(dress)} &times; ${qty}</span>
-                        <strong>&#8377;${lineTotal.toFixed(2)}</strong>
+                        ${amtHtml}
                     </div>
                 `);
             }
         });
 
+        const total = pricingMode === 'overall'
+            ? Math.max(0, parseFloat(overallAmountInput.value || '0') || 0)
+            : itemsTotal;
         document.getElementById('sumTotal').textContent = `₹${total.toFixed(2)}`;
 
         const listEl = document.getElementById('summaryItemsList');
@@ -1320,7 +1424,7 @@ $(function () {
                 hasErr = true;
                 return;
             }
-            if (isNaN(unitPrice) || unitPrice < 0) {
+            if (pricingMode !== 'overall' && (isNaN(unitPrice) || unitPrice < 0)) {
                 showFieldErr('errProducts', `Product ${idx + 1}: Unit price cannot be negative.`);
                 hasErr = true;
                 return;
@@ -1332,12 +1436,13 @@ $(function () {
                 return;
             }
             seenProdKeys.add(dupKey);
-            computedTotal += qty * unitPrice;
+            const effUnitPrice = pricingMode === 'overall' ? 0 : unitPrice;
+            computedTotal += qty * effUnitPrice;
             products.push({
                 category: cat,
                 dress: dress,
                 quantity: qty,
-                unit_price: unitPrice,
+                unit_price: effUnitPrice,
                 details: details,
                 cycle_id: ACTIVE_CYCLE_ID
             });
@@ -1345,6 +1450,16 @@ $(function () {
         if (!hasErr && products.length === 0) {
             showFieldErr('errProducts', 'Please add at least one valid product.');
             hasErr = true;
+        }
+
+        let overallAmt = 0;
+        if (pricingMode === 'overall') {
+            overallAmt = parseFloat(overallAmountInput.value || '0');
+            if (isNaN(overallAmt) || overallAmt < 0) {
+                overallAmountInput.classList.add('is-invalid');
+                showFieldErr('errOverall', 'Overall amount cannot be negative.');
+                hasErr = true;
+            }
         }
 
         if (hasErr) {
@@ -1360,6 +1475,8 @@ $(function () {
             school: $('#school').val() || '',
             start_date: startDateInput.value,
             end_date: endDateInput.value,
+            pricing_mode: pricingMode,
+            overall_amount: pricingMode === 'overall' ? overallAmt : computedTotal,
             products: products,
             amount_paid: 0
         };
@@ -1415,6 +1532,8 @@ $(function () {
             productsContainer.innerHTML = '';
             matchBanner.classList.remove('show');
             lastLookedUpMobile = '';
+            overallAmountInput.value = '0';
+            setPricingMode('per_item');
             addMobileRow('', true);
             addAddressRow('', true);
             addProductCard();
