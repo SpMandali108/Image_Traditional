@@ -1,13 +1,34 @@
 import json
+import io
+import re
 from typing import Counter
-from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify,flash
+from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify, flash, current_app, send_file
 from datetime import datetime, timedelta
 from bson.objectid import ObjectId
+from fpdf import FPDF
 import os
 
 from .fservices import *
 from .fmodels import *
 from ..general.db import *
+from ..general.utils import sanitize_latin1
+from ..general.customer_manager import normalize_mobile
+from .fbooking_service import (
+    normalize_and_validate_mobiles,
+    normalize_and_validate_addresses,
+    extract_customer_mobiles,
+    extract_customer_addresses,
+    build_fancy_customer_mobile_query,
+    upsert_fancy_customer_from_booking,
+    get_cycle_categories,
+    get_cycle_catalog_for_category,
+    upsert_product_to_master,
+    normalize_category_key,
+    validate_and_resolve_booking_products,
+    compute_booking_financials,
+    build_legacy_summary_fields,
+    parse_booking_date_safe,
+)
 
 from website.fancy.fcycle import fancy_cycles
 
@@ -53,69 +74,225 @@ fancy = Blueprint('fancy', __name__)
 @fancy.route('/fancy', methods=['GET', 'POST'])
 def fbook():
     if not session.get('logged_in'):
+        if request.method == 'POST':
+            return jsonify({"error": "Unauthorized"}), 401
         return redirect(url_for('auth.login'))
+
+    selected_cycle = get_selected_cycle()
 
     if request.method == 'POST':
         data = request.get_json(silent=True)
 
         if is_selected_cycle_locked():
+            return jsonify({"error": "Cycle is locked"}), 403
+
+        if not selected_cycle:
+            return jsonify({"error": "No active Fancy booking cycle found"}), 400
+
+        if not data or not isinstance(data, dict):
+            return jsonify({"error": "Invalid JSON payload"}), 400
+
+        # Normalize top-level keys
+        data = {str(k).lower(): v for k, v in data.items()}
+        collection = get_selected_collection()
+
+        # Check explicit cycle_id if sent by frontend
+        submitted_cycle_id = data.get("cycle_id")
+        if submitted_cycle_id and str(submitted_cycle_id).strip() != str(selected_cycle["_id"]):
+            return jsonify({"error": "Submitted cycle does not match the currently selected active cycle."}), 400
+
+        name = str(data.get('name') or '').strip()
+        if not name:
+            return jsonify({"error": "Customer name is required."}), 400
+        name = name.title()
+
+        school = str(data.get('school') or '').strip().title()
+        reference = str(data.get('reference') or '').strip()
+        additional_info = str(data.get('additional_info') or '').strip()
+        start_date = str(data.get('start_date') or '').strip()
+        end_date = str(data.get('end_date') or '').strip()
+
+        req_start = parse_booking_date_safe(start_date)
+        req_end = parse_booking_date_safe(end_date)
+        if not req_start or not req_end:
+            return jsonify({"error": "Valid start date and end date are required."}), 400
+        if req_start > req_end:
+            return jsonify({"error": "End date must be on or after start date."}), 400
+
+        is_multi_product = isinstance(data.get('products'), list)
+
+        if is_multi_product:
+            try:
+                raw_mobiles = data.get('mobiles') if data.get('mobiles') is not None else data.get('mobile')
+                mobiles = normalize_and_validate_mobiles(raw_mobiles)
+
+                raw_addresses = data.get('addresses') if data.get('addresses') is not None else data.get('address')
+                addresses = normalize_and_validate_addresses(raw_addresses)
+
+                resolved_products, total_price = validate_and_resolve_booking_products(
+                    db,
+                    selected_cycle,
+                    data.get('products'),
+                    start_date,
+                    end_date,
+                    submitted_cycle_id=submitted_cycle_id,
+                )
+            except ValueError as ve:
+                return jsonify({"error": str(ve)}), 400
+
+            raw_paid = data.get('amount_paid', data.get('given_price', 0))
+            try:
+                amount_paid = round(float(raw_paid if raw_paid not in ("", None) else 0), 2)
+            except (TypeError, ValueError):
+                return jsonify({"error": "Invalid amount paid."}), 400
+
+            if amount_paid < 0:
+                return jsonify({"error": "Amount paid cannot be negative."}), 400
+            if amount_paid > total_price:
+                return jsonify({
+                    "error": f"Amount paid (₹{amount_paid:.2f}) cannot exceed total amount (₹{total_price:.2f})."
+                }), 400
+
+            remaining_balance = round(max(0.0, total_price - amount_paid), 2)
+            primary_mobile = next(m["number"] for m in mobiles if m["is_primary"])
+            primary_address = next(a["text"] for a in addresses if a["is_primary"])
+            costume_summary, details_summary = build_legacy_summary_fields(resolved_products)
+            now = datetime.utcnow()
+
+            payments = []
+            if amount_paid > 0:
+                payments.append({
+                    "amount": amount_paid,
+                    "date": now,
+                    "note": "Initial booking payment",
+                })
+
+            booking_data = {
+                'name': name,
+                'mobile': primary_mobile,
+                'mobiles': mobiles,
+                'address': primary_address,
+                'addresses': addresses,
+                'school': school,
+                'reference': reference,
+                'additional_info': additional_info,
+                'start_date': req_start.strftime('%Y-%m-%d'),
+                'end_date': req_end.strftime('%Y-%m-%d'),
+                'costume': costume_summary,
+                'details': details_summary,
+                'products': resolved_products,
+                'price': total_price,
+                'total_price': total_price,
+                'amount_paid': amount_paid,
+                'given_price': amount_paid,
+                'remaining_balance': remaining_balance,
+                'payments': payments,
+                'cycle_id': str(selected_cycle['_id']),
+                'taken': False,
+                'returned': False,
+                'timestamp': now,
+            }
+
+            cust_id, _ = upsert_fancy_customer_from_booking(
+                db,
+                name=name,
+                mobiles=mobiles,
+                addresses=addresses,
+                school=school,
+                reference=reference,
+                additional_info=additional_info,
+            )
+
+            if school and school.lower() != 'none':
+                db.School_Master.update_one(
+                    {"name": school},
+                    {"$setOnInsert": {"name": school}},
+                    upsert=True
+                )
+
+            for p in resolved_products:
+                cat = p.get("category")
+                dress_name = p.get("dress")
+                if cat:
+                    db.Costume_Category_Master.update_one(
+                        {"name": cat},
+                        {"$setOnInsert": {"name": cat}},
+                        upsert=True
+                    )
+                if cat and dress_name:
+                    upsert_product_to_master(db, cat, dress_name)
+
+            insert_res = collection.insert_one(booking_data)
+            booking_id = str(insert_res.inserted_id)
+
+            try:
+                log_fancy_action(
+                    name,
+                    primary_mobile,
+                    "create_booking",
+                    f"Booked {len(resolved_products)} product(s) ({costume_summary}) | Total: ₹{total_price:.2f}, Paid: ₹{amount_paid:.2f}, Balance: ₹{remaining_balance:.2f}"
+                )
+            except Exception:
+                pass
+
             return jsonify({
-        "error": "Cycle is locked"
-    }), 403
+                'status': 'success',
+                'booking_id': booking_id,
+                'customer_id': str(cust_id),
+                'cycle_id': str(selected_cycle['_id']),
+                'total_price': total_price,
+                'amount_paid': amount_paid,
+                'remaining_balance': remaining_balance,
+                'bill_url': url_for('fancy.fancy_bill_page', booking_id=booking_id, cycle_id=str(selected_cycle['_id'])),
+                'pdf_url': url_for('fancy.fancy_bill_pdf', booking_id=booking_id, cycle_id=str(selected_cycle['_id'])),
+            }), 200
 
-        if not data:
-            return jsonify({"error": "Invalid JSON"}), 400
-
-        # Normalize keys
-        data = {k.lower(): v for k, v in data.items()}
-
-        mobile = str(data.get('mobile', '')).strip()
-        if not mobile or len(mobile) != 10:
+        # Backward-compatible legacy single-product submission path
+        mobile = normalize_mobile(data.get('mobile', ''))
+        if not mobile or len(mobile) != 10 or not mobile.isdigit():
             return jsonify({"error": "Invalid mobile"}), 400
 
-        collection = get_selected_collection()
-        school = data.get('school', '').strip().title()
-        costume = data.get('costume', '').strip().title()
+        costume = str(data.get('costume') or '').strip().title()
+        if not costume:
+            return jsonify({"error": "Costume category is required"}), 400
 
+        try:
+            price_val = round(float(data.get('price', 0) or 0), 2)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid price"}), 400
+        if price_val < 0:
+            return jsonify({"error": "Price cannot be negative"}), 400
+
+        address_str = str(data.get('address') or '').strip()
         booking_data = {
-    'name': data.get('name', '').strip().title(),
-    'mobile': mobile,
-    'address': data.get('address', '').strip().title(),
-    'school': data.get('school', '').strip().title(),
-    'start_date': data.get('start_date', ''),
-    'end_date': data.get('end_date', ''),
-    'price': float(data.get('price', 0)),
-    'costume': data.get('costume', '').strip().title(),
-    'details': data.get('details', '').strip(),
-    'timestamp': datetime.utcnow()
-}
-
-        customer_data = {
-            'name': booking_data['name'],
+            'name': name,
             'mobile': mobile,
-            'address': booking_data['address'],
-            'school': booking_data['school'],
-            'updated_at': datetime.utcnow()
+            'address': address_str.title() if address_str else '',
+            'school': school,
+            'start_date': req_start.strftime('%Y-%m-%d'),
+            'end_date': req_end.strftime('%Y-%m-%d'),
+            'price': price_val,
+            'costume': costume,
+            'details': str(data.get('details') or '').strip(),
+            'cycle_id': str(selected_cycle['_id']),
+            'timestamp': datetime.utcnow()
         }
 
-        fcustomers.update_one(
-            {'mobile': mobile},
-            {
-                '$set': customer_data,
-                '$setOnInsert': {'created_at': datetime.utcnow()}
-            },
-            upsert=True
+        upsert_fancy_customer_from_booking(
+            db,
+            name=name,
+            mobiles=[{"number": mobile, "is_primary": True}],
+            addresses=[{"text": address_str or "-", "is_primary": True}],
+            school=school,
         )
 
-        # Add school to School_Master if new
-        if school:
+        if school and school.lower() != 'none':
             db.School_Master.update_one(
                 {"name": school},
                 {"$setOnInsert": {"name": school}},
                 upsert=True
             )
 
-        # Add costume category to Costume_Category_Master if new
         if costume:
             db.Costume_Category_Master.update_one(
                 {"name": costume},
@@ -123,24 +300,113 @@ def fbook():
                 upsert=True
             )
 
-        collection.insert_one(booking_data)
+        insert_res = collection.insert_one(booking_data)
+        return jsonify({
+            'status': 'success',
+            'booking_id': str(insert_res.inserted_id),
+            'total_price': price_val,
+            'amount_paid': 0.0,
+            'remaining_balance': price_val,
+        }), 200
 
-        return jsonify({'status': 'success'}), 200
-
-    # ✅ GET request — data is NOT used here
+    # GET request
     schools = sorted(
-    [x["name"] for x in db.School_Master.find({}, {"name": 1})]
-)
-
-    costumes = sorted(
-        [x["name"] for x in db.Costume_Category_Master.find({}, {"name": 1})]
+        [x["name"] for x in db.School_Master.find({}, {"name": 1}) if x.get("name")]
     )
+    costumes = get_cycle_categories(db, selected_cycle)
 
     return render_template(
         "fancy/fancy.html",
         schools=schools,
-        costumes=costumes
+        costumes=costumes,
+        selected_cycle=selected_cycle,
+        cycle_id=str(selected_cycle["_id"]) if selected_cycle else "",
+        cycle_locked=is_selected_cycle_locked(),
     )
+
+
+@fancy.route('/api/fancy/categories', methods=['GET'])
+def api_fancy_categories():
+    if not session.get('logged_in'):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    selected_cycle = get_selected_cycle()
+    if not selected_cycle:
+        return jsonify({"error": "No Fancy cycle selected"}), 400
+
+    req_cycle_id = request.args.get('cycle_id', '').strip()
+    if req_cycle_id and req_cycle_id != str(selected_cycle["_id"]):
+        return jsonify({"error": "Requested cycle does not match selected cycle"}), 400
+
+    return jsonify({
+        "cycle_id": str(selected_cycle["_id"]),
+        "cycle_name": selected_cycle.get("name", ""),
+        "categories": get_cycle_categories(db, selected_cycle),
+    })
+
+
+@fancy.route('/api/fancy/products', methods=['GET', 'POST'])
+def api_fancy_products():
+    if not session.get('logged_in'):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    selected_cycle = get_selected_cycle()
+    if not selected_cycle:
+        return jsonify({"error": "No Fancy cycle selected"}), 400
+
+    if request.method == 'POST':
+        if is_selected_cycle_locked():
+            return jsonify({"error": "Selected Fancy booking cycle is locked."}), 403
+
+        data = request.get_json(silent=True) or {}
+        req_cycle_id = str(data.get('cycle_id') or '').strip()
+        if req_cycle_id and req_cycle_id != str(selected_cycle["_id"]):
+            return jsonify({"error": "Requested cycle does not match selected active cycle"}), 400
+
+        raw_cat = str(data.get('category') or '').strip()
+        raw_dress = str(data.get('dress') or '').strip()
+        if not raw_cat or not raw_dress:
+            return jsonify({"error": "Both category and product name are required."}), 400
+
+        valid_cats = get_cycle_categories(db, selected_cycle)
+        valid_cat_map = {normalize_category_key(c): c for c in valid_cats}
+        cat_key = normalize_category_key(raw_cat)
+        if cat_key not in valid_cat_map:
+            return jsonify({"error": f"Invalid category '{raw_cat}' for selected cycle."}), 400
+
+        canonical_cat = valid_cat_map[cat_key]
+        try:
+            saved = upsert_product_to_master(db, canonical_cat, raw_dress)
+        except ValueError as ve:
+            return jsonify({"error": str(ve)}), 400
+
+        return jsonify({
+            "status": "success",
+            "cycle_id": str(selected_cycle["_id"]),
+            "category": saved["category"],
+            "dress": saved["dress"],
+            "created": saved["created"],
+        }), 200
+
+    req_cycle_id = request.args.get('cycle_id', '').strip()
+    if req_cycle_id and req_cycle_id != str(selected_cycle["_id"]):
+        return jsonify({"error": "Requested cycle does not match selected active cycle"}), 400
+
+    category = request.args.get('category', '').strip()
+    if not category:
+        return jsonify({"products": [], "cycle_id": str(selected_cycle["_id"])})
+
+    start_date = request.args.get('start_date', '').strip() or None
+    end_date = request.args.get('end_date', '').strip() or None
+
+    products_list = get_cycle_catalog_for_category(
+        db, selected_cycle, category, start_date=start_date, end_date=end_date
+    )
+    return jsonify({
+        "cycle_id": str(selected_cycle["_id"]),
+        "category": category,
+        "products": products_list,
+    })
 
 @fancy.route("/fancy_listing",methods=['GET','POST'])
 def flisting():
@@ -160,7 +426,10 @@ def flisting():
 def delete_booking(id):
 
     if not session.get('logged_in'):
-        return jsonify(success=False)
+        return jsonify(success=False, message="Unauthorized"), 401
+
+    if is_selected_cycle_locked():
+        return jsonify(success=False, message="Selected cycle is locked"), 403
 
     collection = get_selected_collection()
 
@@ -170,38 +439,427 @@ def delete_booking(id):
 
     return jsonify(success=True)
 
-@fancy.route('/update_booking', methods=['POST'])
-def update_booking():
+
+def _find_fancy_booking_and_cycle(booking_id, cycle_id=None):
+    """Finds a Fancy booking by ID within the given cycle_id, selected cycle, or all cycles."""
+    try:
+        oid = ObjectId(booking_id)
+    except Exception:
+        return None, None
+
+    if cycle_id:
+        cyc = get_cycle_by_id(cycle_id)
+        if cyc and cyc.get("collection_name"):
+            doc = db[cyc["collection_name"]].find_one({"_id": oid})
+            if doc:
+                return doc, cyc
+
+    sel = get_selected_cycle()
+    if sel and sel.get("collection_name"):
+        doc = db[sel["collection_name"]].find_one({"_id": oid})
+        if doc:
+            return doc, sel
+
+    for cyc in get_all_cycles():
+        col_name = cyc.get("collection_name")
+        if col_name:
+            doc = db[col_name].find_one({"_id": oid})
+            if doc:
+                return doc, cyc
+
+    return None, None
+
+
+@fancy.route('/fancy_bill/<booking_id>', methods=['GET'])
+def fancy_bill_page(booking_id):
+    cycle_id = request.args.get('cycle_id', '').strip() or None
+    booking, cycle = _find_fancy_booking_and_cycle(booking_id, cycle_id=cycle_id)
+    if not booking:
+        return "Booking not found", 404
+
+    financials = compute_booking_financials(booking)
+    mobiles = extract_customer_mobiles(booking)
+    addresses = extract_customer_addresses(booking)
+    products = booking.get("products") if isinstance(booking.get("products"), list) and booking.get("products") else [
+        {
+            "category": booking.get("costume") or "General",
+            "dress": booking.get("details") or booking.get("costume") or "Costume",
+            "quantity": 1,
+            "unit_price": financials["total_price"],
+            "line_total": financials["total_price"],
+            "details": booking.get("details") or "",
+        }
+    ]
+    primary_mobile = next((m["number"] for m in mobiles if m.get("is_primary")), str(booking.get("mobile") or ""))
+    cid_str = str(cycle["_id"]) if cycle else ""
+
+    return render_template(
+        "fancy/fancy_bill.html",
+        booking=booking,
+        booking_id=str(booking["_id"]),
+        cycle=cycle,
+        cycle_id=cid_str,
+        cycle_locked=(not cycle or (cycle.get("status") != "active" and not cycle.get("edit_override", False))),
+        mobiles=mobiles,
+        primary_mobile=primary_mobile,
+        addresses=addresses,
+        products=products,
+        financials=financials,
+        payments=booking.get("payments") or [],
+        is_admin=bool(session.get("logged_in")),
+    )
+
+
+@fancy.route('/fancy_bill_pdf/<booking_id>', methods=['GET'])
+def fancy_bill_pdf(booking_id):
+    cycle_id = request.args.get('cycle_id', '').strip() or None
+    booking, cycle = _find_fancy_booking_and_cycle(booking_id, cycle_id=cycle_id)
+    if not booking:
+        return "Booking not found", 404
+
+    financials = compute_booking_financials(booking)
+    mobiles = extract_customer_mobiles(booking)
+    addresses = extract_customer_addresses(booking)
+    products = booking.get("products") if isinstance(booking.get("products"), list) and booking.get("products") else [
+        {
+            "category": booking.get("costume") or "General",
+            "dress": booking.get("details") or booking.get("costume") or "Costume",
+            "quantity": 1,
+            "unit_price": financials["total_price"],
+            "line_total": financials["total_price"],
+            "details": booking.get("details") or "",
+        }
+    ]
+
+    class FancyPDF(FPDF):
+        def header(self):
+            self.set_fill_color(10, 17, 32)
+            self.rect(0, 0, 210, 40, 'F')
+            logo_path = os.path.join(current_app.root_path, "static", "Home_Img", "favicon.png")
+            if os.path.exists(logo_path):
+                self.image(logo_path, 15, 9, 22)
+            self.set_text_color(212, 175, 55)
+            self.set_font('helvetica', 'B', 20)
+            self.set_xy(42, 9)
+            self.cell(0, 9, 'IMAGE TRADITIONAL', ln=1)
+            self.set_text_color(241, 245, 249)
+            self.set_font('helvetica', '', 8.5)
+            self.set_xy(42, 19)
+            self.multi_cell(95, 4.2, "Nr. Laxminarayan Bus-stand, Opp Prarabdh Soc.\nManinagar(E), Ahmedabad-08", align='L')
+            self.set_text_color(212, 175, 55)
+            self.set_font('helvetica', 'B', 9.5)
+            self.set_xy(135, 10)
+            self.cell(60, 5, "Prakash Mandali: 9428610384", align='R', ln=1)
+            self.set_text_color(241, 245, 249)
+            self.set_font('helvetica', '', 8.5)
+            self.set_xy(135, 16)
+            self.cell(60, 5, "Fancy Dress Rental Invoice", align='R', ln=1)
+            self.set_xy(135, 22)
+            self.cell(60, 5, f"Date: {datetime.now().strftime('%d-%b-%Y')}", align='R', ln=1)
+            self.ln(18)
+
+        def footer(self):
+            self.set_y(-15)
+            self.set_font('helvetica', 'I', 8)
+            self.set_text_color(148, 163, 184)
+            self.cell(0, 10, f'Page {self.page_no()}/{{nb}} | Image Traditional Fancy Rental Invoice', align='C')
+
+    pdf = FancyPDF('P', 'mm', 'A4')
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.set_y(44)
+
+    pdf.set_font('helvetica', 'B', 11)
+    pdf.set_text_color(15, 23, 42)
+    pdf.cell(0, 7, "CUSTOMER & BOOKING DETAILS", ln=1)
+    pdf.set_draw_color(212, 175, 55)
+    pdf.set_line_width(0.5)
+    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+    pdf.ln(3)
+
+    def _kv_line(label, value):
+        pdf.set_font('helvetica', 'B', 9)
+        pdf.set_text_color(100, 116, 139)
+        pdf.set_x(15)
+        pdf.cell(34, 5.2, sanitize_latin1(f"{label}:"), border=0)
+        pdf.set_font('helvetica', '', 9.5)
+        pdf.set_text_color(15, 23, 42)
+        pdf.multi_cell(146, 5.2, sanitize_latin1(str(value or "-")), border=0, align='L')
+
+    mobiles_str = ", ".join(
+        f"{m['number']} (Primary)" if m.get("is_primary") else m["number"]
+        for m in mobiles
+    ) or str(booking.get("mobile") or "-")
+    addresses_str = " | ".join(
+        f"{a['text']} (Primary)" if a.get("is_primary") else a["text"]
+        for a in addresses
+    ) or str(booking.get("address") or booking.get("Address") or "-")
+
+    _kv_line("Customer Name", booking.get("name", "-"))
+    _kv_line("Mobile(s)", mobiles_str)
+    _kv_line("Address(es)", addresses_str)
+    if booking.get("school"):
+        _kv_line("School", booking.get("school"))
+    if booking.get("reference"):
+        _kv_line("Reference", booking.get("reference"))
+    if booking.get("additional_info"):
+        _kv_line("Notes", booking.get("additional_info"))
+    _kv_line("Rental Period", f"{booking.get('start_date', '-')} to {booking.get('end_date', '-')}")
+    if cycle:
+        _kv_line("Booking Cycle", cycle.get("name", "-"))
+
+    pdf.ln(4)
+    pdf.set_font('helvetica', 'B', 11)
+    pdf.set_text_color(15, 23, 42)
+    pdf.set_x(15)
+    pdf.cell(0, 7, "PRODUCTS SUMMARY", ln=1)
+    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+    pdf.ln(3)
+
+    # Table Header
+    pdf.set_fill_color(15, 23, 42)
+    pdf.set_text_color(212, 175, 55)
+    pdf.set_font('helvetica', 'B', 8.5)
+    pdf.set_x(15)
+    pdf.cell(10, 7, "#", border=1, align='C', fill=True)
+    pdf.cell(32, 7, "Category", border=1, align='L', fill=True)
+    pdf.cell(50, 7, "Dress / Product", border=1, align='L', fill=True)
+    pdf.cell(44, 7, "Details", border=1, align='L', fill=True)
+    pdf.cell(12, 7, "Qty", border=1, align='C', fill=True)
+    pdf.cell(20, 7, "Rate", border=1, align='R', fill=True)
+    pdf.cell(22, 7, "Total", border=1, align='R', fill=True, ln=1)
+
+    pdf.set_font('helvetica', '', 8.5)
+    pdf.set_text_color(15, 23, 42)
+    for idx, p in enumerate(products, 1):
+        cat = sanitize_latin1(p.get("category", "-"))[:22]
+        dress_lbl = sanitize_latin1(p.get("dress", "-"))[:34]
+        det_txt = sanitize_latin1(p.get("details") or "-")[:30]
+        qty = int(p.get("quantity", 1) or 1)
+        rate = float(p.get("unit_price", 0) or 0)
+        ltot = float(p.get("line_total", rate * qty) or 0)
+
+        pdf.set_x(15)
+        pdf.cell(10, 6.5, str(idx), border=1, align='C')
+        pdf.cell(32, 6.5, cat, border=1, align='L')
+        pdf.cell(50, 6.5, dress_lbl, border=1, align='L')
+        pdf.cell(44, 6.5, det_txt, border=1, align='L')
+        pdf.cell(12, 6.5, str(qty), border=1, align='C')
+        pdf.cell(20, 6.5, f"Rs.{rate:,.0f}", border=1, align='R')
+        pdf.cell(22, 6.5, f"Rs.{ltot:,.0f}", border=1, align='R', ln=1)
+
+    pdf.ln(5)
+    pdf.set_x(120)
+    pdf.set_font('helvetica', 'B', 9.5)
+    pdf.cell(45, 6, "Total Amount:", border=0, align='R')
+    pdf.cell(30, 6, f"Rs.{financials['total_price']:,.2f}", border=0, align='R', ln=1)
+
+    pdf.set_x(120)
+    pdf.set_font('helvetica', '', 9.5)
+    pdf.cell(45, 6, "Amount Paid:", border=0, align='R')
+    pdf.cell(30, 6, f"Rs.{financials['amount_paid']:,.2f}", border=0, align='R', ln=1)
+
+    pdf.set_x(120)
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.set_text_color(180, 83, 9)
+    pdf.cell(45, 7, "Remaining Balance:", border='T', align='R')
+    pdf.cell(30, 7, f"Rs.{financials['remaining_balance']:,.2f}", border='T', align='R', ln=1)
+
+    pdf_out = pdf.output(dest="S")
+    pdf_bytes = pdf_out.encode("latin1") if isinstance(pdf_out, str) else bytes(pdf_out)
+    buf = io.BytesIO(pdf_bytes)
+    buf.seek(0)
+
+    safe_name = re.sub(r'[^A-Za-z0-9_]+', '_', str(booking.get('name') or 'Customer')).strip('_') or 'Customer'
+    return send_file(
+        buf,
+        as_attachment=True,
+        download_name=f"{safe_name}_Fancy_Invoice.pdf",
+        mimetype="application/pdf"
+    )
+
+
+@fancy.route('/fancy/collect_payment/<booking_id>', methods=['POST'])
+def fancy_collect_payment(booking_id):
+    if not session.get('logged_in'):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    if is_selected_cycle_locked():
+        return jsonify({"error": "Selected cycle is locked"}), 403
+
+    selected_cycle = get_selected_cycle()
+    if not selected_cycle:
+        return jsonify({"error": "No Fancy cycle selected"}), 400
+
+    collection = get_selected_collection()
+    try:
+        oid = ObjectId(booking_id)
+    except Exception:
+        return jsonify({"error": "Invalid booking ID"}), 400
+
+    booking = collection.find_one({"_id": oid})
+    if not booking:
+        return jsonify({"error": "Booking not found in selected cycle"}), 404
+
+    data = request.get_json(silent=True) or request.form or {}
+    raw_amt = data.get("amount")
+    note = str(data.get("note") or "Balance payment").strip()
 
     try:
-        data = request.json
+        collect_amt = round(float(raw_amt), 2)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid payment amount"}), 400
 
-        current_app.logger.info(f"DATA = {data}")
+    if collect_amt <= 0:
+        return jsonify({"error": "Payment amount must be greater than zero"}), 400
 
-        collection = get_selected_collection()
+    financials = compute_booking_financials(booking)
+    if collect_amt > financials["remaining_balance"]:
+        return jsonify({
+            "error": f"Payment (₹{collect_amt:.2f}) exceeds remaining balance (₹{financials['remaining_balance']:.2f})."
+        }), 400
 
-        collection.update_one(
-    {'_id': ObjectId(data['id'])},
-    {
-        '$set': {
-            'name': data['name'],
-            'mobile': data['mobile'],
-            'address': data['address'],
-            'school': data['school'],
-            'costume': data['costume'],
-            'details': data['details'],
-            'price': int(float(data['price'])),
-            'start_date': data['start_date'],
-            'end_date': data['end_date']
+    now = datetime.utcnow()
+    payments = list(booking.get("payments") or [])
+    if not payments and financials["amount_paid"] > 0:
+        payments.append({
+            "amount": financials["amount_paid"],
+            "date": booking.get("timestamp") or now,
+            "note": "Previous payment",
+        })
+    payments.append({"amount": collect_amt, "date": now, "note": note})
+
+    new_paid = round(financials["amount_paid"] + collect_amt, 2)
+    new_remaining = round(max(0.0, financials["total_price"] - new_paid), 2)
+
+    collection.update_one(
+        {"_id": oid},
+        {
+            "$set": {
+                "payments": payments,
+                "amount_paid": new_paid,
+                "given_price": new_paid,
+                "remaining_balance": new_remaining,
+                "updated_at": now,
+            }
         }
-    }
-)
+    )
 
+    try:
+        log_fancy_action(
+            booking.get("name", ""),
+            booking.get("mobile", ""),
+            "collect_payment",
+            f"Collected ₹{collect_amt:.2f}. Paid: ₹{new_paid:.2f} / ₹{financials['total_price']:.2f}, Remaining: ₹{new_remaining:.2f}"
+        )
+    except Exception:
+        pass
+
+    return jsonify({
+        "status": "success",
+        "total_price": financials["total_price"],
+        "amount_paid": new_paid,
+        "remaining_balance": new_remaining,
+    })
+
+@fancy.route('/update_booking', methods=['POST'])
+def update_booking():
+    if not session.get('logged_in'):
+        return jsonify(success=False, message="Unauthorized"), 401
+
+    if is_selected_cycle_locked():
+        return jsonify(success=False, message="Selected cycle is locked"), 403
+
+    try:
+        data = request.get_json(silent=True) or {}
+        if not data.get('id'):
+            return jsonify(success=False, message="Booking ID is required"), 400
+
+        selected_cycle = get_selected_cycle()
+        collection = get_selected_collection()
+        existing = collection.find_one({'_id': ObjectId(data['id'])})
+        if not existing:
+            return jsonify(success=False, message="Booking not found in selected cycle"), 404
+
+        if isinstance(data.get('products'), list):
+            mobiles = normalize_and_validate_mobiles(data.get('mobiles') if data.get('mobiles') is not None else data.get('mobile'))
+            addresses = normalize_and_validate_addresses(data.get('addresses') if data.get('addresses') is not None else data.get('address'))
+            resolved_products, total_price = validate_and_resolve_booking_products(
+                db,
+                selected_cycle,
+                data.get('products'),
+                data.get('start_date'),
+                data.get('end_date'),
+                submitted_cycle_id=data.get('cycle_id'),
+                exclude_booking_id=existing['_id'],
+            )
+            fin = compute_booking_financials(existing)
+            amount_paid = fin['amount_paid']
+            remaining_balance = round(max(0.0, total_price - amount_paid), 2)
+            costume_summary, details_summary = build_legacy_summary_fields(resolved_products)
+            primary_mobile = next(m['number'] for m in mobiles if m['is_primary'])
+            primary_address = next(a['text'] for a in addresses if a['is_primary'])
+
+            upd = {
+                'name': str(data.get('name') or existing.get('name', '')).strip().title(),
+                'mobile': primary_mobile,
+                'mobiles': mobiles,
+                'address': primary_address,
+                'addresses': addresses,
+                'school': str(data.get('school') or '').strip().title(),
+                'reference': str(data.get('reference') or existing.get('reference', '')).strip(),
+                'additional_info': str(data.get('additional_info') or existing.get('additional_info', '')).strip(),
+                'costume': costume_summary,
+                'details': details_summary,
+                'products': resolved_products,
+                'price': total_price,
+                'total_price': total_price,
+                'amount_paid': amount_paid,
+                'given_price': amount_paid,
+                'remaining_balance': remaining_balance,
+                'start_date': data['start_date'],
+                'end_date': data['end_date'],
+                'updated_at': datetime.utcnow(),
+            }
+            collection.update_one({'_id': existing['_id']}, {'$set': upd})
+            return jsonify(success=True, total_price=total_price, remaining_balance=remaining_balance)
+
+        # Legacy single-product edit modal compatibility
+        norm_mob = normalize_mobile(data.get('mobile') or existing.get('mobile', ''))
+        if not norm_mob or len(norm_mob) != 10:
+            return jsonify(success=False, message="Invalid 10-digit mobile number"), 400
+
+        new_price = round(float(data.get('price', existing.get('price', 0)) or 0), 2)
+        if new_price < 0:
+            return jsonify(success=False, message="Price cannot be negative"), 400
+
+        fin = compute_booking_financials(existing)
+        paid = fin['amount_paid']
+        remaining_balance = round(max(0.0, new_price - paid), 2)
+
+        upd = {
+            'name': str(data.get('name') or existing.get('name', '')).strip(),
+            'mobile': norm_mob,
+            'address': str(data.get('address') or '').strip(),
+            'school': str(data.get('school') or '').strip(),
+            'costume': str(data.get('costume') or '').strip(),
+            'details': str(data.get('details') or '').strip(),
+            'price': new_price,
+            'total_price': new_price,
+            'remaining_balance': remaining_balance,
+            'start_date': data.get('start_date', existing.get('start_date', '')),
+            'end_date': data.get('end_date', existing.get('end_date', '')),
+            'updated_at': datetime.utcnow(),
+        }
+
+        collection.update_one({'_id': existing['_id']}, {'$set': upd})
         return jsonify(success=True)
 
+    except ValueError as ve:
+        return jsonify(success=False, message=str(ve)), 400
     except Exception as e:
         current_app.logger.error(f"ERROR: {e}")
-        return jsonify(success=False, message=str(e))
+        return jsonify(success=False, message=str(e)), 500
 
 @fancy.route("/get_customer")
 def get_customer():
@@ -860,13 +1518,23 @@ def fancy_profile():
     if not mobile:
         return "Mobile number missing", 400
 
-    # Customer master
-    customer = fcustomers.find_one({
-        "mobile": mobile
-    })
+    # Customer master (match primary or secondary mobiles)
+    customer = fcustomers.find_one(build_fancy_customer_mobile_query(mobile))
 
     if not customer:
         return "Customer not found", 404
+
+    customer_mobiles = extract_customer_mobiles(customer)
+    customer_addresses = extract_customer_addresses(customer)
+
+    # Match bookings across all cycles by any mobile belonging to this customer
+    all_mobile_clauses = []
+    search_nums = {m["number"] for m in customer_mobiles} | {normalize_mobile(mobile)}
+    for num in search_nums:
+        if num:
+            q = build_fancy_customer_mobile_query(num)
+            all_mobile_clauses.extend(q.get("$or", [q]))
+    booking_query = {"$or": all_mobile_clauses} if all_mobile_clauses else {"mobile": mobile}
 
     all_bookings = []
 
@@ -877,11 +1545,7 @@ def fancy_profile():
             cycle["collection_name"]
         ]
 
-        bookings = list(
-            collection.find({
-                "mobile": mobile
-            })
-        )
+        bookings = list(collection.find(booking_query))
 
         for b in bookings:
 
@@ -889,6 +1553,7 @@ def fancy_profile():
             b["cycle_id"] = str(
                 cycle["_id"]
             )
+            b["financials"] = compute_booking_financials(b)
 
             # Normalize start_date
             sd = b.get("start_date")
@@ -964,13 +1629,15 @@ def fancy_profile():
     )
 
     total_spent = sum(
-        b.get("price", 0)
+        b["financials"]["total_price"]
         for b in all_bookings
     )
 
     return render_template(
         "fancy/fancy_profile.html",
         customer=customer,
+        customer_mobiles=customer_mobiles,
+        customer_addresses=customer_addresses,
         bookings=all_bookings,
         total_spent=total_spent
     )
@@ -981,30 +1648,34 @@ def fancy_cycles_page():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
 
-    cycles = get_all_cycles()
+    return redirect("/fancy_admin")
 
-    return render_template(
-        "fancy/fancy_cycles.html",
-        cycles=cycles
-    )
 
+@fancy.route("/fancy_cycles/start", methods=["POST"])
 @fancy.route("/fancy_cycles/create", methods=["POST"])
 def create_fancy_cycle_route():
 
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
 
-    name = request.form.get("name")
-    collection_name = request.form.get("collection_name")
+    name = (request.form.get("name") or "").strip()
+    collection_name = (request.form.get("collection_name") or "").strip()
 
-    create_cycle(
-        name,
-        collection_name
-    )
+    if not name or not collection_name:
+        flash("❌ Cycle name and collection name are required.", "error")
+        return redirect("/fancy_admin")
 
-    return redirect(
-        url_for("fancy.fancy_cycles_page")
-    )
+    try:
+        new_cycle_id = create_cycle(
+            name,
+            collection_name
+        )
+        set_selected_cycle(new_cycle_id)
+        flash(f"✅ Cycle '{name}' started successfully.", "success")
+    except Exception as e:
+        flash(f"❌ {e}", "error")
+
+    return redirect("/fancy_admin")
 
 
 @fancy.route("/fancy_cycles/select/<cycle_id>", methods=["GET", "POST"])
@@ -1039,16 +1710,16 @@ def end_fancy_cycle_route(cycle_id=None):
 
         if password != ADMIN_PASS:
             flash("❌ Authentication failed: Invalid Admin Password!", "error")
-            return redirect(url_for("fancy.fancy_cycles_page"))
+            return redirect("/fancy_admin")
 
         if end_cycle(target_id):
             flash("✅ Active Fancy cycle ended successfully.", "success")
         else:
             flash("❌ Could not end cycle.", "error")
-        return redirect(url_for("fancy.fancy_cycles_page"))
+        return redirect("/fancy_admin")
 
     flash("⚠️ Password confirmation required to end a cycle.", "error")
-    return redirect(url_for("fancy.fancy_cycles_page"))
+    return redirect("/fancy_admin")
 
 
 @fancy.route("/fancy_cycles/reactivate", methods=["POST"])
@@ -1063,17 +1734,17 @@ def reactivate_fancy_cycle_route(cycle_id=None):
 
         if password != ADMIN_PASS:
             flash("❌ Authentication failed: Invalid Admin Password!", "error")
-            return redirect(url_for("fancy.fancy_cycles_page"))
+            return redirect("/fancy_admin")
 
         success, msg = reactivate_cycle(target_id)
         if success:
             flash(msg, "success")
         else:
             flash(f"❌ {msg}", "error")
-        return redirect(url_for("fancy.fancy_cycles_page"))
+        return redirect("/fancy_admin")
 
     flash("⚠️ Password confirmation required to reactivate a cycle.", "error")
-    return redirect(url_for("fancy.fancy_cycles_page"))
+    return redirect("/fancy_admin")
 
 
 @fancy.route("/fancy_cycles/unlock/<cycle_id>", methods=["POST"])
@@ -1258,8 +1929,10 @@ def fancy_customers():
             "$or": [
                 {"name": {"$regex": search, "$options": "i"}},
                 {"mobile": {"$regex": search, "$options": "i"}},
+                {"mobiles.number": {"$regex": search, "$options": "i"}},
                 {"school": {"$regex": search, "$options": "i"}},
-                {"address": {"$regex": search, "$options": "i"}}
+                {"address": {"$regex": search, "$options": "i"}},
+                {"addresses.text": {"$regex": search, "$options": "i"}}
             ]
         }
 
@@ -1351,15 +2024,38 @@ def fancy_customer(customer_id):
         return "Customer Not Found"
 
     if request.method == "POST":
+        raw_mobile = request.form.get("mobile", "")
+        norm_mob = normalize_mobile(raw_mobile) or raw_mobile.strip()
+        raw_addr = (request.form.get("address") or "").strip()
+
+        existing_mobiles = extract_customer_mobiles(customer)
+        if norm_mob and not any(m["number"] == norm_mob for m in existing_mobiles):
+            for m in existing_mobiles:
+                m["is_primary"] = False
+            existing_mobiles.insert(0, {"number": norm_mob, "is_primary": True})
+        elif norm_mob:
+            for m in existing_mobiles:
+                m["is_primary"] = (m["number"] == norm_mob)
+
+        existing_addresses = extract_customer_addresses(customer)
+        if raw_addr and not any(a["text"].lower() == raw_addr.lower() for a in existing_addresses):
+            for a in existing_addresses:
+                a["is_primary"] = False
+            existing_addresses.insert(0, {"text": raw_addr, "is_primary": True})
+        elif raw_addr:
+            for a in existing_addresses:
+                a["is_primary"] = (a["text"].lower() == raw_addr.lower())
 
         fcustomers.update_one(
             {"_id": ObjectId(customer_id)},
             {
                 "$set": {
                     "name": request.form.get("name"),
-                    "mobile": request.form.get("mobile"),
+                    "mobile": norm_mob,
+                    "mobiles": existing_mobiles,
                     "school": request.form.get("school"),
-                    "address": request.form.get("address"),
+                    "address": raw_addr,
+                    "addresses": existing_addresses,
                     "updated_at": datetime.utcnow()
                 }
             }

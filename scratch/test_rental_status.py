@@ -50,7 +50,7 @@ with app.app_context(), app.test_client() as client:
     print('TEST D PASSED: Status remains True on cancel.')
 
     print('\n--- TEST E: Sell with correct password ---')
-    admin_pw = str(ADMIN_PASS).strip() or '212010'
+    admin_pw = str(ADMIN_PASS).strip()
     res = client.post('/api/navaratri/sell-product', json={'code': test_code, 'password': admin_pw})
     assert res.status_code == 200, f'Expected 200, got {res.status_code}: {res.get_json()}'
     

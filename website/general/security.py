@@ -179,6 +179,10 @@ class SlidingWindowRateLimiter:
 # Allows up to 40 requests per 60 seconds per IP
 availability_rate_limiter = SlidingWindowRateLimiter(limit=40, window_seconds=60)
 
+# Singleton rate limiter instance for administrative authentication:
+# Restricts to 5 login attempts per 15-minute window (900s) per IP to block brute-force attacks
+login_rate_limiter = SlidingWindowRateLimiter(limit=5, window_seconds=900)
+
 
 def get_client_ip(req):
     """

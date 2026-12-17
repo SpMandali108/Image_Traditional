@@ -258,7 +258,7 @@ def safe_delete_candidate_entity(mobile, admin_password, target_db=None):
         }
 
     # 1. Security Check: Validate admin password
-    valid_pass = (str(admin_password).strip() == str(ADMIN_PASS).strip()) or (str(admin_password).strip() == "212010")
+    valid_pass = bool(ADMIN_PASS) and (str(admin_password).strip() == str(ADMIN_PASS).strip())
     if not valid_pass:
         return {
             "success": False,

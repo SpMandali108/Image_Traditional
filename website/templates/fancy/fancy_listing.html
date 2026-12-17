@@ -233,8 +233,8 @@
     right: 0;
     z-index: 3;
     white-space: nowrap;
-    width: 185px;
-    min-width: 185px;
+    width: 245px;
+    min-width: 245px;
 }
 th.col-actions {
     background: #0c1c30 !important;
@@ -404,19 +404,29 @@ textarea.modal-input { resize: vertical; min-height: 80px; }
                     <div class="m-avatar">{{ (fb.get('name') or fb.get('Name') or '??')[:2].upper() }}</div>
                     <div>
                         <div class="m-customer-name">{{ fb.name }}</div>
-                        <div class="m-customer-mob">{{ fb.mobile }}</div>
+                        <div class="m-customer-mob">
+                            {{ fb.mobile }}
+                            {% if fb.mobiles and fb.mobiles|length > 1 %}
+                                <span style="color:var(--gold);font-size:0.72rem;">(+{{ fb.mobiles|length - 1 }} more)</span>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
                 <span class="m-date-pill">{{ fb.start_date }} — {{ fb.end_date }}</span>
             </div>
             <div class="m-card-body">
                 <div class="m-row"><span class="m-label">Costume</span><span class="m-val">{{ fb.costume }}</span></div>
-                <div class="m-row"><span class="m-label">Address</span><span class="m-val">{{ fb.address }}</span></div>
+                <div class="m-row"><span class="m-label">Address</span><span class="m-val">{{ fb.address or fb.Address or '' }}</span></div>
                 <div class="m-row"><span class="m-label">Details</span><span class="m-val">{{ fb.details }}</span></div>
             </div>
             <div class="m-card-foot">
-                <span class="m-price-label">Total Price</span>
-                <span class="m-price">&#8377;{{ fb.price }}</span>
+                <div>
+                    <span class="m-price-label">Total Price</span>
+                    <span class="m-price" style="margin-left:0.5rem;">&#8377;{{ fb.price }}</span>
+                </div>
+                <a class="btn-edit" style="background:rgba(212,175,55,0.16);color:#f4d35e;border:1px solid rgba(212,175,55,0.45);text-decoration:none;margin:0;"
+                   href="{{ url_for('fancy.fancy_bill_page', booking_id=fb._id|string) }}"
+                   onclick="event.stopPropagation();">Bill</a>
             </div>
         </div>
         {% endfor %}
@@ -457,7 +467,12 @@ textarea.modal-input { resize: vertical; min-height: 80px; }
                                 <span style="font-weight:700;color:#e8eaf6;">{{ fb.name }}</span>
                             </div>
                         </td>
-                        <td style="font-size:0.88rem;color:var(--text-muted);">{{ fb.mobile }}</td>
+                        <td style="font-size:0.88rem;color:var(--text-muted);">
+                            {{ fb.mobile }}
+                            {% if fb.mobiles and fb.mobiles|length > 1 %}
+                                <span style="color:#d4af37;font-size:0.72rem;">(+{{ fb.mobiles|length - 1 }})</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <span style="display:inline-flex;align-items:center;gap:0.4rem;color:#e8eaf6;">
                                 <span style="width:6px;height:6px;border-radius:50%;background:#d4af37;opacity:0.6;flex-shrink:0;display:inline-block;"></span>
@@ -473,8 +488,13 @@ textarea.modal-input { resize: vertical; min-height: 80px; }
                         <td style="font-size:0.88rem;color:var(--text-muted);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ fb.details }}</td>
 
                         <td class="col-actions">
+                            <a class="btn-edit" style="background:rgba(212,175,55,0.16);color:#f4d35e;border:1px solid rgba(212,175,55,0.45);text-decoration:none;"
+                               href="{{ url_for('fancy.fancy_bill_page', booking_id=fb._id|string) }}"
+                               onclick="event.stopPropagation();">
+                                Bill
+                            </a>
                             <button class="btn-edit"
-                                onclick="event.stopPropagation(); openEditModal('{{ fb._id }}','{{ fb.name|default('') }}','{{ fb.mobile|default('') }}','{{ fb.address|default('') }}','{{ fb.school|default('') }}','{{ fb.costume|default('') }}','{{ fb.details|default('') }}','{{ fb.price|default('') }}','{{ fb.start_date|default('') }}','{{ fb.end_date|default('') }}')">
+                                onclick="event.stopPropagation(); openEditModal('{{ fb._id }}','{{ fb.name|default('')|e }}','{{ fb.mobile|default('')|e }}','{{ (fb.address or fb.Address or '')|default('')|e }}','{{ fb.school|default('')|e }}','{{ fb.costume|default('')|e }}','{{ fb.details|default('')|e }}','{{ fb.price|default('') }}','{{ fb.start_date|default('') }}','{{ fb.end_date|default('') }}')">
                                 Edit
                             </button>
                             <button class="btn-delete"

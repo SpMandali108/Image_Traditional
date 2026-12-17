@@ -14,7 +14,7 @@ with app.app_context(), app.test_client() as client:
     with client.session_transaction() as sess:
         sess['logged_in'] = True
 
-    admin_pw = str(ADMIN_PASS).strip() or '212010'
+    admin_pw = str(ADMIN_PASS).strip()
     test_code = 'C181'
 
     # Ensure C181 starts as on_rent = True

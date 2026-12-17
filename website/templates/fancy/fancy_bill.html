@@ -1,0 +1,330 @@
+{% extends "general/base.html" %}
+{% block title %}Fancy Invoice — {{ booking.name }} | Image Traditional{% endblock %}
+
+{% block robots %}
+<meta name="robots" content="noindex, nofollow" />
+{% endblock %}
+
+{% block logo_link %}
+<a href="{{ '/fancy_admin' if is_admin else '/' }}" class="logo">
+    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional Logo">
+    <span class="logo-text">Image Traditional</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<style>
+.bill-wrap {
+    max-width: 900px;
+    margin: 2rem auto 4rem;
+    padding: 0 1rem;
+    color: #e8eaf6;
+    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+}
+.bill-card {
+    background: #1a2942;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+.bill-accent {
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #d4af37, #f4d35e, transparent);
+}
+.bill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.5rem 2rem;
+    background: rgba(10, 25, 41, 0.55);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+}
+.bill-title {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #f4d35e;
+    margin: 0 0 0.25rem;
+}
+.bill-sub { font-size: 0.85rem; color: rgba(232, 234, 246, 0.65); }
+.bill-body { padding: 1.5rem 2rem 2rem; }
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.info-box {
+    background: rgba(10, 25, 41, 0.45);
+    border: 1px solid rgba(212, 175, 55, 0.16);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+}
+.info-lbl {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #d4af37;
+    margin-bottom: 0.4rem;
+}
+.tag-primary {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.18);
+    color: #f4d35e;
+    margin-left: 0.35rem;
+}
+.prod-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+}
+.prod-table th {
+    text-align: left;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #d4af37;
+    padding: 0.7rem 0.85rem;
+    background: rgba(10, 25, 41, 0.55);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+}
+.prod-table td {
+    padding: 0.75rem 0.85rem;
+    font-size: 0.9rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.09);
+}
+.fin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.fin-box {
+    background: rgba(10, 25, 41, 0.6);
+    border: 1px solid rgba(212, 175, 55, 0.24);
+    border-radius: 8px;
+    padding: 1rem;
+}
+.fin-val { font-size: 1.45rem; font-weight: 700; color: #f4d35e; }
+.actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+.btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 6px;
+    background: #d4af37;
+    color: #0a1929;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+}
+.btn-wa {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 6px;
+    background: rgba(37, 211, 102, 0.14);
+    border: 1px solid rgba(37, 211, 102, 0.5);
+    color: #4ade80;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+.collect-box {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: rgba(10, 25, 41, 0.5);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 8px;
+}
+</style>
+
+<div class="bill-wrap">
+    <div class="bill-card">
+        <div class="bill-accent"></div>
+        <div class="bill-head">
+            <div>
+                <h1 class="bill-title">Fancy Rental Invoice</h1>
+                <div class="bill-sub">
+                    Image Traditional &mdash;
+                    {% if cycle %}{{ cycle.name }}{% else %}Fancy Cycle{% endif %}
+                    &bull; Period: {{ booking.start_date }} to {{ booking.end_date }}
+                </div>
+            </div>
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=86x86&data={{ request.url | urlencode }}"
+                 alt="Invoice QR" style="border-radius:6px;background:#fff;padding:4px;">
+        </div>
+
+        <div class="bill-body">
+            <div class="info-grid">
+                <div class="info-box">
+                    <div class="info-lbl">Customer</div>
+                    <div style="font-size:1.05rem;font-weight:700;">{{ booking.name }}</div>
+                    {% if booking.school %}
+                    <div style="font-size:0.84rem;color:rgba(232,234,246,0.68);margin-top:0.25rem;">School: {{ booking.school }}</div>
+                    {% endif %}
+                    {% if booking.reference %}
+                    <div style="font-size:0.84rem;color:rgba(232,234,246,0.68);margin-top:0.2rem;">Ref: {{ booking.reference }}</div>
+                    {% endif %}
+                    {% if booking.additional_info %}
+                    <div style="font-size:0.84rem;color:rgba(232,234,246,0.68);margin-top:0.2rem;">Notes: {{ booking.additional_info }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="info-box">
+                    <div class="info-lbl">Contact Numbers</div>
+                    {% for m in mobiles %}
+                    <div style="font-size:0.9rem;margin-bottom:0.2rem;">
+                        {{ m.number }}
+                        {% if m.is_primary %}<span class="tag-primary">Primary</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="info-box">
+                    <div class="info-lbl">Addresses</div>
+                    {% for a in addresses %}
+                    <div style="font-size:0.88rem;margin-bottom:0.25rem;">
+                        {{ a.text }}
+                        {% if a.is_primary %}<span class="tag-primary">Primary</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="prod-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Category</th>
+                            <th>Dress / Product</th>
+                            <th>Details</th>
+                            <th>Qty</th>
+                            <th>Rate</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ p.category }}</td>
+                            <td><strong>{{ p.dress }}</strong></td>
+                            <td>{{ p.details or '-' }}</td>
+                            <td>{{ p.quantity }}</td>
+                            <td>&#8377;{{ "%.2f"|format(p.unit_price|float) }}</td>
+                            <td><strong>&#8377;{{ "%.2f"|format(p.line_total|float) }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="fin-grid">
+                <div class="fin-box">
+                    <div class="info-lbl">Total Amount</div>
+                    <div class="fin-val" id="billTotal">&#8377;{{ "%.2f"|format(financials.total_price) }}</div>
+                </div>
+                <div class="fin-box">
+                    <div class="info-lbl">Amount Paid</div>
+                    <div class="fin-val" id="billPaid" style="color:#5ee396;">&#8377;{{ "%.2f"|format(financials.amount_paid) }}</div>
+                </div>
+                <div class="fin-box">
+                    <div class="info-lbl">Remaining Balance</div>
+                    <div class="fin-val" id="billBal" style="color:#f4d35e;">&#8377;{{ "%.2f"|format(financials.remaining_balance) }}</div>
+                </div>
+            </div>
+
+            {% if payments %}
+            <div class="info-box" style="margin-bottom:1.5rem;">
+                <div class="info-lbl">Payment History</div>
+                {% for pm in payments %}
+                <div style="font-size:0.86rem;margin-bottom:0.25rem;">
+                    &#8377;{{ "%.2f"|format(pm.amount|float) }} &mdash; {{ pm.note or 'Payment' }}
+                    {% if pm.date %} ({{ pm.date.strftime('%d-%m-%Y') if pm.date.strftime is defined else pm.date }}){% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="actions-bar">
+                <a class="btn-gold" href="{{ url_for('fancy.fancy_bill_pdf', booking_id=booking_id, cycle_id=cycle_id) }}">
+                    ⬇ Download PDF Invoice
+                </a>
+                {% if primary_mobile %}
+                <a class="btn-wa"
+                   href="https://wa.me/91{{ primary_mobile }}?text={{ ('*Image Traditional - Fancy Booking Invoice*\n\nDear *' ~ booking.name ~ '*,\nTotal Bill: ₹' ~ ('%.2f'|format(financials.total_price)) ~ '\nPaid: ₹' ~ ('%.2f'|format(financials.amount_paid)) ~ '\nBalance Due: ₹' ~ ('%.2f'|format(financials.remaining_balance)) ~ '\n\nView Digital Bill & PDF:\n' ~ request.url) | urlencode }}"
+                   target="_blank">
+                    💬 Send via WhatsApp
+                </a>
+                {% endif %}
+                {% if is_admin %}
+                <a href="/fancy_listing" style="color:#d4af37;font-size:0.85rem;margin-left:auto;">← Back to Bookings</a>
+                {% endif %}
+            </div>
+
+            {% if is_admin and not cycle_locked and financials.remaining_balance > 0 %}
+            <div class="collect-box" id="collectBox">
+                <div class="info-lbl">Collect Remaining Payment</div>
+                <form id="collectForm" style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+                    <input type="number" id="collectAmt" min="1" max="{{ financials.remaining_balance }}" step="1"
+                           value="{{ financials.remaining_balance }}"
+                           style="padding:0.55rem 0.8rem;border-radius:6px;border:1px solid rgba(212,175,55,0.3);background:#0a1929;color:#e8eaf6;width:160px;">
+                    <input type="text" id="collectNote" placeholder="Payment note (optional)"
+                           style="padding:0.55rem 0.8rem;border-radius:6px;border:1px solid rgba(212,175,55,0.3);background:#0a1929;color:#e8eaf6;flex:1;min-width:180px;">
+                    <button type="submit" class="btn-gold">Record Payment</button>
+                </form>
+                <div id="collectMsg" style="margin-top:0.5rem;font-size:0.85rem;"></div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if is_admin and not cycle_locked and financials.remaining_balance > 0 %}
+<script>
+document.getElementById('collectForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const amt = parseFloat(document.getElementById('collectAmt').value || '0');
+    const note = document.getElementById('collectNote').value.trim();
+    const msgEl = document.getElementById('collectMsg');
+    if (!confirm(`Confirm collecting ₹${amt.toFixed(2)}?`)) return;
+    try {
+        const res = await fetch('/fancy/collect_payment/{{ booking_id }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: amt, note: note })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msgEl.style.color = '#ff8b7d';
+            msgEl.textContent = data.error || 'Payment failed';
+            return;
+        }
+        location.reload();
+    } catch (err) {
+        msgEl.style.color = '#ff8b7d';
+        msgEl.textContent = 'Network error';
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

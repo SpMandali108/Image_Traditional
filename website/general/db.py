@@ -43,11 +43,92 @@ if not mongo_url:
         "CRITICAL SERVER CONFIGURATION ERROR: Neither 'MONGO_URI' nor 'client' MongoDB connection string is set."
     )
 
+# Centralized MongoDB connection with strict TLS CA certificate verification
+import certifi
+
+
+def _resolve_srv_to_standard_uri(uri):
+    """Expand a mongodb+srv:// URI via public DNS fallback when local DNS blocks SRV queries."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    import dns.resolver
+
+    parsed = urlsplit(uri)
+    userinfo_prefix = parsed.netloc.rsplit("@", 1)[0] + "@" if "@" in parsed.netloc else ""
+    srv_host = parsed.netloc.rsplit("@", 1)[-1].split(":")[0]
+
+    fallback_servers = ("8.8.8.8", "8.8.4.4", "1.1.1.1", "9.9.9.9")
+    for ns in fallback_servers:
+        res = dns.resolver.Resolver(configure=False)
+        res.nameservers = [ns]
+        res.timeout = 2.0
+        res.lifetime = 4.0
+        try:
+            srv_ans = res.resolve(f"_mongodb._tcp.{srv_host}", "SRV")
+            hosts = [
+                (str(r.target).rstrip("."), int(r.port))
+                for r in srv_ans
+            ]
+            if not hosts:
+                continue
+
+            txt_params = []
+            for txt_ns in (ns, *[s for s in fallback_servers if s != ns]):
+                txt_res = dns.resolver.Resolver(configure=False)
+                txt_res.nameservers = [txt_ns]
+                txt_res.timeout = 2.0
+                txt_res.lifetime = 3.0
+                try:
+                    txt_ans = txt_res.resolve(srv_host, "TXT")
+                    txt_str = "&".join(b"".join(r.strings).decode("utf-8") for r in txt_ans)
+                    txt_params = parse_qsl(txt_str, keep_blank_values=True)
+                    if txt_params:
+                        break
+                except Exception:
+                    continue
+
+            merged_params = dict(txt_params)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True):
+                merged_params[k] = v
+            merged_params.setdefault("tls", "true")
+            if srv_host.endswith(".mongodb.net"):
+                merged_params.setdefault("authSource", "admin")
+
+            new_netloc = f"{userinfo_prefix}{','.join(f'{h}:{p}' for h, p in hosts)}"
+            new_query = urlencode(merged_params)
+            print(f"[DB DNS] System DNS timed out for SRV lookup; resolved cluster hosts via {ns}.", flush=True)
+            return urlunsplit(("mongodb", new_netloc, parsed.path, new_query, ""))
+        except Exception:
+            continue
+
+    return uri
+
+
+def _init_mongo_client(uri):
+    """Initialize MongoClient with strict TLS CA verification and DNS fallback for SRV URIs."""
+    target_uri = uri
+    if str(uri).startswith("mongodb+srv://"):
+        try:
+            import dns.resolver
+            srv_host = uri.split("@")[-1].split("/")[0].split("?")[0]
+            try:
+                res = dns.resolver.Resolver(configure=True)
+                res.timeout = 1.5
+                res.lifetime = 3.0
+                res.resolve(f"_mongodb._tcp.{srv_host}", "SRV")
+            except Exception:
+                target_uri = _resolve_srv_to_standard_uri(uri)
+        except Exception:
+            pass
+
+    return MongoClient(target_uri, tls=True, tlsCAFile=certifi.where())
+
+
 try:
-    import certifi
-    client = MongoClient(mongo_url, tls=True, tlsCAFile=certifi.where())
-except Exception:
-    client = MongoClient(mongo_url, tls=True, tlsAllowInvalidCertificates=True)
+    client = _init_mongo_client(mongo_url)
+except Exception as e:
+    raise RuntimeError(
+        f"CRITICAL SERVER CONFIGURATION ERROR: Failed to initialize secure TLS MongoDB client with CA verification: {e}"
+    )
 
 db = client[SELECTED_DB_NAME]
 
@@ -137,8 +218,8 @@ fancy_cycles = db["fancy_cycles"]
 raw_id = os.environ.get("ADMIN_ID")
 raw_pass = os.environ.get("ADMIN_PASS")
 
-ADMIN_ID = (raw_id if raw_id else "IMGTRADE1008").strip().strip('"\'')
-ADMIN_PASS = (raw_pass if raw_pass else "212010").strip().strip('"\'')
+ADMIN_ID = raw_id.strip().strip('"\'') if raw_id else ""
+ADMIN_PASS = raw_pass.strip().strip('"\'') if raw_pass else ""
 
 # Guarantee customer databases are united irrespective of cycles on startup
 try:

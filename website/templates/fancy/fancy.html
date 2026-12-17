@@ -6,333 +6,637 @@
 {% endblock %}
 
 {% block head %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <style>
 :root {
-    --dark-blue:      #0a1929;
-    --medium-blue:    #1a2942;
-    --light-blue:     #2d3f5f;
-    --gold:           #d4af37;
-    --light-gold:     #f4d35e;
-    --gold-dark:      #b8941e;
-    --text-light:     #e8eaf6;
-    --text-muted:     rgba(232, 234, 246, 0.55);
-    --border-subtle:  rgba(212, 175, 55, 0.18);
-    --border-strong:  rgba(212, 175, 55, 0.38);
-    --shadow-card:    0 4px 28px rgba(0, 0, 0, 0.4);
-    --radius-card:    12px;
-    --radius-sm:      6px;
-    --success:        #2ecc71;
-    --danger:         #e74c3c;
+    --navy-bg:       #0a1628;
+    --navy-card:     #111f36;
+    --navy-subtle:   rgba(8, 17, 32, 0.45);
+    --navy-input:    #0b182c;
+    --gold:          #d4af37;
+    --gold-light:    #e8c85a;
+    --gold-line:     rgba(212, 175, 55, 0.28);
+    --border-line:   rgba(148, 163, 184, 0.16);
+    --text-main:     #f1f5f9;
+    --text-sub:      #cbd5e1;
+    --text-muted:    #8294ad;
+    --success:       #4ade80;
+    --danger:        #f87171;
+    --radius:        8px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
-    background: linear-gradient(145deg, var(--dark-blue) 0%, var(--medium-blue) 100%);
+    background: var(--navy-bg);
     min-height: 100vh;
-    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-    color: var(--text-light);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+}
+
+.main-content {
+    padding: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    overflow-x: clip;
 }
 
 .booking-container {
-    max-width: 780px;
+    max-width: 820px;
     margin: 0 auto;
-    padding: 3rem 1.5rem 5rem;
+    padding: 2rem 1.25rem 4.5rem;
 }
 
-.booking-page-header {
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
+/* ── Single Unified Card ── */
+.booking-card {
+    background: var(--navy-card);
+    border: 1px solid var(--border-line);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
     overflow: hidden;
-    margin-bottom: 2rem;
-    text-align: center;
 }
 
-.booking-page-accent {
-    height: 4px;
-    background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--light-gold) 70%, transparent);
+.booking-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.65rem 2.25rem 1.4rem;
+    border-bottom: 1px solid var(--border-line);
 }
-
-.booking-page-body { padding: 2.5rem 2rem 2rem; }
 
 .booking-eyebrow {
     font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 0.5rem;
-}
-
-.booking-page-title {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--text-light);
-    letter-spacing: -0.01em;
-    margin: 0 0 0.4rem;
-}
-
-.booking-page-sub { font-size: 0.9rem; color: var(--text-muted); }
-
-.booking-card {
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 2.5rem 2.5rem 2rem;
-}
-
-.form-group { margin-bottom: 1.5rem; }
-
-.form-label {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--gold);
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.3rem;
+}
+
+.booking-page-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+    line-height: 1.2;
+}
+
+/* ── Form Body ── */
+.booking-form-body {
+    padding: 1.75rem 2.25rem 2.25rem;
+}
+
+.form-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.55rem;
+    margin: 2rem 0 1.15rem;
+    border-bottom: 1px solid var(--border-line);
+}
+
+.form-section-head:first-of-type {
+    margin-top: 0;
+}
+
+.form-section-title {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.form-section-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* ── Controls ── */
+.form-group { margin-bottom: 1.15rem; }
+
+.form-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-sub);
+    margin-bottom: 0.4rem;
+}
+
+.label-req { color: var(--gold); margin-left: 2px; }
+
+.label-note {
+    font-size: 0.73rem;
+    color: var(--text-muted);
 }
 
 .form-control {
     width: 100%;
-    padding: 0.85rem 1rem;
-    background: rgba(10, 25, 41, 0.6);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-light);
-    font-size: 0.95rem;
+    min-height: 42px;
+    padding: 0.6rem 0.85rem;
+    background: var(--navy-input);
+    border: 1px solid var(--border-line);
+    border-radius: 6px;
+    color: var(--text-main);
+    font-size: 0.92rem;
     font-family: inherit;
-    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .form-control::placeholder { color: var(--text-muted); }
 
 .form-control:focus {
     outline: none;
-    border-color: var(--gold);
-    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
-    background: rgba(10, 25, 41, 0.8);
-    color: var(--text-light);
+    border-color: rgba(148, 163, 184, 0.55);
+    box-shadow: none;
 }
 
-textarea.form-control { resize: vertical; min-height: 90px; line-height: 1.6; }
-
-input[type="date"] { color-scheme: dark; }
-
-input[type="date"]::-webkit-calendar-picker-indicator {
-    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path fill="%23d4af37" d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>') no-repeat;
-    background-size: 16px;
-    cursor: pointer;
+.form-control.is-invalid {
+    border-color: var(--danger) !important;
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.15) !important;
 }
 
-.form-row { display: flex; gap: 1.25rem; }
-.form-col { flex: 1; }
+.form-control.autofilled {
+    border-color: rgba(74, 222, 128, 0.6) !important;
+    background: rgba(74, 222, 128, 0.06) !important;
+}
 
-.form-section-label {
+textarea.form-control {
+    resize: vertical;
+    min-height: 60px;
+    line-height: 1.5;
+}
+
+select.form-control option {
+    background: #111f36;
+    color: #f1f5f9;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.form-col { min-width: 0; }
+
+.product-meta-row {
+    display: grid;
+    grid-template-columns: 105px 150px minmax(0, 1fr);
+    gap: 0.9rem;
+    margin-top: 0.85rem;
+}
+
+/* Date Input */
+.date-input-wrap { position: relative; }
+
+.date-input-wrap .form-control,
+.date-input-wrap .date-picker-alt-input {
+    padding-right: 2.4rem !important;
+    background-color: var(--navy-input) !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border-line) !important;
+    font-weight: 400 !important;
+}
+
+.date-input-wrap .date-picker-alt-input::placeholder {
+    color: var(--text-muted) !important;
+}
+
+.date-input-wrap .date-picker-alt-input:focus {
+    background-color: var(--navy-input) !important;
+    color: var(--text-main) !important;
+    border-color: rgba(148, 163, 184, 0.55) !important;
+    box-shadow: none !important;
+}
+
+.date-input-icon {
+    position: absolute;
+    right: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    opacity: 0.75;
+    pointer-events: none;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+}
+
+/* ── Flat Repeatable Rows (No outer box clutter) ── */
+.repeatable-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 0.55rem;
+}
+
+.contact-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.address-row {
+    align-items: flex-start;
+}
+
+.contact-row .contact-input-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.contact-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-shrink: 0;
+    min-height: 42px;
+}
+
+.primary-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 500;
     color: var(--text-muted);
-    margin: 2rem 0 1.25rem;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
 }
 
-.form-section-label::before,
-.form-section-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border-subtle);
+.primary-toggle:has(input:checked) {
+    color: var(--gold-light);
+    font-weight: 600;
 }
 
-/* ── Select2 ─────────────────────────────────────────────────── */
-/* Trigger element */
-.select2-container { width: 100% !important; }
-
-.select2-container--default .select2-selection--single {
-    background: rgba(10, 25, 41, 0.6) !important;
-    border: 1px solid rgba(212, 175, 55, 0.18) !important;
-    border-radius: 6px !important;
-    height: 46px !important;
-    display: flex !important;
-    align-items: center !important;
-    padding: 0 2.5rem 0 1rem !important;
-    transition: border-color 0.2s, box-shadow 0.2s;
+.primary-toggle input {
+    accent-color: var(--gold);
+    cursor: pointer;
+    margin: 0;
 }
 
-.select2-container--default.select2-container--open .select2-selection--single,
-.select2-container--default.select2-container--focus .select2-selection--single {
-    border-color: #d4af37 !important;
-    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12) !important;
-    outline: none !important;
+.btn-text-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    background: transparent;
+    border: 1px solid var(--border-line);
+    border-radius: 5px;
+    color: var(--text-sub);
+    font-size: 0.77rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.select2-container--default .select2-selection--single .select2-selection__rendered {
-    color: #e8eaf6 !important;
-    font-size: 0.95rem !important;
-    font-family: 'Segoe UI', system-ui, sans-serif !important;
-    line-height: normal !important;
-    padding: 0 !important;
+.btn-text-add:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(148, 163, 184, 0.4);
+    color: var(--text-main);
 }
 
-.select2-container--default .select2-selection--single .select2-selection__placeholder {
-    color: rgba(232, 234, 246, 0.55) !important;
+.btn-remove-sm {
+    background: transparent;
+    border: none;
+    padding: 0.3rem 0.45rem;
+    color: #f87171;
+    font-size: 0.77rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.15s, opacity 0.15s;
 }
 
-.select2-container--default .select2-selection--single .select2-selection__arrow {
-    height: 100% !important;
-    top: 0 !important;
-    right: 0.75rem !important;
-    width: 20px !important;
+.btn-remove-sm:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.12);
 }
 
-.select2-container--default .select2-selection--single .select2-selection__arrow b {
-    border-color: #d4af37 transparent transparent transparent !important;
-    border-width: 5px 4px 0 4px !important;
+.btn-remove-sm:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
 }
 
-.select2-container--default.select2-container--open
-    .select2-selection--single
-    .select2-selection__arrow b {
-    border-color: transparent transparent #d4af37 transparent !important;
-    border-width: 0 4px 5px 4px !important;
+/* ── Product Rows ── */
+.products-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 0.85rem;
 }
 
-/* Dropdown panel — appended to body, so use fixed hex values */
-.select2-dropdown {
-    background: #1a2942 !important;
-    border: 1px solid rgba(212, 175, 55, 0.38) !important;
-    border-radius: 6px !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
-    z-index: 9999 !important;
+.product-card {
+    background: var(--navy-subtle);
+    border: 1px solid var(--border-line);
+    border-radius: 6px;
+    padding: 0.95rem 1.05rem;
 }
 
-.select2-container--default .select2-search--dropdown {
-    padding: 0.5rem !important;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.18) !important;
+.product-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
 }
 
-.select2-container--default .select2-search--dropdown .select2-search__field {
-    background: rgba(10, 25, 41, 0.8) !important;
-    border: 1px solid rgba(212, 175, 55, 0.18) !important;
-    border-radius: 4px !important;
-    color: #e8eaf6 !important;
-    padding: 0.55rem 0.75rem !important;
-    font-size: 0.9rem !important;
-    font-family: 'Segoe UI', system-ui, sans-serif !important;
-    width: 100% !important;
-    outline: none !important;
+.product-card-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold-light);
 }
 
-.select2-container--default .select2-search--dropdown .select2-search__field:focus {
-    border-color: #d4af37 !important;
-    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.12) !important;
+.product-head-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
 }
 
-.select2-results__options { padding: 0.25rem 0 !important; }
-
-.select2-container--default .select2-results__option {
-    color: #e8eaf6 !important;
-    padding: 0.65rem 1rem !important;
-    font-size: 0.92rem !important;
-    font-family: 'Segoe UI', system-ui, sans-serif !important;
-    background: transparent !important;
-    transition: background 0.15s !important;
+.product-line-total {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
 }
 
-.select2-container--default .select2-results__option--highlighted[aria-selected] {
-    background: rgba(212, 175, 55, 0.15) !important;
-    color: #f4d35e !important;
+.product-card-body .form-group:last-child { margin-bottom: 0; }
+
+.avail-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 0.35rem;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--gold-light);
+}
+.avail-badge.bad { color: #fca5a5; }
+.avail-badge.ok { color: var(--success); }
+
+.field-error {
+    color: #fca5a5;
+    font-size: 0.76rem;
+    margin-top: 0.35rem;
+    display: none;
+}
+.field-error.show { display: block; }
+
+/* ── Flat Summary & Payment Ledger ── */
+.summary-panel {
+    background: var(--navy-subtle);
+    border: 1px solid var(--border-line);
+    border-radius: var(--radius);
+    padding: 1.25rem;
 }
 
-.select2-container--default .select2-results__option[aria-selected="true"] {
-    background: rgba(212, 175, 55, 0.08) !important;
-    color: #d4af37 !important;
+.summary-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
+    gap: 1.5rem;
+    align-items: start;
 }
 
-.select2-container--default .select2-results__option--disabled {
-    color: rgba(232, 234, 246, 0.3) !important;
+.summary-items-list {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
 }
 
-/* Autofill */
-.form-control.autofilled {
-    border-color: rgba(46, 204, 113, 0.6) !important;
-    background: rgba(46, 204, 113, 0.07) !important;
+.summary-item-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.14);
+}
+.summary-item-row:last-child { border-bottom: none; padding-bottom: 0; }
+.summary-item-row strong {
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
-.select2-autofilled .select2-selection--single {
-    border-color: rgba(46, 204, 113, 0.6) !important;
-    background: rgba(46, 204, 113, 0.07) !important;
+.summary-ledger {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    border-left: 1px solid var(--border-line);
+    padding-left: 1.4rem;
 }
 
-/* Submit */
+.ledger-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.86rem;
+    color: var(--text-sub);
+}
+
+.ledger-row strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+    font-size: 0.94rem;
+}
+
+.ledger-row.paid strong { color: var(--success); }
+
+.ledger-row.balance {
+    margin-top: 0.35rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border-line);
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.ledger-row.balance strong {
+    font-size: 1.18rem;
+    color: var(--gold-light);
+}
+
+/* ── Submit Button ── */
 .submit-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
     width: 100%;
-    padding: 1rem 2rem;
-    margin-top: 2rem;
-    background: transparent;
-    border: 1px solid rgba(212, 175, 55, 0.38);
+    padding: 0.92rem 1.5rem;
+    margin-top: 1.5rem;
+    background: var(--gold);
+    border: 1px solid var(--gold);
     border-radius: 6px;
-    color: #d4af37;
-    font-size: 0.85rem;
+    color: #081221;
+    font-size: 0.86rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     cursor: pointer;
     font-family: inherit;
-    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+    transition: background 0.15s;
 }
 
-.submit-btn:hover {
-    background: rgba(212, 175, 55, 0.1);
-    border-color: #d4af37;
-    color: #f4d35e;
-    box-shadow: 0 4px 20px rgba(212, 175, 55, 0.2);
+.submit-btn:hover:not(:disabled) {
+    background: var(--gold-light);
+    border-color: var(--gold-light);
 }
 
-.submit-btn:active { transform: translateY(1px); }
+.submit-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ── Banners & Alerts ── */
+.customer-match-banner {
+    display: none;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.68rem 0.9rem;
+    border-radius: 6px;
+    background: rgba(74, 222, 128, 0.08);
+    border: 1px solid rgba(74, 222, 128, 0.3);
+    color: #86efac;
+    font-size: 0.83rem;
+    margin-bottom: 1.1rem;
+}
+.customer-match-banner.show { display: flex; }
 
 .alert {
-    border-radius: 6px;
+    border-radius: 8px;
     margin-bottom: 1.25rem;
-    padding: 1rem 1.25rem;
-    font-size: 0.9rem;
+    padding: 0.95rem 1.2rem;
+    font-size: 0.88rem;
     border: 1px solid;
+    line-height: 1.5;
 }
-
 .alert-success {
-    background: rgba(46, 204, 113, 0.1);
-    border-color: rgba(46, 204, 113, 0.4);
-    color: #2ecc71;
+    background: rgba(74, 222, 128, 0.09);
+    border-color: rgba(74, 222, 128, 0.35);
+    color: #bbf7d0;
 }
-
 .alert-danger {
-    background: rgba(231, 76, 60, 0.1);
-    border-color: rgba(231, 76, 60, 0.4);
-    color: #e74c3c;
+    background: rgba(248, 113, 113, 0.1);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #fecaca;
 }
 
-@media (max-width: 640px) {
-    .booking-container { padding: 1.5rem 1rem 4rem; }
-    .booking-card { padding: 1.75rem 1.25rem; }
-    .booking-page-body { padding: 1.75rem 1.25rem 1.5rem; }
-    .booking-page-title { font-size: 1.5rem; }
-    .form-row { flex-direction: column; gap: 0; }
+.post-submit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.75rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .form-control, .submit-btn { transition: none; }
+.action-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--gold-line);
+    color: var(--gold-light);
+    background: rgba(10, 22, 40, 0.75);
+}
+.action-link-btn:hover { background: rgba(212, 175, 55, 0.14); color: #fff; }
+.action-link-btn.wa { border-color: rgba(74, 222, 128, 0.4); color: #86efac; }
+
+/* ── Select2 Dark Theme ── */
+.select2-container { width: 100% !important; }
+.select2-container--default .select2-selection--single {
+    background: var(--navy-input) !important;
+    border: 1px solid var(--border-line) !important;
+    border-radius: 6px !important;
+    height: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 2.2rem 0 0.85rem !important;
+}
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single {
+    border-color: rgba(148, 163, 184, 0.55) !important;
+    box-shadow: none !important;
+}
+.select2-container--default.select2-container--disabled .select2-selection--single {
+    background: rgba(11, 24, 44, 0.55) !important;
+    border-color: rgba(148, 163, 184, 0.1) !important;
+    opacity: 0.6;
+    cursor: not-allowed !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--text-main) !important;
+    font-size: 0.92rem !important;
+    padding: 0 !important;
+    line-height: normal !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: var(--text-muted) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 100% !important;
+    top: 0 !important;
+    right: 0.65rem !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: var(--gold) transparent transparent transparent !important;
+}
+.select2-dropdown {
+    background: var(--navy-card) !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    border-radius: 6px !important;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45) !important;
+    z-index: 9999 !important;
+}
+.select2-container--default .select2-search--dropdown { padding: 0.45rem !important; }
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    background: var(--navy-input) !important;
+    border: 1px solid var(--border-line) !important;
+    border-radius: 4px !important;
+    color: var(--text-main) !important;
+    padding: 0.45rem 0.65rem !important;
+}
+.select2-container--default .select2-results__option {
+    color: var(--text-sub) !important;
+    font-size: 0.89rem !important;
+    padding: 0.48rem 0.85rem !important;
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background: rgba(212, 175, 55, 0.18) !important;
+    color: var(--gold-light) !important;
+}
+.select2-container--default .select2-results__option[aria-selected=true] {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: var(--text-main) !important;
+}
+
+/* ── Responsive ── */
+@media (max-width: 720px) {
+    .booking-container { padding: 1.1rem 0.85rem 3.5rem; }
+    .booking-header { padding: 1.25rem 1.15rem; }
+    .booking-form-body { padding: 1.25rem 1.15rem 1.5rem; }
+    .booking-page-title { font-size: 1.45rem; }
+    .form-row, .product-meta-row, .summary-layout { grid-template-columns: 1fr; }
+    .summary-ledger { border-left: none; border-top: 1px solid var(--border-line); padding-left: 0; padding-top: 1rem; }
+    .contact-row { flex-direction: column; align-items: stretch; gap: 0.35rem; }
+    .contact-row-actions { justify-content: flex-end; min-height: auto; }
 }
 </style>
 {% endblock %}
@@ -347,102 +651,164 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 {% block content %}
 <div class="booking-container">
 
-    <div class="booking-page-header">
-        <div class="booking-page-accent"></div>
-        <div class="booking-page-body">
-            <div class="booking-eyebrow">Image Traditional &mdash; Rental Management System</div>
-            <h1 class="booking-page-title">Fancy Dress Booking</h1>
-            <div class="booking-page-sub">Book your perfect costume for any occasion</div>
-        </div>
+    <div id="alertHost"></div>
+
+    {% if cycle_locked %}
+    <div class="alert alert-danger">
+        <strong>This booking cycle is locked.</strong> Switch to an active cycle or unlock this cycle in <a href="/fancy_admin" style="color:#e8c85a;text-decoration:underline;">Fancy Admin</a> before creating bookings.
     </div>
+    {% endif %}
 
     <div class="booking-card">
-        <form method="POST" id="fancyBookingForm">
 
-            <div class="form-section-label">Customer Details</div>
+        <div class="booking-header">
+            <div>
+                <div class="booking-eyebrow">Image Traditional &middot; Fancy Dress</div>
+                <h1 class="booking-page-title">Fancy Dress Booking</h1>
+            </div>
+        </div>
+
+        <form id="fancyBookingForm" class="booking-form-body" novalidate>
+            <input type="hidden" id="cycleIdInput" value="{{ cycle_id }}">
+
+            <!-- Customer Details -->
+            <div class="form-section-head">
+                <h2 class="form-section-title">Customer Details</h2>
+                <span class="form-section-note">10-digit mobile loads existing profile</span>
+            </div>
+
+            <div id="customerMatchBanner" class="customer-match-banner"></div>
 
             <div class="form-row">
                 <div class="form-col">
                     <div class="form-group">
-                        <label for="name" class="form-label">Full Name</label>
-                        <input type="text" class="form-control" name="name" id="name"
-                               required placeholder="Enter full name">
+                        <label for="name" class="form-label">
+                            <span>Full Name <span class="label-req">*</span></span>
+                        </label>
+                        <input type="text" class="form-control" name="name" id="name" required placeholder="Enter customer full name">
+                        <div class="field-error" id="errName">Customer name is required.</div>
                     </div>
                 </div>
                 <div class="form-col">
                     <div class="form-group">
-                        <label for="mobile" class="form-label">Mobile Number</label>
-                        <input type="tel" class="form-control" name="mobile" id="mobile"
-                               maxlength="10" required placeholder="10-digit number">
+                        <label for="school" class="form-label">
+                            <span>School Name</span>
+                            <span class="label-note">Optional</span>
+                        </label>
+                        <select name="school" id="school">
+                            <option value="">Select or type school</option>
+                            {% for school in schools %}
+                            <option value="{{ school }}">{{ school }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
                 </div>
             </div>
 
             <div class="form-group">
-                <label for="address" class="form-label">Address</label>
-                <textarea class="form-control" name="address" id="address"
-                          rows="3" placeholder="Enter complete address"></textarea>
+                <label class="form-label">
+                    <span>Mobile Numbers <span class="label-req">*</span></span>
+                    <span class="label-note">Select primary contact</span>
+                </label>
+                <div id="mobilesContainer" class="repeatable-list"></div>
+                <button type="button" class="btn-text-add" id="addMobileBtn">+ Add Mobile</button>
+                <div class="field-error" id="errMobiles"></div>
             </div>
 
             <div class="form-group">
-                <label for="school" class="form-label">School Name</label>
-                <select name="school" id="school">
-    <option value="">Select School</option>
-
-    {% for school in schools %}
-    <option value="{{ school }}">
-        {{ school }}
-    </option>
-    {% endfor %}
-</select>
+                <label class="form-label">
+                    <span>Addresses <span class="label-req">*</span></span>
+                    <span class="label-note">Select primary address</span>
+                </label>
+                <div id="addressesContainer" class="repeatable-list"></div>
+                <button type="button" class="btn-text-add" id="addAddressBtn">+ Add Address</button>
+                <div class="field-error" id="errAddresses"></div>
             </div>
 
-            <div class="form-section-label">Booking Details</div>
-
-            <div class="form-group">
-                <label for="costume" class="form-label">Costume</label>
-                <select class="form-control" name="costume" id="costume" required>
-                    <option value="">Select Costume</option>
-                    {% for costume in costumes %}
-                    <option value="{{ costume }}">{{ costume }}</option>
-                    {% endfor %}
-                </select>
+            <!-- Rental Dates -->
+            <div class="form-section-head">
+                <h2 class="form-section-title">Rental Dates</h2>
             </div>
 
             <div class="form-row">
                 <div class="form-col">
                     <div class="form-group">
-                        <label for="start_date" class="form-label">Start Date</label>
-                        <input type="text" class="form-control plain-date-field" name="start_date" id="start_date" placeholder="Select Start Date" readonly required style="cursor: pointer;">
+                        <label for="start_date" class="form-label"><span>Start Date <span class="label-req">*</span></span></label>
+                        <div class="date-input-wrap">
+                            <input type="text" class="form-control plain-date-field" name="start_date" id="start_date" placeholder="Select start date" readonly required style="cursor: pointer;">
+                            <span class="date-input-icon" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            </span>
+                        </div>
                     </div>
                 </div>
                 <div class="form-col">
                     <div class="form-group">
-                        <label for="end_date" class="form-label">End Date</label>
-                        <input type="text" class="form-control plain-date-field" name="end_date" id="end_date" placeholder="Select End Date" readonly required style="cursor: pointer;">
+                        <label for="end_date" class="form-label"><span>End Date <span class="label-req">*</span></span></label>
+                        <div class="date-input-wrap">
+                            <input type="text" class="form-control plain-date-field" name="end_date" id="end_date" placeholder="Select end date" readonly required style="cursor: pointer;">
+                            <span class="date-input-icon" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="field-error" id="errDates"></div>
+
+            <!-- Products -->
+            <div class="form-section-head">
+                <h2 class="form-section-title">Costume Items</h2>
+                <span class="form-section-note" id="itemCountBadge">1 Item</span>
+            </div>
+
+            <div id="productsContainer" class="products-list"></div>
+            <button type="button" class="btn-text-add" id="addProductBtn">+ Add Another Product</button>
+            <div class="field-error" id="errProducts"></div>
+
+            <!-- Summary & Payment -->
+            <div class="form-section-head">
+                <h2 class="form-section-title">Payment &amp; Summary</h2>
+            </div>
+
+            <div class="summary-panel">
+                <div class="summary-layout">
+                    <div>
+                        <div class="form-group" style="margin-bottom:0.9rem;">
+                            <label for="amount_paid" class="form-label">
+                                <span>Amount Paid Now (&#8377;)</span>
+                            </label>
+                            <input type="number" class="form-control" id="amount_paid" min="0" step="1" value="0" placeholder="0" style="font-variant-numeric: tabular-nums; font-weight: 600;">
+                            <div class="field-error" id="errPayment"></div>
+                        </div>
+                        <div class="form-label" style="margin-bottom:0.25rem;"><span>Selected Items</span></div>
+                        <div class="summary-items-list" id="summaryItemsList">
+                            <div style="color:var(--text-muted);">No products selected yet.</div>
+                        </div>
+                    </div>
+
+                    <div class="summary-ledger">
+                        <div class="ledger-row">
+                            <span>Customer</span>
+                            <strong id="sumCustomer">&mdash;</strong>
+                        </div>
+                        <div class="ledger-row">
+                            <span>Total Amount</span>
+                            <strong id="sumTotal">&#8377;0.00</strong>
+                        </div>
+                        <div class="ledger-row paid">
+                            <span>Amount Paid</span>
+                            <strong id="sumPaid">&#8377;0.00</strong>
+                        </div>
+                        <div class="ledger-row balance">
+                            <span>Remaining Balance</span>
+                            <strong id="sumBalance">&#8377;0.00</strong>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label for="price" class="form-label">Price (&#8377;)</label>
-                <input type="number" class="form-control" name="price" id="price"
-                       min="0" step="1" required placeholder="Enter price">
-            </div>
-
-            <div class="form-group">
-                <label for="details" class="form-label">Additional Details</label>
-                <textarea class="form-control" name="details" id="details"
-                          rows="4" placeholder="Size details, special requirements, or notes…"></textarea>
-            </div>
-
-            <button type="submit" class="submit-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2.2"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"/>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                </svg>
+            <button type="submit" class="submit-btn" id="submitBtn" {% if cycle_locked %}disabled{% endif %}>
                 Submit Booking
             </button>
 
@@ -453,14 +819,29 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
-// Wait for jQuery + Select2 to be ready
+const CYCLE_CATEGORIES = {{ costumes | tojson }};
+const ACTIVE_CYCLE_ID = {{ cycle_id | tojson }};
+
+function escHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function normalizeMobileClient(raw) {
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+    else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+    else if (digits.length > 10) digits = digits.slice(-10);
+    return digits;
+}
+
 $(function () {
-
-    // ── Init Select2 ──────────────────────────────────────────
     $('#school').select2({ tags: true, placeholder: 'Search or type school name', width: '100%' });
-    $('#costume').select2({ tags: true, placeholder: 'Search or type costume name', width: '100%' });
 
-    // ── Plain Date Pickers ────────────────────────────────────
     if (window.initPlainDatePicker) {
         window.initPlainDatePicker('#start_date', {
             altInputClass: 'form-control plain-date-field date-picker-alt-input'
@@ -470,132 +851,681 @@ $(function () {
         });
     }
 
-    // ── Element refs ──────────────────────────────────────────
-    const form           = document.getElementById('fancyBookingForm');
+    const form = document.getElementById('fancyBookingForm');
+    const nameInput = document.getElementById('name');
     const startDateInput = document.getElementById('start_date');
-    const endDateInput   = document.getElementById('end_date');
-    const mobileInput    = document.getElementById('mobile');
-    const nameInput      = document.getElementById('name');
-    const addressInput   = document.getElementById('address');
+    const endDateInput = document.getElementById('end_date');
+    const amountPaidInput = document.getElementById('amount_paid');
+    const mobilesContainer = document.getElementById('mobilesContainer');
+    const addressesContainer = document.getElementById('addressesContainer');
+    const productsContainer = document.getElementById('productsContainer');
+    const matchBanner = document.getElementById('customerMatchBanner');
+    const submitBtn = document.getElementById('submitBtn');
+    const itemCountBadge = document.getElementById('itemCountBadge');
 
-    // ── Mobile: digits only, max 10 ───────────────────────────
-    mobileInput.addEventListener('keydown', function (e) {
-        const nav = ['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'];
-        if (nav.includes(e.key)) return;
-        // block non-digits
-        if (!/^\d$/.test(e.key)) { e.preventDefault(); return; }
-        // block if already 10 digits and nothing selected
-        const sel = this.selectionEnd - this.selectionStart;
-        if (sel === 0 && this.value.length >= 10) e.preventDefault();
-    });
+    let lastLookedUpMobile = '';
+    let productSeq = 0;
 
-    mobileInput.addEventListener('input', function () {
-        let v = this.value.replace(/\D/g, '').slice(0, 10);
-        this.value = v;
-        if (v.length === 10) fetchCustomerData(v);
-    });
+    // ── Mobile Repeater ──────────────────────────────────────
+    function addMobileRow(numberVal = '', isPrimary = false) {
+        const row = document.createElement('div');
+        row.className = 'contact-row mobile-row';
+        row.innerHTML = `
+            <div class="contact-input-wrap">
+                <input type="tel" class="form-control mobile-input" maxlength="14" placeholder="10-digit mobile number" value="${escHtml(numberVal)}">
+            </div>
+            <div class="contact-row-actions">
+                <label class="primary-toggle">
+                    <input type="radio" name="primary_mobile" ${isPrimary ? 'checked' : ''}>
+                    Primary
+                </label>
+                <button type="button" class="btn-remove-sm remove-mobile-btn">Remove</button>
+            </div>
+        `;
 
-    mobileInput.addEventListener('paste', function (e) {
-        e.preventDefault();
-        let pasted = (e.clipboardData || window.clipboardData).getData('text');
-        let v = pasted.replace(/\D/g, '').slice(0, 10);
-        this.value = v;
-        if (v.length === 10) fetchCustomerData(v);
-    });
+        const inp = row.querySelector('.mobile-input');
+        const remBtn = row.querySelector('.remove-mobile-btn');
 
-    // ── Autofill ──────────────────────────────────────────────
-    async function fetchCustomerData(mobile) {
-        try {
-            const res  = await fetch(`/get_customer?mobile=${mobile}`);
-            const data = await res.json();
-            if (!data.exists || !data.data) return;
-
-            const c       = data.data;
-            const name    = c.Name    || c.name    || '';
-            const address = c.Address || c.address || '';
-            const school  = c.School  || c.school  || '';
-
-            nameInput.value    = name;
-            addressInput.value = address;
-
-            // Update Select2 for school
-            if (school) {
-                const $s = $('#school');
-                if ($s.find(`option[value="${school}"]`).length === 0) {
-                    $s.append(new Option(school, school, true, true));
-                } else {
-                    $s.val(school);
-                }
-                $s.trigger('change');
-                // Visual feedback on Select2 container
-                const s2wrap = $s.next('.select2-container').find('.select2-selection');
-                s2wrap.addClass('select2-autofilled');
-                setTimeout(() => s2wrap.removeClass('select2-autofilled'), 2000);
+        inp.addEventListener('input', function () {
+            const cleaned = this.value.replace(/[^\d+\s-]/g, '');
+            this.value = cleaned;
+            const norm = normalizeMobileClient(cleaned);
+            if (norm.length === 10 && norm !== lastLookedUpMobile) {
+                lastLookedUpMobile = norm;
+                fetchCustomerData(norm);
             }
+            updateSummary();
+        });
 
-            // Visual feedback on plain inputs
-            [nameInput, addressInput].forEach(f => {
-                if (f.value) {
-                    f.classList.add('autofilled');
-                    setTimeout(() => f.classList.remove('autofilled'), 2000);
-                }
-            });
+        remBtn.addEventListener('click', function () {
+            if (mobilesContainer.querySelectorAll('.mobile-row').length <= 1) return;
+            const wasPrimary = row.querySelector('input[type="radio"]').checked;
+            row.remove();
+            if (wasPrimary) {
+                const firstRadio = mobilesContainer.querySelector('.mobile-row input[type="radio"]');
+                if (firstRadio) firstRadio.checked = true;
+            }
+            syncRemoveButtons();
+            updateSummary();
+        });
 
-        } catch (err) { console.error('Autofill error:', err); }
+        mobilesContainer.appendChild(row);
+        if (mobilesContainer.querySelectorAll('.mobile-row input[type="radio"]:checked').length === 0) {
+            row.querySelector('input[type="radio"]').checked = true;
+        }
+        syncRemoveButtons();
     }
 
-    // ── Date validation ───────────────────────────────────────
+    // ── Address Repeater ─────────────────────────────────────
+    function addAddressRow(textVal = '', isPrimary = false) {
+        const row = document.createElement('div');
+        row.className = 'contact-row address-row';
+        row.innerHTML = `
+            <div class="contact-input-wrap">
+                <textarea class="form-control address-input" rows="2" placeholder="Enter address">${escHtml(textVal)}</textarea>
+            </div>
+            <div class="contact-row-actions">
+                <label class="primary-toggle">
+                    <input type="radio" name="primary_address" ${isPrimary ? 'checked' : ''}>
+                    Primary
+                </label>
+                <button type="button" class="btn-remove-sm remove-address-btn">Remove</button>
+            </div>
+        `;
+
+        const inp = row.querySelector('.address-input');
+        const remBtn = row.querySelector('.remove-address-btn');
+
+        inp.addEventListener('input', updateSummary);
+
+        remBtn.addEventListener('click', function () {
+            if (addressesContainer.querySelectorAll('.address-row').length <= 1) return;
+            const wasPrimary = row.querySelector('input[type="radio"]').checked;
+            row.remove();
+            if (wasPrimary) {
+                const firstRadio = addressesContainer.querySelector('.address-row input[type="radio"]');
+                if (firstRadio) firstRadio.checked = true;
+            }
+            syncRemoveButtons();
+            updateSummary();
+        });
+
+        addressesContainer.appendChild(row);
+        if (addressesContainer.querySelectorAll('.address-row input[type="radio"]:checked').length === 0) {
+            row.querySelector('input[type="radio"]').checked = true;
+        }
+        syncRemoveButtons();
+    }
+
+    function syncRemoveButtons() {
+        const mBtns = mobilesContainer.querySelectorAll('.remove-mobile-btn');
+        mBtns.forEach(b => b.disabled = (mBtns.length <= 1));
+
+        const aBtns = addressesContainer.querySelectorAll('.remove-address-btn');
+        aBtns.forEach(b => b.disabled = (aBtns.length <= 1));
+
+        const pBtns = productsContainer.querySelectorAll('.remove-product-btn');
+        pBtns.forEach(b => b.disabled = (pBtns.length <= 1));
+    }
+
+    // ── Existing Customer Autofill ───────────────────────────
+    async function fetchCustomerData(mobile) {
+        try {
+            const res = await fetch(`/get_customer?mobile=${encodeURIComponent(mobile)}`);
+            const payload = await res.json();
+            if (!payload.exists || !payload.data) return;
+
+            const c = payload.data;
+            if (c.name) {
+                nameInput.value = c.name;
+                nameInput.classList.add('autofilled');
+                setTimeout(() => nameInput.classList.remove('autofilled'), 1800);
+            }
+
+            if (Array.isArray(c.mobiles) && c.mobiles.length > 0) {
+                mobilesContainer.innerHTML = '';
+                c.mobiles.forEach((m, idx) => addMobileRow(m.number || m, Boolean(m.is_primary || idx === 0)));
+            }
+
+            if (Array.isArray(c.addresses) && c.addresses.length > 0) {
+                addressesContainer.innerHTML = '';
+                c.addresses.forEach((a, idx) => addAddressRow(a.text || a, Boolean(a.is_primary || idx === 0)));
+            }
+
+            matchBanner.innerHTML = `
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span><strong>Existing customer loaded:</strong> ${escHtml(c.name || mobile)} (${(c.mobiles || []).length} mobile(s), ${(c.addresses || []).length} address(es)). Select school separately if applicable.</span>
+            `;
+            matchBanner.classList.add('show');
+            updateSummary();
+        } catch (err) {
+            console.error('Autofill error:', err);
+        }
+    }
+
+    // ── Product Cards (Category Dropdown -> Respective Product Dropdown) ──
+    function addProductCard() {
+        productSeq += 1;
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.dataset.cardId = String(productSeq);
+
+        const catOptions = CYCLE_CATEGORIES.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+
+        card.innerHTML = `
+            <div class="product-card-head">
+                <span class="product-card-title">Product #</span>
+                <div class="product-head-right">
+                    <span class="product-line-total">&#8377;0.00</span>
+                    <button type="button" class="btn-remove-sm remove-product-btn">Remove</button>
+                </div>
+            </div>
+            <div class="product-card-body">
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label class="form-label"><span>Category <span class="label-req">*</span></span></label>
+                            <select class="form-control prod-category" required>
+                                <option value="">Select category</option>
+                                ${catOptions}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label class="form-label"><span>Dress / Product <span class="label-req">*</span></span></label>
+                            <select class="form-control prod-dress" required disabled>
+                                <option value="">Select category first</option>
+                            </select>
+                            <div class="avail-badge loading prod-status" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-meta-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label class="form-label"><span>Qty <span class="label-req">*</span></span></label>
+                            <input type="number" class="form-control prod-qty" min="1" step="1" value="1" required>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label class="form-label"><span>Unit Price (&#8377;) <span class="label-req">*</span></span></label>
+                            <input type="number" class="form-control prod-price" min="0" step="1" value="0" required>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label class="form-label"><span>Additional Details</span></label>
+                            <input type="text" class="form-control prod-details" placeholder="Size, color, accessories, or notes">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const catSel = card.querySelector('.prod-category');
+        const dressSel = card.querySelector('.prod-dress');
+        const qtyInput = card.querySelector('.prod-qty');
+        const priceInput = card.querySelector('.prod-price');
+        const statusBadge = card.querySelector('.prod-status');
+        const remBtn = card.querySelector('.remove-product-btn');
+
+        $(catSel).select2({ placeholder: 'Select category', width: '100%' });
+        $(dressSel).select2({
+            tags: true,
+            placeholder: 'Select or type product',
+            width: '100%',
+            createTag: function (params) {
+                const term = $.trim(params.term).replace(/\s+/g, ' ');
+                if (!term) return null;
+                const exists = Array.from(dressSel.options).some(
+                    opt => opt.value && opt.value.trim().toLowerCase() === term.toLowerCase()
+                );
+                if (exists) return null;
+                return {
+                    id: term,
+                    text: `+ Add "${term}"`,
+                    dressName: term,
+                    newTag: true
+                };
+            },
+            templateSelection: function (data) {
+                return data.dressName || data.text;
+            }
+        });
+
+        async function saveNewProductToCategory(newDress) {
+            const cat = catSel.value;
+            if (!cat || !newDress) return;
+
+            const opt = Array.from(dressSel.options).find(o => o.value === newDress);
+            if (opt) opt.textContent = newDress;
+            $(dressSel).trigger('change.select2');
+
+            statusBadge.className = 'avail-badge loading prod-status';
+            statusBadge.textContent = `Adding "${newDress}" to ${cat}...`;
+            statusBadge.style.display = 'inline-flex';
+
+            try {
+                const res = await fetch('/api/fancy/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        category: cat,
+                        dress: newDress,
+                        cycle_id: ACTIVE_CYCLE_ID || ''
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    statusBadge.className = 'avail-badge bad prod-status';
+                    statusBadge.textContent = data.error || 'Could not save product to dropdown';
+                    return;
+                }
+
+                const savedDress = data.dress || newDress;
+                const savedCat = data.category || cat;
+
+                if (opt) {
+                    opt.value = savedDress;
+                    opt.textContent = savedDress;
+                }
+
+                // Sync the newly added product into any other product card with the same category
+                productsContainer.querySelectorAll('.product-card').forEach(otherCard => {
+                    if (otherCard === card) return;
+                    const otherCat = otherCard.querySelector('.prod-category');
+                    const otherDress = otherCard.querySelector('.prod-dress');
+                    if (otherCat && otherDress && otherCat.value === cat) {
+                        const already = Array.from(otherDress.options).some(
+                            o => o.value && o.value.trim().toLowerCase() === savedDress.toLowerCase()
+                        );
+                        if (!already) {
+                            $(otherDress).append(new Option(savedDress, savedDress, false, false));
+                        }
+                    }
+                });
+
+                statusBadge.className = 'avail-badge ok prod-status';
+                statusBadge.textContent = `Added "${savedDress}" to ${savedCat}`;
+                setTimeout(() => {
+                    if (statusBadge.textContent === `Added "${savedDress}" to ${savedCat}`) {
+                        statusBadge.style.display = 'none';
+                    }
+                }, 2600);
+            } catch (err) {
+                console.error('Save product error:', err);
+                statusBadge.className = 'avail-badge bad prod-status';
+                statusBadge.textContent = 'Network error saving product';
+            }
+        }
+
+        async function loadCategoryProducts() {
+            const cat = catSel.value;
+            if (!cat) {
+                $(dressSel).empty().append(new Option('Select category first', '', true, true)).prop('disabled', true).trigger('change');
+                statusBadge.style.display = 'none';
+                updateSummary();
+                return;
+            }
+
+            $(dressSel).prop('disabled', true);
+            statusBadge.className = 'avail-badge loading prod-status';
+            statusBadge.textContent = 'Loading products...';
+            statusBadge.style.display = 'inline-flex';
+
+            const params = new URLSearchParams({
+                category: cat,
+                cycle_id: ACTIVE_CYCLE_ID || ''
+            });
+
+            try {
+                const res = await fetch(`/api/fancy/products?${params.toString()}`);
+                const data = await res.json();
+                if (!res.ok) {
+                    statusBadge.className = 'avail-badge bad prod-status';
+                    statusBadge.textContent = data.error || 'Failed to load products';
+                    $(dressSel).empty().append(new Option('Unavailable', '', true, true)).trigger('change');
+                    return;
+                }
+
+                const items = data.products || [];
+                const $d = $(dressSel);
+                $d.empty().append(new Option('Select or type product', '', true, true));
+                items.forEach(item => {
+                    $d.append(new Option(item.dress, item.dress, false, false));
+                });
+                $d.prop('disabled', false).trigger('change');
+                statusBadge.style.display = 'none';
+            } catch (err) {
+                console.error('Product load error:', err);
+                statusBadge.className = 'avail-badge bad prod-status';
+                statusBadge.textContent = 'Network error loading products';
+            }
+            updateSummary();
+        }
+
+        $(catSel).on('change', loadCategoryProducts);
+        $(dressSel).on('select2:select', function (e) {
+            const data = e && e.params && e.params.data;
+            if (data && data.newTag) {
+                saveNewProductToCategory(data.dressName || data.id);
+            }
+            updateSummary();
+        });
+        $(dressSel).on('change', updateSummary);
+        qtyInput.addEventListener('input', updateSummary);
+        priceInput.addEventListener('input', updateSummary);
+        card.querySelector('.prod-details').addEventListener('input', updateSummary);
+
+        remBtn.addEventListener('click', function () {
+            if (productsContainer.querySelectorAll('.product-card').length <= 1) return;
+            if (!confirm('Remove this product from the booking?')) return;
+            $(catSel).select2('destroy');
+            $(dressSel).select2('destroy');
+            card.remove();
+            renumberProductCards();
+            syncRemoveButtons();
+            updateSummary();
+        });
+
+        productsContainer.appendChild(card);
+        renumberProductCards();
+        syncRemoveButtons();
+        updateSummary();
+    }
+
+    function renumberProductCards() {
+        const cards = productsContainer.querySelectorAll('.product-card');
+        cards.forEach((c, idx) => {
+            c.querySelector('.product-card-title').textContent = `Product ${idx + 1}`;
+        });
+        if (itemCountBadge) {
+            itemCountBadge.textContent = `${cards.length} ${cards.length === 1 ? 'Item' : 'Items'}`;
+        }
+    }
+
     startDateInput.addEventListener('change', function () {
-        endDateInput.setAttribute('min', this.value);
         if (endDateInput.value && endDateInput.value < this.value) {
             endDateInput.value = this.value;
+            if (endDateInput._flatpickrInstance) endDateInput._flatpickrInstance.setDate(this.value, false);
         }
     });
 
-    // ── Submit ────────────────────────────────────────────────
+    nameInput.addEventListener('input', updateSummary);
+    amountPaidInput.addEventListener('input', updateSummary);
+
+    function updateSummary() {
+        document.getElementById('sumCustomer').textContent = nameInput.value.trim() || '—';
+        let total = 0;
+        const linesHtml = [];
+
+        productsContainer.querySelectorAll('.product-card').forEach((card, idx) => {
+            const cat = card.querySelector('.prod-category').value;
+            const dress = (card.querySelector('.prod-dress').value || '').trim();
+            const qty = Math.max(1, parseInt(card.querySelector('.prod-qty').value || '1', 10));
+            const price = Math.max(0, parseFloat(card.querySelector('.prod-price').value || '0'));
+            const lineTotal = qty * price;
+            const lineBadge = card.querySelector('.product-line-total');
+            if (lineBadge) lineBadge.textContent = `₹${lineTotal.toFixed(2)}`;
+
+            if (cat && dress) {
+                total += lineTotal;
+                linesHtml.push(`
+                    <div class="summary-item-row">
+                        <span>${idx + 1}. ${escHtml(cat)} &mdash; ${escHtml(dress)} &times; ${qty}</span>
+                        <strong>&#8377;${lineTotal.toFixed(2)}</strong>
+                    </div>
+                `);
+            }
+        });
+
+        const paid = Math.max(0, parseFloat(amountPaidInput.value || '0') || 0);
+        const balance = Math.max(0, total - paid);
+
+        document.getElementById('sumTotal').textContent = `₹${total.toFixed(2)}`;
+        document.getElementById('sumPaid').textContent = `₹${paid.toFixed(2)}`;
+        document.getElementById('sumBalance').textContent = `₹${balance.toFixed(2)}`;
+
+        const listEl = document.getElementById('summaryItemsList');
+        listEl.innerHTML = linesHtml.length ? linesHtml.join('') : '<div style="color:var(--text-muted);">No products selected yet.</div>';
+    }
+
+    // ── Buttons ──────────────────────────────────────────────
+    document.getElementById('addMobileBtn').addEventListener('click', () => addMobileRow('', false));
+    document.getElementById('addAddressBtn').addEventListener('click', () => addAddressRow('', false));
+    document.getElementById('addProductBtn').addEventListener('click', addProductCard);
+
+    // ── Alert Helper ─────────────────────────────────────────
+    function showAlert(msgHtml, type) {
+        const host = document.getElementById('alertHost');
+        host.innerHTML = `<div class="alert alert-${type}">${msgHtml}</div>`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.field-error').forEach(el => {
+            el.classList.remove('show');
+        });
+        document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    }
+
+    function showFieldErr(id, msg) {
+        const el = document.getElementById(id);
+        if (el) {
+            if (msg) el.textContent = msg;
+            el.classList.add('show');
+        }
+    }
+
+    // ── Submit Handler ───────────────────────────────────────
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
+        clearErrors();
 
-        const mobile = mobileInput.value;
-        if (mobile.length !== 10) { alert('Please enter a valid 10-digit mobile number!'); return; }
-        if (new Date(startDateInput.value) > new Date(endDateInput.value)) {
-            alert('End date must be on or after the start date!'); return;
+        let hasErr = false;
+        const nameVal = nameInput.value.trim();
+        if (!nameVal) {
+            nameInput.classList.add('is-invalid');
+            showFieldErr('errName', 'Customer name is required.');
+            hasErr = true;
         }
 
-        const data = {};
-        new FormData(form).forEach((v, k) => data[k] = v);
+        // Collect & validate mobiles
+        const mobiles = [];
+        const seenMobs = new Set();
+        mobilesContainer.querySelectorAll('.mobile-row').forEach(row => {
+            const inp = row.querySelector('.mobile-input');
+            const isPrim = row.querySelector('input[type="radio"]').checked;
+            const raw = inp.value.trim();
+            if (!raw) return;
+            const norm = normalizeMobileClient(raw);
+            if (norm.length !== 10 || !/^\d{10}$/.test(norm)) {
+                inp.classList.add('is-invalid');
+                showFieldErr('errMobiles', `Invalid mobile number "${raw}". Must be 10 digits.`);
+                hasErr = true;
+                return;
+            }
+            if (seenMobs.has(norm)) {
+                inp.classList.add('is-invalid');
+                showFieldErr('errMobiles', `Duplicate mobile number detected: ${norm}`);
+                hasErr = true;
+                return;
+            }
+            seenMobs.add(norm);
+            mobiles.push({ number: norm, is_primary: isPrim });
+        });
+        if (!hasErr && mobiles.length === 0) {
+            showFieldErr('errMobiles', 'At least one valid 10-digit mobile number is required.');
+            hasErr = true;
+        }
+
+        // Collect & validate addresses
+        const addresses = [];
+        addressesContainer.querySelectorAll('.address-row').forEach(row => {
+            const inp = row.querySelector('.address-input');
+            const isPrim = row.querySelector('input[type="radio"]').checked;
+            const txt = inp.value.trim();
+            if (txt) addresses.push({ text: txt, is_primary: isPrim });
+        });
+        if (addresses.length === 0) {
+            showFieldErr('errAddresses', 'At least one address is required.');
+            hasErr = true;
+        }
+
+        // Dates
+        if (!startDateInput.value || !endDateInput.value) {
+            showFieldErr('errDates', 'Start date and end date are required.');
+            hasErr = true;
+        } else if (startDateInput.value > endDateInput.value) {
+            showFieldErr('errDates', 'End date must be on or after start date.');
+            hasErr = true;
+        }
+
+        // Products
+        const products = [];
+        const seenProdKeys = new Set();
+        let computedTotal = 0;
+        productsContainer.querySelectorAll('.product-card').forEach((card, idx) => {
+            const cat = (card.querySelector('.prod-category').value || '').trim();
+            const dress = (card.querySelector('.prod-dress').value || '').trim();
+            const qty = parseInt(card.querySelector('.prod-qty').value || '1', 10);
+            const unitPrice = parseFloat(card.querySelector('.prod-price').value || '0');
+            const details = card.querySelector('.prod-details').value.trim();
+
+            if (!cat || !dress) {
+                showFieldErr('errProducts', `Product ${idx + 1}: Please select both category and dress/product.`);
+                hasErr = true;
+                return;
+            }
+            if (isNaN(qty) || qty < 1) {
+                showFieldErr('errProducts', `Product ${idx + 1}: Quantity must be at least 1.`);
+                hasErr = true;
+                return;
+            }
+            if (isNaN(unitPrice) || unitPrice < 0) {
+                showFieldErr('errProducts', `Product ${idx + 1}: Unit price cannot be negative.`);
+                hasErr = true;
+                return;
+            }
+            const dupKey = `${cat.toLowerCase()}::${dress.toLowerCase()}::${details.toLowerCase()}`;
+            if (seenProdKeys.has(dupKey)) {
+                showFieldErr('errProducts', `Duplicate product "${dress}" in "${cat}". Increase quantity instead.`);
+                hasErr = true;
+                return;
+            }
+            seenProdKeys.add(dupKey);
+            computedTotal += qty * unitPrice;
+            products.push({
+                category: cat,
+                dress: dress,
+                quantity: qty,
+                unit_price: unitPrice,
+                details: details,
+                cycle_id: ACTIVE_CYCLE_ID
+            });
+        });
+        if (!hasErr && products.length === 0) {
+            showFieldErr('errProducts', 'Please add at least one valid product.');
+            hasErr = true;
+        }
+
+        const paidVal = parseFloat(amountPaidInput.value || '0');
+        if (isNaN(paidVal) || paidVal < 0) {
+            showFieldErr('errPayment', 'Amount paid cannot be negative.');
+            hasErr = true;
+        } else if (paidVal > computedTotal) {
+            showFieldErr('errPayment', `Amount paid (₹${paidVal.toFixed(2)}) cannot exceed total (₹${computedTotal.toFixed(2)}).`);
+            hasErr = true;
+        }
+
+        if (hasErr) {
+            showAlert('<strong>Please fix the highlighted errors before submitting.</strong>', 'danger');
+            return;
+        }
+
+        const payload = {
+            cycle_id: ACTIVE_CYCLE_ID,
+            name: nameVal,
+            mobiles: mobiles,
+            addresses: addresses,
+            school: $('#school').val() || '',
+            start_date: startDateInput.value,
+            end_date: endDateInput.value,
+            products: products,
+            amount_paid: paidVal
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting Booking...';
 
         try {
             const res = await fetch('/fancy', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
+                body: JSON.stringify(payload)
             });
-            if (res.ok) {
-                form.reset();
-                $('#school, #costume').val(null).trigger('change');
-                showAlert('Booking submitted successfully.', 'success');
-            } else {
-                showAlert('Failed to submit booking. Please try again.', 'danger');
+            const resData = await res.json();
+
+            if (!res.ok) {
+                showAlert(`<strong>Booking failed:</strong> ${escHtml(resData.error || 'Unknown error')}`, 'danger');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Booking';
+                return;
             }
+
+            const primaryMob = (mobiles.find(m => m.is_primary) || mobiles[0]).number;
+            const fullBillUrl = window.location.origin + (resData.bill_url || '');
+            const waText = encodeURIComponent(
+                `*Image Traditional - Fancy Booking Invoice*\n\n` +
+                `Dear *${nameVal}*,\n` +
+                `Total Bill: ₹${Number(resData.total_price || 0).toFixed(2)}\n` +
+                `Paid: ₹${Number(resData.amount_paid || 0).toFixed(2)}\n` +
+                `Balance Due: ₹${Number(resData.remaining_balance || 0).toFixed(2)}\n\n` +
+                `View Digital Bill & PDF:\n${fullBillUrl}`
+            );
+
+            showAlert(`
+                <div><strong>Booking saved successfully.</strong> Total: &#8377;${Number(resData.total_price || 0).toFixed(2)} &middot; Paid: &#8377;${Number(resData.amount_paid || 0).toFixed(2)} &middot; Balance: &#8377;${Number(resData.remaining_balance || 0).toFixed(2)}</div>
+                <div class="post-submit-actions">
+                    <a class="action-link-btn" href="${escHtml(resData.bill_url)}" target="_blank">View Digital Bill</a>
+                    <a class="action-link-btn" href="${escHtml(resData.pdf_url)}">Download PDF</a>
+                    <a class="action-link-btn wa" href="https://wa.me/91${escHtml(primaryMob)}?text=${waText}" target="_blank">Send via WhatsApp</a>
+                </div>
+            `, 'success');
+
+            // Reset form for next booking
+            form.reset();
+            if (startDateInput._flatpickrInstance) startDateInput._flatpickrInstance.clear();
+            if (endDateInput._flatpickrInstance) endDateInput._flatpickrInstance.clear();
+            $('#school').val(null).trigger('change');
+            mobilesContainer.innerHTML = '';
+            addressesContainer.innerHTML = '';
+            productsContainer.querySelectorAll('.prod-category, .prod-dress').forEach(el => {
+                if ($(el).data('select2')) $(el).select2('destroy');
+            });
+            productsContainer.innerHTML = '';
+            matchBanner.classList.remove('show');
+            lastLookedUpMobile = '';
+            addMobileRow('', true);
+            addAddressRow('', true);
+            addProductCard();
+            updateSummary();
         } catch (err) {
             console.error('Submit error:', err);
-            showAlert('An error occurred. Please try again.', 'danger');
+            showAlert('<strong>Network error while submitting booking.</strong>', 'danger');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Booking';
         }
     });
 
-    // ── Alert helper ─────────────────────────────────────────
-    function showAlert(msg, type) {
-        const el = document.createElement('div');
-        el.className = `alert alert-${type}`;
-        el.innerHTML = `<strong>${msg}</strong>`;
-        const container = document.querySelector('.booking-container');
-        container.insertBefore(el, container.firstChild);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setTimeout(() => { if (el.parentNode) el.remove(); }, 5000);
-    }
-
+    // Initial rows
+    addMobileRow('', true);
+    addAddressRow('', true);
+    addProductCard();
 });
 </script>
-
 {% endblock %}

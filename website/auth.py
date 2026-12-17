@@ -5,6 +5,7 @@ import os
 import io
 import csv
 import json
+import hmac
 from datetime import datetime, timedelta
 from collections import Counter
 
@@ -34,6 +35,7 @@ from .general.db import (
     products_collection, bags, products, fcustomers, finventory,
     ADMIN_ID, ADMIN_PASS
 )
+from .general.security import login_rate_limiter, get_client_ip
 
 @auth.route('/admin')
 def admin():
@@ -169,12 +171,24 @@ def login():
         return redirect(url_for('auth.admin'))
 
     if request.method == 'POST':
+        # Enforce brute-force rate limiting per client IP
+        client_ip = get_client_ip(request)
+        allowed, remaining, retry_after = login_rate_limiter.is_allowed(client_ip)
+        if not allowed:
+            wait_mins = max(1, int(retry_after // 60) + 1)
+            flash(f"⚠️ Too many login attempts. Please wait {wait_mins} minute(s) before trying again.", "error")
+            resp = make_response(render_template('general/login.html'), 429)
+            resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
+            resp.headers['Pragma'] = 'no-cache'
+            resp.headers['Retry-After'] = str(retry_after)
+            return resp
+
         entered_id = (request.form.get('id') or '').strip()
         entered_pass = (request.form.get('password') or '').strip()
 
-        # Support configured environment credentials as well as default admin credentials
-        valid_id = (entered_id == str(ADMIN_ID).strip()) or (entered_id == "IMGTRADE1008")
-        valid_pass = (entered_pass == str(ADMIN_PASS).strip()) or (entered_pass == "212010")
+        # Constant-time comparison using hmac.compare_digest (prevents timing attacks)
+        valid_id = bool(ADMIN_ID) and hmac.compare_digest(entered_id, str(ADMIN_ID).strip())
+        valid_pass = bool(ADMIN_PASS) and hmac.compare_digest(entered_pass, str(ADMIN_PASS).strip())
 
         if valid_id and valid_pass:
             session.permanent = True

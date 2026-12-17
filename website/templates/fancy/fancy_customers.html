@@ -857,6 +857,9 @@
                 <td>
                   <div class="d-flex align-items-center">
                     <span>{{ customer.mobile or '-' }}</span>
+                    {% if customer.mobiles and customer.mobiles|length > 1 %}
+                      <span class="badge bg-dark text-warning border border-secondary ms-1" title="{{ customer.mobiles|map(attribute='number')|join(', ') }}">+{{ customer.mobiles|length - 1 }}</span>
+                    {% endif %}
                     {% if customer.mobile %}
                       <button onclick="event.stopPropagation();copyText('{{ customer.mobile }}',this)"
                               class="btn-copy-inline" title="Copy"><i class="far fa-copy"></i></button>
@@ -865,7 +868,12 @@
                 </td>
                 <td style="color:var(--muted)">{{ customer.school or '-' }}</td>
                 <td>
-                  <div class="cust-addr-text" title="{{ customer.address }}">{{ customer.address or '-' }}</div>
+                  <div class="cust-addr-text" title="{{ customer.address }}">
+                    {{ customer.address or '-' }}
+                    {% if customer.addresses and customer.addresses|length > 1 %}
+                      <span class="badge bg-dark text-warning border border-secondary ms-1">+{{ customer.addresses|length - 1 }}</span>
+                    {% endif %}
+                  </div>
                   {% if customer.locality %}
                   <div style="font-size:.76rem; color:var(--gold-light); margin-top:2px;">📍 {{ customer.locality }}</div>
                   {% elif customer.mapped_locality %}

@@ -387,17 +387,39 @@
 
             <div class="profile-info">
                 <div class="profile-info-row">
-                    <span class="info-label">Mobile</span>
-                    <span>{{ customer.mobile }}</span>
+                    <span class="info-label">Mobiles</span>
+                    <span>
+                        {% if customer_mobiles %}
+                            {% for m in customer_mobiles %}
+                                <span style="display:inline-block;margin-right:0.65rem;">{{ m.number }}{% if m.is_primary %} <strong style="color:var(--gold);font-size:0.75rem;">(Primary)</strong>{% endif %}</span>
+                            {% endfor %}
+                        {% else %}
+                            {{ customer.mobile }}
+                        {% endif %}
+                    </span>
                 </div>
                 <div class="profile-info-row">
-                    <span class="info-label">Address</span>
-                    <span>{{ customer.address }}</span>
+                    <span class="info-label">Addresses</span>
+                    <span>
+                        {% if customer_addresses %}
+                            {% for a in customer_addresses %}
+                                <div style="margin-bottom:0.2rem;">{{ a.text }}{% if a.is_primary %} <strong style="color:var(--gold);font-size:0.75rem;">(Primary)</strong>{% endif %}</div>
+                            {% endfor %}
+                        {% else %}
+                            {{ customer.address }}
+                        {% endif %}
+                    </span>
                 </div>
                 <div class="profile-info-row">
                     <span class="info-label">School</span>
                     <span>{{ customer.school }}</span>
                 </div>
+                {% if customer.reference %}
+                <div class="profile-info-row">
+                    <span class="info-label">Reference</span>
+                    <span>{{ customer.reference }}</span>
+                </div>
+                {% endif %}
             </div>
 
             <!-- Stats -->
@@ -462,22 +484,39 @@
     <td><span class="costume-box">{{ fb.costume }}</span></td>
     <td>{{ fb.start_date }}</td>
     <td>{{ fb.end_date }}</td>
-    <td><span class="price-text">₹{{ fb.price }}</span></td>
-    <td>{{ fb.details or '-' }}</td>
+    <td>
+        <span class="price-text">₹{{ fb.price }}</span>
+        {% if fb.financials and fb.financials.remaining_balance > 0 %}
+            <div style="font-size:0.74rem;color:#f59e0b;">Due: ₹{{ "%.2f"|format(fb.financials.remaining_balance) }}</div>
+        {% endif %}
+    </td>
+    <td>
+        {% if fb.products and fb.products|length > 0 %}
+            {% for p in fb.products %}
+                <div style="font-size:0.84rem;">• {{ p.dress }} ({{ p.category }}) &times;{{ p.quantity }} (₹{{ p.line_total }})</div>
+            {% endfor %}
+        {% else %}
+            {{ fb.details or '-' }}
+        {% endif %}
+    </td>
 
     <td>
+        <a class="btn-edit" style="background:rgba(212,175,55,0.16);color:#f4d35e;border:1px solid rgba(212,175,55,0.45);text-decoration:none;"
+           href="{{ url_for('fancy.fancy_bill_page', booking_id=fb._id|string, cycle_id=fb.cycle_id) }}">
+            Bill
+        </a>
         <button class="btn-edit"
         onclick="openEditModal(
         '{{ fb._id }}',
-        '{{ fb.name }}',
-        '{{ fb.mobile }}',
-        '{{ fb.address }}',
-        '{{ fb.school }}',
-        '{{ fb.costume }}',
-        '{{ fb.details }}',
-        '{{ fb.price }}',
-        '{{ fb.start_date }}',
-        '{{ fb.end_date }}'
+        '{{ fb.name|default('')|e }}',
+        '{{ fb.mobile|default('')|e }}',
+        '{{ (fb.address or fb.Address or '')|e }}',
+        '{{ fb.school|default('')|e }}',
+        '{{ fb.costume|default('')|e }}',
+        '{{ fb.details|default('')|e }}',
+        '{{ fb.price|default('') }}',
+        '{{ fb.start_date|default('') }}',
+        '{{ fb.end_date|default('') }}'
         )">
             Edit
         </button>

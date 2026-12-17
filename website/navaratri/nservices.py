@@ -1280,11 +1280,11 @@ def validate_and_create_groups(groups_list, files_dict=None):
 
 def verify_admin_password(password):
     """Verifies entered admin password against configured credentials."""
-    if not password:
+    if not password or not ADMIN_PASS:
         return False
     entered = str(password).strip()
     expected = str(ADMIN_PASS).strip()
-    return (entered == expected) or (entered == "212010")
+    return entered == expected
 
 def sell_navaratri_product(code, password, buyer_name=None, buyer_mobile=None, price=None, notes=None):
     """
