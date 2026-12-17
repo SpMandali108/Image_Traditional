@@ -6,6 +6,8 @@ multi-contact customer merging, and financial integrity helpers for Fancy Dress 
 import json
 import os
 import re
+import time
+from collections import Counter, defaultdict
 from datetime import datetime, date
 from flask import current_app
 
@@ -455,9 +457,8 @@ def _load_static_fancy_items():
         for fname in raw_files:
             stem = os.path.splitext(fname)[0]
             clean = stem.replace("_", " ").replace("-", " ")
-            clean = re.sub(r"[^a-zA-Z0-9 ]", "", clean)
-            # Strip leading numbering like '01 Krishna 01' -> 'Krishna 01'
-            clean = re.sub(r"^\d+\s+", "", clean).strip()
+            # Match catalogue display naming (groutes.py): strip digits/symbols so 01_Krishna_01 -> Krishna, 12_Vishnu -> Vishnu
+            clean = re.sub(r"[^a-zA-Z ]", "", clean)
             clean = re.sub(r"\s+", " ", clean).strip().title() or stem
 
             desc_key = f"{folder}/{fname}"
@@ -503,29 +504,126 @@ def get_cycle_categories(database, selected_cycle):
     return sorted(set(canon_to_label.values()), key=lambda s: s.lower())
 
 
+_HIST_FREQ_CACHE = {"ts": 0.0, "data": {}}
+_HIST_FREQ_TTL_SECONDS = 60.0
+
+
+def invalidate_product_catalog_cache():
+    _HIST_FREQ_CACHE["ts"] = 0.0
+    _HIST_FREQ_CACHE["data"] = {}
+
+
+def _product_variant_key(name):
+    """
+    Produces a strict variant-matching key for grouping different spellings/suffixes
+    of the same product name without collapsing distinct costumes (e.g. Raja Ram vs Vanvasi Ram).
+    """
+    s = re.sub(r"[_/\-]+", " ", str(name or "").strip().lower())
+    s = re.sub(r"\bsize(?:\s+\d+)?\s*$", "", s).strip()
+    s = re.sub(r"[^a-z0-9 ]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    for suffix in (" dress", " costume", " outfit", " bhagwan"):
+        if s.endswith(suffix) and len(s) > len(suffix) + 1:
+            s = s[:-len(suffix)].strip()
+    if s.endswith("ji") and len(s) > 4:
+        s = s[:-2].strip()
+    return s.replace(" ", "")
+
+
+def _clean_display_case(name):
+    """Capitalizes word starts while preserving existing uppercase acronyms (e.g. APJ, BR)."""
+    return re.sub(r"\b([a-z])", lambda m: m.group(1).upper(), str(name or "").strip())
+
+
+def _get_historical_product_frequencies(database):
+    """
+    Scans Fancy cycle collections to count how frequently each raw product name appears
+    under each (category_key, variant_key), returning {(cat_key, variant_key): Counter({name: count})}.
+    """
+    now = time.monotonic()
+    if _HIST_FREQ_CACHE["data"] and (now - _HIST_FREQ_CACHE["ts"]) < _HIST_FREQ_TTL_SECONDS:
+        return _HIST_FREQ_CACHE["data"]
+
+    from website.fancy.fnormalizer import parse_item_string, ACCESSORY_KEYWORDS
+
+    existing_cols = set(database.list_collection_names())
+    cycle_cols = []
+    if "fancy_cycles" in existing_cols:
+        for c in database["fancy_cycles"].find({}, {"collection_name": 1}):
+            cn = c.get("collection_name")
+            if cn and cn in existing_cols and cn not in cycle_cols:
+                cycle_cols.append(cn)
+
+    counts = defaultdict(Counter)
+    for col_name in cycle_cols:
+        try:
+            cursor = database[col_name].find({}, {"costume": 1, "details": 1, "products": 1})
+        except Exception:
+            continue
+        for b in cursor:
+            prods = b.get("products")
+            if isinstance(prods, list) and prods:
+                for p in prods:
+                    if not isinstance(p, dict):
+                        continue
+                    raw_d = re.sub(r"\s+", " ", str(p.get("dress") or "").strip())
+                    if not raw_d:
+                        continue
+                    cat_k = normalize_category_key(p.get("category") or b.get("costume"))
+                    vk = _product_variant_key(raw_d)
+                    if cat_k and vk:
+                        counts[(cat_k, vk)][_clean_display_case(raw_d)] += 1
+            elif b.get("details"):
+                cat_k = normalize_category_key(b.get("costume"))
+                if not cat_k:
+                    continue
+                raw_det = str(b.get("details")).strip()
+                if "+" in raw_det:
+                    segs = [s.strip() for s in raw_det.split("+") if s.strip()]
+                elif "," in raw_det:
+                    segs = [s.strip() for s in raw_det.split(",") if s.strip()]
+                else:
+                    segs = [raw_det]
+                for seg in segs:
+                    pname, _, _ = parse_item_string(seg)
+                    if not pname or len(pname) > 40 or any(acc in pname.lower() for acc in ACCESSORY_KEYWORDS):
+                        continue
+                    vk = _product_variant_key(pname)
+                    if vk:
+                        counts[(cat_k, vk)][_clean_display_case(pname)] += 1
+
+    _HIST_FREQ_CACHE["ts"] = now
+    _HIST_FREQ_CACHE["data"] = counts
+    return counts
+
+
 def get_cycle_catalog_for_category(database, selected_cycle, category, start_date=None, end_date=None, exclude_booking_id=None):
     """
     Returns respective product/dress options for a given category in the selected cycle.
-    Does not connect to Fancy_Inventory or assign product codes, and never reads older closed cycles.
+    Uses exact staff-added master names, catalogue names, and picks the most frequently
+    occurring product name from previous collections when variants exist (without replacing
+    catalogue names with synthetic fnormalizer aliases like 'Lord Vishnu').
     """
-    from website.fancy.fnormalizer import PRODUCT_CATEGORY_MAP
-
     selected_cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
     target_key = normalize_category_key(category)
     if not target_key:
         return []
 
     seen_names = set()
+    seen_variant_keys = set()
     items = []
 
-    def _add_item(dress_name, description=""):
+    def _add_item(dress_name, description="", track_vk=True):
         clean_name = re.sub(r"\s+", " ", str(dress_name or "").strip())
         if not clean_name:
             return
         key = clean_name.lower()
-        if key in seen_names:
+        vk = _product_variant_key(clean_name)
+        if key in seen_names or (track_vk and vk and vk in seen_variant_keys):
             return
         seen_names.add(key)
+        if track_vk and vk:
+            seen_variant_keys.add(vk)
         items.append({
             "dress": clean_name,
             "category": category,
@@ -533,7 +631,7 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
             "cycle_id": selected_cycle_id,
         })
 
-    # 0. Persistent Product Master (added dynamically per category, similar to School_Master)
+    # 0. Persistent Product Master (explicitly added by staff per category)
     if "Costume_Product_Master" in database.list_collection_names():
         for doc in database["Costume_Product_Master"].find(
             {"$or": [{"category_key": target_key}, {"category_key": {"$exists": False}}]}
@@ -547,17 +645,24 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
             if category_tokens_match(doc.get("category"), category):
                 _add_item(doc.get("dress") or doc.get("name"))
 
-    # 2. Static Fancy catalog dresses for this category
+    # Historical frequency map across cycle collections for picking the most common spelling
+    hist_counts = _get_historical_product_frequencies(database)
+
+    # 2. Static Fancy catalog dresses: prefer most-frequent historical name if present, else exact catalogue name
     static_map = _load_static_fancy_items()
     for st_item in static_map.get(target_key, []):
-        _add_item(st_item.get("dress"), st_item.get("description", ""))
+        cat_dress = st_item.get("dress") or ""
+        vk = _product_variant_key(cat_dress)
+        freq = hist_counts.get((target_key, vk))
+        chosen_name = freq.most_common(1)[0][0] if freq else cat_dress
+        _add_item(chosen_name, st_item.get("description", ""))
 
-    # 3. Canonical product names mapped to this category in fnormalizer
-    for prod_name, prod_cat in PRODUCT_CATEGORY_MAP.items():
-        if normalize_category_key(prod_cat) == target_key:
-            _add_item(prod_name)
+    # 3. Clean recurring historical names (>= 2 occurrences) not already represented by static items
+    for (ck, vk), freq in hist_counts.items():
+        if ck == target_key and vk and vk not in seen_variant_keys and sum(freq.values()) >= 2:
+            _add_item(freq.most_common(1)[0][0])
 
-    # 4. Dresses previously entered strictly inside the selected cycle under this category
+    # 4. Dresses entered in the currently selected cycle under this category
     if selected_cycle and selected_cycle.get("collection_name"):
         col_name = selected_cycle["collection_name"]
         if col_name in database.list_collection_names():
@@ -599,6 +704,7 @@ def upsert_product_to_master(database, category, dress):
         },
         upsert=True,
     )
+    invalidate_product_catalog_cache()
     return {
         "category": clean_cat,
         "dress": clean_dress,
