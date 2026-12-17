@@ -1,487 +1,131 @@
 {% extends "general/base.html" %}
-{% block title %}Navaratri Costume Analytics & Dashboard | Image Traditional{% endblock %}
+{% block title %}Navaratri Advanced Analytics & BI Dashboard | Image Traditional{% endblock %}
 
 {% block head %}
 <!-- Google Fonts & Chart.js -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
-  /* ── Design Tokens & System (Fancy Dress Analytics Theme) ── */
   :root {
-    --bg-dark:          #080b11;
-    --panel-bg:         rgba(17, 24, 39, 0.7);
-    --panel-border:     rgba(255, 255, 255, 0.08);
-    --panel-border-glow: rgba(139, 92, 246, 0.35);
+    --bg-dark:          #070c14;
+    --panel-bg:         rgba(15, 23, 42, 0.78);
+    --panel-border:     rgba(255, 255, 255, 0.09);
+    --panel-border-glow: rgba(212, 175, 55, 0.45);
     
-    /* Neon gradients & status colors */
-    --neon-blue:        #3b82f6;
-    --neon-purple:      #8b5cf6;
+    /* Neon & Luxury Palette */
+    --gold:             #d4af37;
+    --gold-lt:          #f3d068;
+    --neon-blue:        #38bdf8;
+    --neon-purple:      #a855f7;
     --neon-pink:        #ec4899;
     --neon-emerald:     #10b981;
     --neon-amber:       #f59e0b;
     --neon-rose:        #f43f5e;
     --neon-cyan:        #06b6d4;
     
-    --text-primary:     #f3f4f6;
-    --text-secondary:   #9ca3af;
-    --text-muted:       #6b7280;
+    --text-primary:     #f8fafc;
+    --text-secondary:   #94a3b8;
+    --text-muted:       #64748b;
     
-    --shadow-card:      0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    --shadow-hover:     0 12px 40px 0 rgba(139, 92, 246, 0.15);
-    --radius-lg:        16px;
-    --radius-md:        10px;
-    --radius-sm:        6px;
-
-    /* Semantic Compatibility Tokens */
-    --accent:           var(--neon-purple);
-    --accent-glow:      rgba(139, 92, 246, 0.3);
-    --card-bg:          var(--panel-bg);
-    --card-border:      var(--panel-border);
-    --success:          var(--neon-emerald);
-    --warning:          var(--neon-amber);
-    --danger:           var(--neon-rose);
+    --shadow-card:      0 10px 36px 0 rgba(0, 0, 0, 0.45);
+    --shadow-hover:     0 14px 44px 0 rgba(212, 175, 55, 0.22);
+    --radius-lg:        18px;
+    --radius-md:        12px;
+    --radius-sm:        7px;
   }
 
   body {
     background-color: var(--bg-dark) !important;
     color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     min-height: 100vh;
   }
 
-  .container {
-    max-width: 1400px;
+  .dashboard-container {
+    max-width: 1480px;
     margin: 0 auto;
-    padding: 2rem 1.5rem 4rem;
+    padding: 2.2rem 1.75rem 6rem;
   }
 
-  /* ── Header ── */
+  /* ── EXECUTIVE HEADER ── */
   .dashboard-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 2rem;
+    margin-bottom: 2.25rem;
     flex-wrap: wrap;
     gap: 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 1.75rem;
   }
 
-  .header-info h1 {
-    font-size: 2rem;
+  .header-badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gold-lt);
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
     font-weight: 800;
-    letter-spacing: -0.02em;
-    background: linear-gradient(135deg, #ffffff 30%, var(--neon-purple) 90%);
+    margin-bottom: 0.4rem;
+  }
+
+  .header-title-block h1 {
+    font-size: 2.25rem;
+    font-weight: 850;
+    letter-spacing: -0.025em;
+    background: linear-gradient(135deg, #ffffff 35%, var(--gold-lt) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    margin-bottom: 0.25rem;
+    margin: 0.15rem 0 0.35rem;
   }
 
-  .header-info p {
+  .header-title-block p {
     color: var(--text-secondary);
-    font-size: 0.9rem;
+    font-size: 0.94rem;
+    margin: 0;
   }
 
-  .cycle-badge {
-    background: rgba(139, 92, 246, 0.15);
-    border: 1px solid rgba(139, 92, 246, 0.4);
-    padding: 0.55rem 1.25rem;
+  .cycle-badge-container {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .cycle-select {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid rgba(212, 175, 55, 0.45);
+    color: var(--gold-lt);
+    padding: 0.6rem 1.15rem;
     border-radius: 30px;
-    color: var(--neon-purple);
-    font-weight: 700;
-    font-size: 0.85rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    transition: all 0.2s ease;
-  }
-
-  /* ── Navigation Tabs ── */
-  .tabs-nav {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 2rem;
-    background: rgba(255, 255, 255, 0.03);
-    padding: 0.4rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--panel-border);
-    overflow-x: auto;
-    scrollbar-width: none; /* Firefox */
-  }
-
-  .tabs-nav::-webkit-scrollbar {
-    display: none; /* Safari & Chrome */
-  }
-
-  .tab-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-secondary);
-    padding: 0.75rem 1.5rem;
-    min-height: 44px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    white-space: nowrap;
-  }
-
-  .tab-btn:hover {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  .tab-btn.active {
-    color: #ffffff !important;
-    background: var(--neon-purple) !important;
-    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3) !important;
-    border-color: transparent !important;
-  }
-
-  .tab-content {
-    display: none;
-  }
-
-  .tab-content.active {
-    display: block;
-    animation: fadeIn 0.4s ease-out;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* ── Glassmorphic Cards ── */
-  .card-glass {
-    background: var(--panel-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-lg);
-    padding: 1.5rem;
-    position: relative;
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                border-color 0.3s ease,
-                box-shadow 0.3s ease;
-  }
-
-  .card-glass:hover {
-    transform: translateY(-4px);
-    border-color: var(--panel-border-glow);
-    box-shadow: var(--shadow-hover);
-  }
-
-  /* ── KPI Grid ── */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.25rem;
-    margin-bottom: 2rem;
-  }
-
-  .kpi-card {
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;
-    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-  }
-
-  .kpi-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--panel-border-glow);
-    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
-  }
-
-  .kpi-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 3px;
-    background: var(--neon-purple);
-  }
-
-  .kpi-card:nth-child(1)::before { background: var(--neon-blue); }
-  .kpi-card:nth-child(2)::before { background: var(--neon-emerald); }
-  .kpi-card:nth-child(3)::before { background: var(--neon-purple); }
-  .kpi-card:nth-child(4)::before { background: var(--neon-rose); }
-  .kpi-card:nth-child(5)::before { background: var(--neon-amber); }
-  .kpi-card:nth-child(6)::before { background: var(--neon-cyan); }
-
-  .kpi-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.75rem;
-  }
-
-  .kpi-title {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--text-secondary);
-  }
-
-  .kpi-icon {
-    font-size: 1.15rem;
-    opacity: 0.9;
-    padding: 0.35rem;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: var(--radius-sm);
-  }
-
-  .kpi-value {
-    font-size: 2.1rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: #ffffff;
-    line-height: 1;
-  }
-
-  .kpi-sub {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    margin-top: 0.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .kpi-sub.green { color: var(--neon-emerald); font-weight: 700; }
-  .kpi-sub.yellow { color: var(--neon-amber); font-weight: 700; }
-  .kpi-sub.red { color: var(--neon-rose); font-weight: 700; }
-
-  /* ── Visual Charts Section ── */
-  .charts-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-  }
-
-  @media (max-width: 1024px) {
-    .charts-grid {
-      grid-template-columns: 1fr !important;
-    }
-  }
-
-  .chart-card {
-    min-height: 380px;
-  }
-
-  .chart-title-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.25rem;
-  }
-
-  .chart-title-header h2 {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .chart-container-inner {
-    position: relative;
-    height: 300px;
-    width: 100%;
-  }
-
-  /* ── Details Grid ── */
-  .details-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-  }
-
-  @media (max-width: 1024px) {
-    .details-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  /* ── Interactive Tables & Search ── */
-  .search-wrapper {
-    display: flex;
-    align-items: center;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-sm);
-    padding: 0.4rem 0.8rem;
-    margin-bottom: 1rem;
-    position: relative;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-
-  .search-wrapper:focus-within {
-    border-color: var(--neon-purple);
-    box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
-  }
-
-  .search-input {
-    width: 100%;
-    min-height: 38px;
-    background: transparent;
-    border: none;
-    color: #ffffff;
-    font-size: 0.85rem;
-    font-weight: 500;
+    font-weight: 750;
+    font-size: 0.86rem;
     outline: none;
-    padding: 0.4rem 0.6rem 0.4rem 2rem;
-    transition: all 0.2s;
-  }
-
-  .search-input::placeholder {
-    color: var(--text-muted) !important;
-    opacity: 1;
-  }
-
-  .search-icon {
-    position: absolute;
-    left: 0.8rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--neon-purple);
-    font-size: 0.95rem;
-  }
-
-  .table-container {
-    overflow-x: auto;
-    max-height: 500px;
-    overflow-y: auto;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--panel-border);
-  }
-
-  table.modern-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-    font-size: 0.88rem;
-  }
-
-  table.modern-table th {
-    background: rgba(255, 255, 255, 0.02);
-    color: var(--text-secondary);
-    font-weight: 700;
-    padding: 0.85rem 1.25rem;
-    text-transform: uppercase;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    border-bottom: 1px solid var(--panel-border);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-  }
-
-  table.modern-table td {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-    color: var(--text-primary);
-    font-size: 0.88rem;
-    font-weight: 500;
-    vertical-align: middle;
-  }
-
-  table.modern-table tr {
-    transition: background 0.2s ease;
-  }
-
-  table.modern-table tr:hover:not(.no-hover) {
-    background: rgba(139, 92, 246, 0.06);
     cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  }
+  .cycle-select:focus, .cycle-select:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.35);
   }
 
-  table.modern-table tr:last-child td {
-    border-bottom: none;
-  }
-
-  /* ── Badges & Tags ── */
-  .rank-tag {
+  .btn-header-action {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.05);
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--text-secondary);
-  }
-  .rank-tag.rank-1 { background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid #fbbf24; }
-  .rank-tag.rank-2 { background: rgba(226, 232, 240, 0.15); color: #e2e8f0; border: 1px solid #e2e8f0; }
-  .rank-tag.rank-3 { background: rgba(180, 83, 9, 0.15); color: #f59e0b; border: 1px solid #b45309; }
-
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.65rem;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    gap: 0.35rem;
-  }
-
-  .status-pill.paid { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-  .status-pill.partial { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-  .status-pill.unpaid { background: rgba(244, 63, 94, 0.15); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.3); }
-
-  .prod-tag {
-    background: rgba(139, 92, 246, 0.12);
-    border: 1px solid rgba(139, 92, 246, 0.3);
-    color: #c4b5fd;
-    padding: 0.25rem 0.6rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.8rem;
-    font-family: monospace;
-    font-weight: 700;
-  }
-
-  .progress-track {
-    background: rgba(255, 255, 255, 0.08);
-    height: 8px;
-    border-radius: 4px;
-    width: 65px;
-    display: inline-block;
-    vertical-align: middle;
-    overflow: hidden;
-    margin-right: 0.5rem;
-  }
-
-  .progress-fill {
-    background: linear-gradient(90deg, var(--neon-purple), var(--neon-blue));
-    height: 100%;
-    border-radius: 4px;
-  }
-
-  /* ── Buttons & Exports ── */
-  .action-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: rgba(139, 92, 246, 0.15);
-    border: 1px solid rgba(139, 92, 246, 0.4);
-    color: var(--neon-purple);
-    padding: 0.6rem 1.25rem;
-    border-radius: var(--radius-md);
+    gap: 0.45rem;
+    padding: 0.6rem 1.2rem;
+    border-radius: 30px;
     font-size: 0.85rem;
     font-weight: 700;
     text-decoration: none;
@@ -489,1630 +133,1951 @@
     cursor: pointer;
   }
 
-  .action-btn:hover {
-    background: rgba(139, 92, 246, 0.3);
-    color: white;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.25);
+  .btn-header-gold {
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: var(--gold-lt);
+  }
+  .btn-header-gold:hover {
+    background: rgba(212, 175, 55, 0.28);
+    border-color: var(--gold);
+    color: #ffffff;
+    transform: translateY(-1px);
   }
 
-  .action-btn.primary {
-    background: linear-gradient(135deg, var(--neon-emerald), #059669);
-    border: none;
-    color: white;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
-  }
-
-  .action-btn.primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
-    filter: brightness(1.1);
-    color: white;
-  }
-
-  .buttons-row {
+  /* ── NAVIGATION TABS ── */
+  .tabs-nav {
     display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    margin-top: 1.5rem;
-  }
-
-  @media (max-width: 1199.98px) {
-    .container { padding: 1.5rem 1rem; }
-    .search-input { min-height: 42px; font-size: 0.9rem; }
-    .tab-btn { min-height: 44px; font-size: 0.9rem; padding: 0.75rem 1.25rem; }
-    table.modern-table th, table.modern-table td { padding: 0.85rem 1rem; font-size: 0.88rem; }
-    .action-btn { min-height: 42px; font-size: 0.85rem; }
-  }
-
-  /* ── Income & Day Analytics Additions ── */
-  .view-toggle-btn {
-    background: rgba(255, 255, 255, 0.05);
+    gap: 0.6rem;
+    margin-bottom: 2rem;
+    background: rgba(255, 255, 255, 0.025);
+    padding: 0.5rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--panel-border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-nav::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
     color: var(--text-secondary);
-    padding: 0.25rem 0.75rem;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 600;
+    padding: 0.8rem 1.4rem;
+    min-height: 46px;
+    font-size: 0.91rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .tab-btn.active {
+    color: #0b1320 !important;
+    background: linear-gradient(135deg, #d4af37 0%, #f3d068 100%) !important;
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4) !important;
+  }
+
+  .tab-btn .badge-counter {
+    background: rgba(0, 0, 0, 0.28);
+    color: inherit;
+    font-size: 0.74rem;
+    padding: 0.2em 0.6em;
+    border-radius: 999px;
+    font-weight: 800;
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── GLASSMORPHIC CARDS ── */
+  .card-glass {
+    background: var(--panel-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    padding: 1.6rem;
+    position: relative;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .card-glass:hover {
+    border-color: var(--panel-border-glow);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .clickable-card {
+    cursor: pointer;
+  }
+  .clickable-card:hover {
+    transform: translateY(-4px);
+  }
+
+  /* ── PRIMARY 5-KPI GRID ── */
+  .kpi-grid-primary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .kpi-card {
+    position: relative;
+    padding: 1.4rem;
+    border-radius: var(--radius-lg);
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    overflow: hidden;
+  }
+  .kpi-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--panel-border-glow);
+    box-shadow: 0 10px 30px rgba(212, 175, 55, 0.22);
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 3.5px;
+    background: var(--gold);
+  }
+  .kpi-card.kpi-bookings::before { background: var(--neon-blue); }
+  .kpi-card.kpi-revenue::before { background: var(--gold); }
+  .kpi-card.kpi-given::before { background: var(--neon-emerald); }
+  .kpi-card.kpi-remaining::before { background: var(--neon-rose); }
+  .kpi-card.kpi-dress-avg::before { background: var(--neon-cyan); }
+
+  .kpi-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.77rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    margin-bottom: 0.55rem;
+  }
+
+  .kpi-value {
+    font-size: 2.15rem;
+    font-weight: 850;
+    color: #ffffff;
+    line-height: 1.1;
+    margin-bottom: 0.45rem;
+  }
+
+  .kpi-subtext {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* ── BEST PERFORMERS GRID ── */
+  .performers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .performer-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    padding: 1.4rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .performer-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold-lt);
+    box-shadow: 0 10px 30px rgba(212, 175, 55, 0.18);
+  }
+
+  .performer-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    display: inline-block;
+    margin-bottom: 0.8rem;
+  }
+  .performer-badge.gold { background: rgba(212, 175, 55, 0.18); color: var(--gold-lt); border: 1px solid rgba(212, 175, 55, 0.35); }
+  .performer-badge.purple { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
+  .performer-badge.emerald { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+  .performer-badge.blue { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .performer-badge.rose { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+  .performer-badge.amber { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .performer-badge.cyan { background: rgba(6, 182, 212, 0.18); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+
+  .performer-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 0.4rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .performer-meta {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* ── TABLES & DRILL-DOWN STYLES ── */
+  .search-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+    flex-wrap: wrap;
+  }
+
+  .search-input-group {
+    position: relative;
+    flex: 1;
+    min-width: 270px;
+  }
+  .search-input-group i {
+    position: absolute;
+    left: 1.1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+  }
+  .search-input-group input {
+    width: 100%;
+    background: rgba(10, 16, 26, 0.88);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1.1rem 0.7rem 2.6rem;
+    color: #ffffff;
+    font-size: 0.88rem;
+    outline: none;
+    transition: all 0.2s ease;
+  }
+  .search-input-group input:focus {
+    border-color: var(--gold-lt);
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 750;
     cursor: pointer;
     transition: all 0.2s ease;
   }
-  .view-toggle-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+  .filter-pill:hover, .filter-pill.active {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: var(--gold);
+    color: var(--gold-lt);
   }
-  .view-toggle-btn.active {
-    background: rgba(16, 185, 129, 0.2);
-    border-color: rgba(16, 185, 129, 0.5);
-    color: var(--neon-emerald);
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+
+  .modern-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--text-primary);
   }
-  .source-pill {
+
+  .modern-table th {
+    background: rgba(15, 23, 42, 0.95);
+    color: var(--gold-lt);
+    font-size: 0.77rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.95rem 1.15rem;
+    border-bottom: 2px solid rgba(212, 175, 55, 0.25);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .modern-table td {
+    padding: 0.95rem 1.15rem;
+    vertical-align: middle;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 0.89rem;
+  }
+
+  .modern-table tbody tr {
+    transition: background 0.18s ease;
+  }
+  .modern-table tbody tr.clickable-row {
+    cursor: pointer;
+  }
+  .modern-table tbody tr.clickable-row:hover {
+    background: rgba(212, 175, 55, 0.09);
+  }
+
+  /* ── AVATARS & CHIPS ── */
+  .client-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.25), rgba(245, 158, 11, 0.4));
+    color: var(--gold-lt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    flex-shrink: 0;
+  }
+
+  .costume-badge-chip {
+    font-family: monospace;
+    font-size: 0.77rem;
+    font-weight: 750;
+    padding: 0.2rem 0.5rem;
+    border-radius: 5px;
+    cursor: pointer;
     display: inline-block;
-    padding: 0.15rem 0.5rem;
-    border-radius: 12px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    margin-right: 0.25rem;
-    margin-bottom: 0.25rem;
+    margin: 1.5px;
+    transition: all 0.2s ease;
   }
-  .source-pill.booking {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #34d399;
-  }
-  .source-pill.payment {
-    background: rgba(59, 130, 246, 0.15);
-    border: 1px solid rgba(59, 130, 246, 0.35);
-    color: #60a5fa;
-  }
-  .source-pill.addon {
-    background: rgba(139, 92, 246, 0.15);
-    border: 1px solid rgba(139, 92, 246, 0.35);
-    color: #c4b5fd;
-  }
-  .source-pill.sale {
-    background: rgba(245, 158, 11, 0.15);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    color: #fbbf24;
-  }
-  .source-pill.adjustment {
+  .costume-badge-chip.choli-chip {
     background: rgba(236, 72, 153, 0.15);
     border: 1px solid rgba(236, 72, 153, 0.35);
-    color: #f472b6;
+    color: #fbcfe8;
+  }
+  .costume-badge-chip.kediya-chip {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fef08a;
+  }
+  .costume-badge-chip.default-chip {
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #fef08a;
+  }
+  .costume-badge-chip:hover {
+    background: var(--gold);
+    color: #0b1320;
+    transform: scale(1.06);
+  }
+
+  .tag-pill {
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 750;
+    cursor: pointer;
+    display: inline-block;
+    transition: all 0.18s ease;
+  }
+  .tag-pill:hover { transform: scale(1.05); }
+  .tag-group { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+  .tag-ref { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+
+  .badge-turnrate {
+    background: rgba(6, 182, 212, 0.15);
+    border: 1px solid rgba(6, 182, 212, 0.38);
+    color: #67e8f9;
+    font-weight: 750;
+    font-size: 0.76rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .badge-status-paid {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+    font-weight: 750;
+    font-size: 0.74rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+  }
+  .badge-status-partial {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    font-weight: 750;
+    font-size: 0.74rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+  }
+  .badge-status-due {
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fda4af;
+    font-weight: 750;
+    font-size: 0.74rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+  }
+
+  /* ── DRILLDOWN MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(3, 7, 18, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .modal-box {
+    background: #0d1524;
+    border: 1.5px solid var(--panel-border-glow);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 900px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.88);
+    animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    padding: 1.85rem;
+    position: relative;
+    color: #ffffff;
+  }
+
+  @keyframes modalSlideUp {
+    from { opacity: 0; transform: translateY(20px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-close-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: var(--text-secondary);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .modal-close-btn:hover {
+    background: rgba(244, 63, 94, 0.25);
+    color: #ffffff;
+  }
+
+  .modal-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-kpi-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    position: relative;
+  }
+  .modal-kpi-lbl {
+    font-size: 0.72rem;
+    font-weight: 750;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+  }
+  .modal-kpi-val {
+    font-size: 1.45rem;
+    font-weight: 850;
+    color: #ffffff;
+  }
+
+  .takeaways-box {
+    background: rgba(212, 175, 55, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: var(--radius-md);
+    padding: 1.35rem;
+    margin-bottom: 2.25rem;
+  }
+  .takeaways-box ul { margin: 0; padding-left: 1.25rem; }
+  .takeaways-box li {
+    font-size: 0.9rem;
+    color: #f1f5f9;
+    margin-bottom: 0.5rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 768px) {
+    .dashboard-container { padding: 1.25rem 1rem 3.5rem; }
+    .kpi-grid-primary { grid-template-columns: 1fr 1fr; }
+    .performers-grid { grid-template-columns: 1fr; }
   }
 </style>
 {% endblock %}
 
-{% block logo_link %}
-<a href="/navaratri_admin" class="logo">
-    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional Logo">
-    <span class="logo-text">Image Traditional</span>
-</a>
-{% endblock %}
-
 {% block content %}
-<div class="container">
+<div class="dashboard-container">
 
-  <!-- ── Dashboard Header ── -->
-  <header class="dashboard-header">
-    <div class="header-info">
-      <h1>Navaratri Costume Analytics</h1>
-      <p>Wardrobe utilization ratios, fabric wear-and-tear inspection triggers, and cross-pairing metrics</p>
+  <!-- ── EXECUTIVE HEADER ── -->
+  <div class="dashboard-header">
+    <div class="header-title-block">
+      <div class="header-badge-tag">
+        <i class="bi bi-stars"></i> Garba &amp; Traditional Costumes Intelligence
+      </div>
+      <h1>Navaratri Performance Analytics</h1>
+      <p>Cultural festival demand forecasting, customer ledgers &amp; multi-dimensional wardrobe turn analytics</p>
     </div>
-    <div>
-      <span class="cycle-badge">
-        ✨ {{ selected_cycle.name if selected_cycle else "Traditional Portal" }}
-      </span>
+
+    <div class="cycle-badge-container">
+      {% if all_cycles %}
+        <select onchange="window.location.href='/navaratri_dashboard?cycle_id=' + this.value" class="cycle-select">
+          {% for c in all_cycles %}
+            <option value="{{ c._id }}" {% if selected_cycle and selected_cycle._id == c._id %}selected{% endif %}>
+              Festival Cycle: {{ c.name }} ({{ c.status|upper }})
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+
+      <a href="/export_bookings" class="btn-header-action btn-header-gold" download>
+        <i class="bi bi-download"></i> Export CSV
+      </a>
+      <a href="/navaratri_admin" class="btn-header-action btn-header-gold">
+        <i class="bi bi-arrow-left"></i> Admin Portal
+      </a>
     </div>
-  </header>
+  </div>
 
-  <!-- ── Navigation Tabs ── -->
-  <nav class="tabs-nav">
-    <button class="tab-btn active" onclick="switchTab(event, 'overview-tab')">
-      📊 Overview
+  <!-- ── NAVIGATION TABS ── -->
+  <div class="tabs-nav">
+    <button type="button" class="tab-btn active" data-tab="tab-overview">
+      <i class="bi bi-pie-chart-fill"></i> Overview &amp; Executive KPIs
     </button>
-    <button class="tab-btn" onclick="switchTab(event, 'income-tab')" style="border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); color: var(--neon-emerald);">
-      💰 Income & Day Analytics
+    <button type="button" class="tab-btn" data-tab="tab-persons">
+      <i class="bi bi-people-fill"></i> Analysis by Person
+      <span class="badge-counter">{{ persons|length }}</span>
     </button>
-    <button class="tab-btn" onclick="switchTab(event, 'product-ai-tab')" style="border: 1px solid rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.1); color: var(--neon-purple);">
-      🔮 Costume AI Insights
+    <button type="button" class="tab-btn" data-tab="tab-groups">
+      <i class="bi bi-collection-fill"></i> Analysis by Group
+      <span class="badge-counter">{{ groups|length }}</span>
     </button>
-    <button class="tab-btn" onclick="switchTab(event, 'inventory-tab')">
-      👗 Costume Analytics
+    <button type="button" class="tab-btn" data-tab="tab-references">
+      <i class="bi bi-signpost-split-fill"></i> Analysis by Reference
+      <span class="badge-counter">{{ references|length }}</span>
     </button>
-    <button class="tab-btn" onclick="switchTab(event, 'customers-tab')">
-      👥 Customer Ledger
+    <button type="button" class="tab-btn" data-tab="tab-costumes">
+      <i class="bi bi-tags-fill"></i> Costume Fleet &amp; Turn Rate
+      <span class="badge-counter">{{ unique_dresses_count }}</span>
     </button>
-    <button class="tab-btn" onclick="switchTab(event, 'demographics-tab')">
-      📈 Trends & Demographics
+    <button type="button" class="tab-btn" data-tab="tab-timeline">
+      <i class="bi bi-calendar3"></i> Festival Nights &amp; Income
     </button>
-  </nav>
+  </div>
 
-  <!-- ── TAB: OVERVIEW ── -->
-  <div id="overview-tab" class="tab-content active">
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 1: OVERVIEW & EXECUTIVE KPIS -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-overview" class="tab-content active">
 
-    <!-- KPI Metric Summary -->
-    <div class="kpi-grid">
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Total Customers</span>
-          <span class="kpi-icon">👥</span>
+    <!-- 5 Primary Clickable KPI Cards (Including Fleet Avg / Dress) -->
+    <div class="kpi-grid-primary">
+      <div class="kpi-card kpi-bookings" onclick="openDrilldownModal('cycle', 'current')">
+        <div class="kpi-label">
+          <span>Total Contracts</span>
+          <i class="bi bi-journal-text text-info"></i>
         </div>
         <div class="kpi-value">{{ total_customers_trad }}</div>
-        <div class="kpi-sub">Unique booking accounts</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Total Collection</span>
-          <span class="kpi-icon">💰</span>
-        </div>
-        <div class="kpi-value">₹{{ total_collection_trad }}</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Amount Paid</span>
-          <span class="kpi-icon">✅</span>
-        </div>
-        <div class="kpi-value">₹{{ total_given_trad }}</div>
-        <div class="kpi-sub green">
-          {% if total_collection_trad > 0 %}
-            {{ ((total_given_trad / total_collection_trad) * 100)|round(1) }}% received
-          {% else %}
-            0% received
-          {% endif %}
+        <div class="kpi-subtext">
+          <span>Active Bookings</span>
+          <span style="color:var(--neon-blue); font-weight:700;">Inspect Cycle &rarr;</span>
         </div>
       </div>
 
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Remaining Balance</span>
-          <span class="kpi-icon">⏳</span>
+      <div class="kpi-card kpi-revenue" onclick="openDrilldownModal('cycle', 'current')">
+        <div class="kpi-label">
+          <span>Gross Collection</span>
+          <i class="bi bi-cash-stack text-warning"></i>
         </div>
-        <div class="kpi-value">₹{{ total_rem_trad }}</div>
-        <div class="kpi-sub red">Outstanding payment collection</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Rented Costumes</span>
-          <span class="kpi-icon">👘</span>
-        </div>
-        <div class="kpi-value">{{ total_items_rented }}</div>
-        <div class="kpi-sub">Total wardrobe quantity</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Average Booking</span>
-          <span class="kpi-icon">📈</span>
-        </div>
-        <div class="kpi-value">₹{{ avg_trad|round(0)|int }}</div>
-        <div class="kpi-sub">Receipt size per customer</div>
-      </div>
-    </div>
-
-    <!-- Charts Section -->
-    <div class="charts-grid" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); margin-bottom: 2rem;">
-      <div class="card-glass chart-card">
-        <div class="chart-title-header">
-          <h2>📅 Booking Timeline & Load Trend</h2>
-          <span style="font-size: 0.8rem; color: var(--text-muted);"> Rented Items over Cycle Dates </span>
-        </div>
-        <div class="chart-container-inner">
-          <canvas id="timelineChart"></canvas>
+        <div class="kpi-value">₹{{ "{:,.0f}".format(total_collection_trad) }}</div>
+        <div class="kpi-subtext">
+          <span>Avg: ₹{{ "{:,.0f}".format(avg_trad) }}/client</span>
+          <span style="color:var(--gold-lt); font-weight:700;">Click for Details</span>
         </div>
       </div>
 
-      <!-- Daily Income Received Chart (from Logs) -->
-      <div class="card-glass chart-card">
-        <div class="chart-title-header">
-          <h2>💰 Daily Booking Income (Initial & Add-ons)</h2>
-          <div style="display: flex; gap: 0.4rem; align-items: center;">
-            <button type="button" class="view-toggle-btn active" id="overviewToggleDate" onclick="toggleOverviewIncomeChart('date')">📅 Date-wise</button>
-            <button type="button" class="view-toggle-btn" id="overviewToggleDay" onclick="toggleOverviewIncomeChart('day')">📆 Day-wise</button>
-            <button type="button" class="action-btn" onclick="activateTab('income-tab')" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; border-color: rgba(16, 185, 129, 0.4); color: var(--neon-emerald);">Full View →</button>
-          </div>
+      <div class="kpi-card kpi-given" onclick="openDrilldownModal('cycle', 'current')">
+        <div class="kpi-label">
+          <span>Advance Collected</span>
+          <i class="bi bi-check-circle-fill text-success"></i>
         </div>
-        <div class="chart-container-inner">
-          <canvas id="overviewIncomeChart"></canvas>
+        <div class="kpi-value">₹{{ "{:,.0f}".format(total_given_trad) }}</div>
+        <div class="kpi-subtext">
+          <span>Efficiency Rate</span>
+          <span style="color:var(--neon-emerald); font-weight:700;">{{ collection_rate_pct }}% Paid</span>
         </div>
-        <div class="kpi-sub" style="margin-top: 0.85rem; padding-top: 0.55rem; border-top: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.76rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-          <span>💵 Inflow: <strong style="color: var(--neon-emerald);">₹{{ income_summary.total_income|int }}</strong> ({{ income_summary.total_transactions }} txns)</span>
-          <span>🚀 Peak: <strong style="color: #c4b5fd;">{{ income_summary.peak_date }}</strong></span>
-          <span>📅 Daily Avg: <strong style="color: #38bdf8;">₹{{ income_summary.avg_daily_income|int }}</strong></span>
+      </div>
+
+      <div class="kpi-card kpi-remaining" onclick="openDrilldownModal('cycle', 'current')">
+        <div class="kpi-label">
+          <span>Outstanding Balance</span>
+          <i class="bi bi-exclamation-circle-fill text-danger"></i>
+        </div>
+        <div class="kpi-value" style="color:var(--neon-rose);">₹{{ "{:,.0f}".format(total_rem_trad) }}</div>
+        <div class="kpi-subtext">
+          <span>{{ top_debtors|length }} Active Debtors</span>
+          <span style="color:var(--neon-rose); font-weight:700;">View Ledger</span>
+        </div>
+      </div>
+
+      <!-- KEY ADDITION: AVG BOOKINGS PER DRESS (FLEET TURN RATE) -->
+      <div class="kpi-card kpi-dress-avg" onclick="openDrilldownModal('cycle', 'current')">
+        <div class="kpi-label">
+          <span>Avg Bookings / Dress</span>
+          <i class="bi bi-arrow-repeat" style="color:var(--neon-cyan);"></i>
+        </div>
+        <div class="kpi-value" style="color:var(--neon-cyan);">{{ avg_booking_per_dress }}x</div>
+        <div class="kpi-subtext">
+          <span>{{ unique_dresses_count }} Unique Dresses</span>
+          <span style="color:var(--neon-cyan); font-weight:700;">Fleet Velocity</span>
         </div>
       </div>
     </div>
 
-    <!-- Top Summary Lists -->
-    <div class="details-grid">
-      <!-- Popular Costume Preview -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>🔥 Top Selling Costumes</h2>
-          <a href="#" onclick="activateTab('inventory-tab')" class="action-btn" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">View All</a>
-        </div>
-        <div class="table-container">
-          <table class="modern-table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Type</th>
-                <th>Rentals Count</th>
-                <th>Load Rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p, count in top_products[:6] %}
-              <tr>
-                <td><span class="prod-tag">{{ p }}</span></td>
-                <td>{{ "Choli" if p.startswith('C') else ("Kediya" if p.startswith('K') else "Other") }}</td>
-                <td style="font-weight: 700;">{{ count }}</td>
-                <td>
-                  <div class="progress-track">
-                    {% set max_c = top_products[0][1] if top_products else 1 %}
-                    <div class="progress-fill" style="width: {{ (count / max_c * 100)|round(0) }}%;"></div>
-                  </div>
-                  {{ (count / max_c * 100)|round(0) }}%
-                </td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="4" style="text-align: center; color: var(--text-muted);">No product statistics found</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
+    <!-- 6 Interactive Best Performers Cards (Clickable Drill-downs) -->
+    <div class="performers-grid">
+      <!-- 1. Top Customer by Spend -->
+      <div class="performer-card" onclick="{% if best_performers and best_performers.customer_by_spend %}openDrilldownModal('person', '{{ best_performers.customer_by_spend.id }}'){% endif %}">
+        <span class="performer-badge gold"><i class="bi bi-trophy-fill me-1"></i> Top Client by Spend</span>
+        <h3 class="performer-title">{{ best_performers.customer_by_spend.name if best_performers and best_performers.customer_by_spend else 'N/A' }}</h3>
+        <div class="performer-meta">
+          <span>₹{{ "{:,.0f}".format(best_performers.customer_by_spend.total_price) if best_performers and best_performers.customer_by_spend else 0 }} Billed</span>
+          <span style="color:var(--gold-lt); font-weight:700;">{{ best_performers.customer_by_spend.item_count if best_performers and best_performers.customer_by_spend else 0 }} outfits &rarr;</span>
         </div>
       </div>
 
-      <!-- Top Customers Preview -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>🏆 Top Spenders</h2>
-          <a href="#" onclick="activateTab('customers-tab')" class="action-btn" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">View All</a>
-        </div>
-        <div class="table-container">
-          <table class="modern-table">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Wardrobe Size</th>
-                <th>Paid Status</th>
-                <th>Total Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for c in top_customers[:6] %}
-              <tr onclick="window.location.href='/navaratri_booking?mobile={{ c.mobile }}'">
-                <td>
-                  <div style="font-weight: 700;">{{ c.name }}</div>
-                  <div style="font-size: 0.75rem; color: var(--text-muted);">{{ c.mobile }}</div>
-                </td>
-                <td>{{ c.item_count }} items</td>
-                <td>
-                  {% if c.remaining <= 0 %}
-                    <span class="status-pill paid">Paid</span>
-                  {% elif c.given_price > 0 %}
-                    <span class="status-pill partial">Partial</span>
-                  {% else %}
-                    <span class="status-pill unpaid">Unpaid</span>
-                  {% endif %}
-                </td>
-                <td style="font-weight: 800; color: var(--accent);">₹{{ c.total_price }}</td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="4" style="text-align: center; color: var(--text-muted);">No spenders found</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── TAB: INCOME & DAY ANALYTICS ── -->
-  <div id="income-tab" class="tab-content">
-
-    <!-- KPI Metric Summary for Income -->
-    <div class="kpi-grid">
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Initial & Add-on Income</span>
-          <span class="kpi-icon">💰</span>
-        </div>
-        <div class="kpi-value" style="color: var(--neon-emerald);">₹{{ income_summary.total_income|int }}</div>
-        <div class="kpi-sub green">{{ income_summary.total_transactions }} txns (excludes profile payments)</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Peak Inflow Date</span>
-          <span class="kpi-icon">🚀</span>
-        </div>
-        <div class="kpi-value" style="font-size: 1.45rem;">₹{{ income_summary.peak_date_amount|int }}</div>
-        <div class="kpi-sub" style="color: #c4b5fd;">{{ income_summary.peak_date }}</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Best Day of Week</span>
-          <span class="kpi-icon">📆</span>
-        </div>
-        <div class="kpi-value" style="font-size: 1.55rem; color: #38bdf8;">{{ income_summary.peak_dow }}</div>
-        <div class="kpi-sub" style="color: #38bdf8;">₹{{ income_summary.peak_dow_amount|int }} total collected</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Daily Average Inflow</span>
-          <span class="kpi-icon">📈</span>
-        </div>
-        <div class="kpi-value">₹{{ income_summary.avg_daily_income|int }}</div>
-        <div class="kpi-sub">Across {{ income_summary.active_days_count }} active collection days</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Average Receipt / Txn</span>
-          <span class="kpi-icon">🧾</span>
-        </div>
-        <div class="kpi-value">₹{{ income_summary.avg_txn_amount|int }}</div>
-        <div class="kpi-sub">Average cash collected per booking event</div>
-      </div>
-
-      <div class="card-glass kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-title">Active Booking Days</span>
-          <span class="kpi-icon">🗓️</span>
-        </div>
-        <div class="kpi-value">{{ income_summary.active_days_count }} Days</div>
-        <div class="kpi-sub green">Dates with booking cash inflow</div>
-      </div>
-    </div>
-
-    <!-- Dual Income Charts Section -->
-    <div class="charts-grid" style="grid-template-columns: 3fr 2fr; margin-bottom: 2rem;">
-      <!-- Chart A: Date-wise Timeline Graph -->
-      <div class="card-glass chart-card">
-        <div class="chart-title-header">
-          <h2>📅 Date-wise Booking Income Inflow Graph</h2>
-          <span class="cycle-badge" style="font-size: 0.75rem; padding: 0.25rem 0.75rem; background: rgba(16, 185, 129, 0.15); color: var(--neon-emerald); border-color: rgba(16, 185, 129, 0.4);">Initial & Add-ons (₹)</span>
-        </div>
-        <div class="chart-container-inner" style="height: 320px;">
-          <canvas id="incomeDateChart"></canvas>
+      <!-- 2. Top Customer by Costumes -->
+      <div class="performer-card" onclick="{% if best_performers and best_performers.customer_by_items %}openDrilldownModal('person', '{{ best_performers.customer_by_items.id }}'){% endif %}">
+        <span class="performer-badge emerald"><i class="bi bi-bag-check-fill me-1"></i> Highest Volume Client</span>
+        <h3 class="performer-title">{{ best_performers.customer_by_items.name if best_performers and best_performers.customer_by_items else 'N/A' }}</h3>
+        <div class="performer-meta">
+          <span>{{ best_performers.customer_by_items.item_count if best_performers and best_performers.customer_by_items else 0 }} Costumes ({{ best_performers.customer_by_items.avg_booking_per_dress }}x/dress)</span>
+          <span style="color:var(--neon-emerald); font-weight:700;">Inspect &rarr;</span>
         </div>
       </div>
 
-      <!-- Chart B: Day-of-Week Revenue Distribution -->
-      <div class="card-glass chart-card">
-        <div class="chart-title-header">
-          <h2>📆 Day-of-Week Booking Analytics</h2>
-          <span class="cycle-badge" style="font-size: 0.75rem; padding: 0.25rem 0.75rem; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">Monday – Sunday (No Profile Payments)</span>
+      <!-- 3. Top Group -->
+      <div class="performer-card" onclick="{% if best_performers and best_performers.top_group %}openDrilldownModal('group', '{{ best_performers.top_group.name|e }}'){% endif %}">
+        <span class="performer-badge purple"><i class="bi bi-people-fill me-1"></i> Leading Garba Group</span>
+        <h3 class="performer-title">{{ best_performers.top_group.name if best_performers and best_performers.top_group else 'N/A' }}</h3>
+        <div class="performer-meta">
+          <span>₹{{ "{:,.0f}".format(best_performers.top_group.revenue) if best_performers and best_performers.top_group else 0 }} ({{ best_performers.top_group.avg_booking_per_dress }}x/dress)</span>
+          <span style="color:var(--neon-purple); font-weight:700;">Group Drilldown &rarr;</span>
         </div>
-        <div class="chart-container-inner" style="height: 320px;">
-          <canvas id="incomeDayOfWeekChart"></canvas>
+      </div>
+
+      <!-- 4. Top Reference -->
+      <div class="performer-card" onclick="{% if best_performers and best_performers.top_reference %}openDrilldownModal('reference', '{{ best_performers.top_reference.name|e }}'){% endif %}">
+        <span class="performer-badge blue"><i class="bi bi-signpost-split-fill me-1"></i> Top Lead Referral</span>
+        <h3 class="performer-title">{{ best_performers.top_reference.name if best_performers and best_performers.top_reference else 'N/A' }}</h3>
+        <div class="performer-meta">
+          <span>₹{{ "{:,.0f}".format(best_performers.top_reference.revenue) if best_performers and best_performers.top_reference else 0 }} ({{ best_performers.top_reference.referral_count if best_performers and best_performers.top_reference else 0 }} referrals)</span>
+          <span style="color:var(--neon-blue); font-weight:700;">Inspect Lead &rarr;</span>
+        </div>
+      </div>
+
+      <!-- 5. Top Choli -->
+      <div class="performer-card" onclick="{% if best_c and best_c != 'None' and best_c != 'Error' %}openDrilldownModal('product', '{{ best_c }}'){% endif %}">
+        <span class="performer-badge rose"><i class="bi bi-heart-fill me-1"></i> Most Popular Choli</span>
+        <h3 class="performer-title" style="font-family:monospace; color:var(--gold-lt);">{{ best_c }}</h3>
+        <div class="performer-meta">
+          <span>Rented {{ best_c_count }}x ({{ best_performers.best_choli.vs_fleet_avg }}x fleet avg)</span>
+          <span style="color:var(--neon-rose); font-weight:700;">Costume Drilldown &rarr;</span>
+        </div>
+      </div>
+
+      <!-- 6. Top Kediya -->
+      <div class="performer-card" onclick="{% if best_k and best_k != 'None' and best_k != 'Error' %}openDrilldownModal('product', '{{ best_k }}'){% endif %}">
+        <span class="performer-badge amber"><i class="bi bi-lightning-charge-fill me-1"></i> Most Popular Kediya</span>
+        <h3 class="performer-title" style="font-family:monospace; color:var(--gold-lt);">{{ best_k }}</h3>
+        <div class="performer-meta">
+          <span>Rented {{ best_k_count }}x ({{ best_performers.best_kediya.vs_fleet_avg }}x fleet avg)</span>
+          <span style="color:var(--neon-amber); font-weight:700;">Costume Drilldown &rarr;</span>
         </div>
       </div>
     </div>
 
-    <!-- Details Grid for Income -->
-    <div class="details-grid">
-      <!-- 1. Day-wise Income Audit Table -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>📋 Day-wise Booking Income Breakdown</h2>
-          <span style="font-size: 0.75rem; color: var(--text-muted);">Initial Payments & Booking Add-ons Only</span>
+    <!-- AI Grounded Business Takeaways -->
+    {% if statistical_takeaways %}
+      <div class="takeaways-box">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-stars" style="color:var(--gold); font-size:1.2rem;"></i>
+          <h4 style="margin:0; font-size:1.08rem; font-weight:800; color:var(--gold-lt);">Executive Intelligence &amp; Takeaways</h4>
         </div>
-
-        <div class="search-wrapper">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="incomeTableSearch" onkeyup="filterIncomeTable()" placeholder="Filter dates or weekdays (e.g. Sunday, Oct)..." class="search-input">
-        </div>
-
-        <div class="table-container" style="max-height: 480px;">
-          <table class="modern-table" id="incomeTable">
-            <thead>
-              <tr>
-                <th>Date & Day</th>
-                <th>Transactions</th>
-                <th>Inflow Share</th>
-                <th>Daily Collection</th>
-                <th>Breakdown</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for d in income_by_date %}
-              <tr>
-                <td class="searchable-income">
-                  <div style="font-weight: 700; color: #ffffff;">{{ d.date }}</div>
-                  <div style="font-size: 0.75rem; color: var(--neon-emerald); font-weight: 600;">{{ d.day_name }}</div>
-                </td>
-                <td style="font-weight: 600;">{{ d.transactions_count }} txns</td>
-                <td>
-                  {% set total_inc = income_summary.total_income if income_summary.total_income > 0 else 1 %}
-                  {% set pct = ((d.amount / total_inc) * 100)|round(1) %}
-                  <div class="progress-track" style="width: 70px;">
-                    <div class="progress-fill" style="width: {{ pct }}%; background: var(--neon-emerald);"></div>
-                  </div>
-                  <span style="font-size: 0.75rem; color: var(--text-muted);">{{ pct }}%</span>
-                </td>
-                <td style="font-weight: 800; color: var(--neon-emerald); font-size: 1rem;">₹{{ d.amount|int }}</td>
-                <td>
-                  <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
-                    {% for src, amt in d.sources.items() %}
-                      <span class="source-pill {% if 'Booking' in src %}booking{% elif 'Payment' in src %}payment{% elif 'Sale' in src %}sale{% else %}adjustment{% endif %}">
-                        {{ src }}: ₹{{ amt|int }}
-                      </span>
-                    {% endfor %}
-                  </div>
-                </td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">No income logs recorded yet</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 2. Top Income Days Leaderboard & Day-of-Week Summary -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>🏆 Top Earning Days Leaderboard</h2>
-          <span class="cycle-badge" style="font-size: 0.75rem; padding: 0.25rem 0.75rem;">Ranked by Cash</span>
-        </div>
-
-        <div class="table-container" style="margin-bottom: 1.5rem;">
-          <table class="modern-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Date</th>
-                <th>Weekday</th>
-                <th>Transactions</th>
-                <th>Total Inflow</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in top_income_dates %}
-              <tr>
-                <td><span class="rank-tag {% if loop.index <= 3 %}rank-{{ loop.index }}{% endif %}">{{ loop.index }}</span></td>
-                <td style="font-weight: 700;">{{ item.date }}</td>
-                <td style="color: var(--neon-purple); font-weight: 600;">{{ item.day_name }}</td>
-                <td>{{ item.transactions_count }} txns</td>
-                <td style="font-weight: 800; color: var(--neon-emerald); font-size: 1.05rem;">₹{{ item.amount|int }}</td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="5" style="text-align: center; color: var(--text-muted);">No data available</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Weekday Contribution Breakdown Cards -->
-        <div class="chart-title-header" style="margin-top: 1.25rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 1rem;">
-          <h2>📊 Day of Week Summary</h2>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem;">
-          {% for dow in income_by_day_of_week %}
-          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 0.75rem; text-align: center;">
-            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">{{ dow.short_day }}</div>
-            <div style="font-size: 1rem; font-weight: 800; color: {% if dow.day_name == income_summary.peak_dow %}var(--neon-emerald){% else %}#ffffff{% endif %}; margin: 0.25rem 0;">₹{{ dow.amount|int }}</div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">{{ dow.percentage }}% ({{ dow.transactions_count }} txns)</div>
-          </div>
+        <ul>
+          {% for t in statistical_takeaways %}
+            <li>{{ t }}</li>
           {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <!-- Overview Quick Charts Row -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem;">
+      <div class="card-glass">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 style="font-size:1.05rem; font-weight:750; color:#ffffff; margin:0;">
+            <i class="bi bi-pie-chart me-1 text-warning"></i> Choli vs Kediya Fleet Distribution
+          </h3>
+          <span class="badge" style="background:rgba(212,175,55,0.15); color:var(--gold-lt); font-size:0.75rem;">
+            Turn Rate: {{ avg_booking_per_dress }}x/dress
+          </span>
+        </div>
+        <div style="height:260px;">
+          <canvas id="choliKediyaPieChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card-glass">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 style="font-size:1.05rem; font-weight:750; color:#ffffff; margin:0;">
+            <i class="bi bi-cash-coin me-1 text-success"></i> Settlement &amp; Payment Status
+          </h3>
+          <span class="badge" style="background:rgba(16,185,129,0.15); color:var(--neon-emerald); font-size:0.75rem;">
+            {{ collection_rate_pct }}% Collected
+          </span>
+        </div>
+        <div style="height:260px;">
+          <canvas id="paymentStatusChart"></canvas>
         </div>
       </div>
     </div>
+
   </div>
 
-  <!-- ── TAB: PRODUCT AI INSIGHTS ── -->
-  <div id="product-ai-tab" class="tab-content">
-    
-    <!-- Pre-Matched Styling suggestions -->
-    <div class="card-glass" style="margin-bottom: 2rem;">
-      <div class="chart-title-header">
-        <h2>👯 Best Fitting Style Pairings (Frequently Booked Together)</h2>
-        <span class="cycle-badge" style="font-size: 0.75rem; padding: 0.35rem 0.9rem;">Top Pairs</span>
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 2: ANALYSIS BY PERSON (CUSTOMER INTELLIGENCE) -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-persons" class="tab-content">
+    <div class="card-glass mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 style="font-size:1.4rem; font-weight:800; color:#ffffff; margin:0;">
+            <i class="bi bi-people-fill me-2" style="color:var(--gold);"></i> Customer Intelligence &amp; Ledger
+          </h2>
+          <small class="text-muted">Click any customer row to inspect individual bookings, costumes, and turnover</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span id="personTableCounter" class="text-muted small">Showing all {{ persons|length }}</span>
+          <span class="badge" style="background:rgba(212,175,55,0.18); border:1px solid rgba(212,175,55,0.4); color:var(--gold-lt); font-size:0.85rem; padding:0.4rem 0.8rem;">
+            {{ persons|length }} Registered Persons
+          </span>
+        </div>
       </div>
-      <div class="table-container" style="max-height: 380px;">
-        <table class="modern-table">
+
+      <!-- Search & Filters Toolbar -->
+      <div class="search-toolbar">
+        <div class="search-input-group">
+          <i class="bi bi-search"></i>
+          <input type="text" id="personSearchInput" onkeyup="filterPersonsTable()" placeholder="Search person by name, mobile, address, group, or reference...">
+        </div>
+        <div class="filter-pills">
+          <span class="filter-pill active" onclick="setPersonFilter('all', this)">All ({{ persons|length }})</span>
+          <span class="filter-pill" onclick="setPersonFilter('debtor', this)">Debtors ({{ top_debtors|length }})</span>
+          <span class="filter-pill" onclick="setPersonFilter('paid', this)">Fully Paid ({{ payment_status.fully_paid }})</span>
+          <span class="filter-pill" onclick="setPersonFilter('high', this)">High Value (₹3k+)</span>
+          <span class="filter-pill" onclick="setPersonFilter('repeat', this)">Repeat Dresses (Avg &gt; 1x)</span>
+        </div>
+      </div>
+
+      <!-- Persons Table -->
+      <div class="table-responsive" style="max-height: 650px; overflow-y: auto;">
+        <table class="modern-table" id="personsTable">
           <thead>
             <tr>
-              <th>Choli Code</th>
-              <th>Kediya Code</th>
-              <th>Pair Bookings</th>
-              <th>Action Suggestion</th>
+              <th>Person Name &amp; Contact</th>
+              <th>Group</th>
+              <th>Reference</th>
+              <th>Costumes Rented</th>
+              <th style="text-align:center;">Avg / Dress</th>
+              <th style="text-align:right;">Billed</th>
+              <th style="text-align:right;">Paid</th>
+              <th style="text-align:right;">Balance</th>
+              <th style="text-align:center;">Status</th>
             </tr>
           </thead>
           <tbody>
-            {% for pair in style_pairings %}
-            <tr>
-              <td><span class="prod-tag" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.3);">{{ pair.choli }}</span></td>
-              <td><span class="prod-tag" style="background: rgba(16, 185, 129, 0.15); color: var(--neon-emerald); border-color: rgba(16, 185, 129, 0.3);">{{ pair.kediya }}</span></td>
-              <td style="font-weight: 700; text-align: center;">{{ pair.count }} times</td>
-              <td style="font-size: 0.8rem; color: var(--text-muted);">{{ pair.suggestion }}</td>
-            </tr>
-            {% else %}
-            <tr class="no-hover"><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 3rem;">No associated product pairings found.</td></tr>
+            {% for p in persons %}
+              <tr class="clickable-row person-row" 
+                  data-name="{{ p.name|lower }}" 
+                  data-mobile="{{ p.mobile }}" 
+                  data-group="{{ p.group|lower }}" 
+                  data-ref="{{ p.reference|lower }}" 
+                  data-status="{{ p.status|lower }}"
+                  data-total="{{ p.total_price }}"
+                  data-rem="{{ p.remaining }}"
+                  data-avg-dress="{{ p.avg_booking_per_dress }}"
+                  onclick="openDrilldownModal('person', '{{ p.id }}')">
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="client-avatar">
+                      {{ p.name[:2]|upper }}
+                    </div>
+                    <div>
+                      <div style="font-weight:700; color:#ffffff; font-size:0.95rem;">
+                        {{ p.name }}
+                      </div>
+                      <div style="font-size:0.77rem; color:var(--text-muted);">
+                        📞 {{ p.mobile }} {% if p.address %}&bull; {{ p.address }}{% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="tag-pill tag-group" onclick="event.stopPropagation(); openDrilldownModal('group', '{{ p.group|e }}')">
+                    {{ p.group }}
+                  </span>
+                </td>
+                <td>
+                  <span class="tag-pill tag-ref" onclick="event.stopPropagation(); openDrilldownModal('reference', '{{ p.reference|e }}')">
+                    {{ p.reference }}
+                  </span>
+                </td>
+                <td>
+                  <div style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    {% for code in p.costumes[:4] %}
+                      <span class="costume-badge-chip {% if code.startswith('C') %}choli-chip{% elif code.startswith('K') %}kediya-chip{% else %}default-chip{% endif %}" onclick="event.stopPropagation(); openDrilldownModal('product', '{{ code }}')">{{ code }}</span>
+                    {% endfor %}
+                    {% if p.costumes|length > 4 %}
+                      <small class="text-muted">+{{ p.costumes|length - 4 }} more</small>
+                    {% endif %}
+                  </div>
+                </td>
+                <td style="text-align:center;">
+                  <span class="badge-turnrate" title="{{ p.item_count }} rentals across {{ p.unique_dresses }} dresses">
+                    <i class="bi bi-arrow-repeat"></i> {{ p.avg_booking_per_dress }}x
+                  </span>
+                  <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+                    {{ p.unique_dresses }} dress{{ 'es' if p.unique_dresses != 1 else '' }}
+                  </div>
+                </td>
+                <td style="text-align:right; font-weight:700; color:#ffffff;">
+                  ₹{{ "{:,.0f}".format(p.total_price) }}
+                </td>
+                <td style="text-align:right; color:var(--neon-emerald); font-weight:700;">
+                  ₹{{ "{:,.0f}".format(p.given_price) }}
+                </td>
+                <td style="text-align:right; font-weight:800; color:{% if p.remaining > 0 %}var(--neon-rose){% else %}var(--neon-emerald){% endif %};">
+                  ₹{{ "{:,.0f}".format(p.remaining) }}
+                </td>
+                <td style="text-align:center;">
+                  {% if p.status == 'Fully Paid' %}
+                    <span class="badge-status-paid">Paid</span>
+                  {% elif p.status == 'Partially Paid' %}
+                    <span class="badge-status-partial">Partial</span>
+                  {% else %}
+                    <span class="badge-status-due">Due</span>
+                  {% endif %}
+                </td>
+              </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
+  </div>
 
-    <!-- ── Wardrobe Matrix Explorer ── -->
-    <div class="card-glass" style="margin-bottom: 2rem; width: 100%;">
-      <div class="chart-title-header" style="margin-bottom: 1rem;">
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 3: ANALYSIS BY GROUP (GROUP INTELLIGENCE) -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-groups" class="tab-content">
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card-glass h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin:0;">
+              <i class="bi bi-bar-chart-fill me-1" style="color:var(--neon-purple);"></i> Revenue by Group
+            </h3>
+            <small class="text-muted">Click any bar to drill down</small>
+          </div>
+          <div style="height:320px;">
+            <canvas id="groupRevenueBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card-glass h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin:0;">
+              <i class="bi bi-pie-chart-fill me-1" style="color:var(--gold);"></i> Group Costume Volume Share
+            </h3>
+            <small class="text-muted">Click slice to inspect group</small>
+          </div>
+          <div style="height:320px;">
+            <canvas id="groupCostumesPieChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Groups Detailed Table -->
+    <div class="card-glass">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 style="font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #ffffff 30%, var(--neon-purple) 90%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            🔍 Unique Wardrobe Matrix Explorer
-          </h2>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.25rem;">
-            A real-time visual grid of all unique traditional items from navaratri_products in DB. Click on any costume chip to display its image, active rental count, wear and tear fabric inspection status, and unique merchandising suggestions.
-          </p>
+          <h3 style="font-size:1.25rem; font-weight:800; color:#ffffff; margin:0;">
+            <i class="bi bi-collection-fill me-2" style="color:var(--neon-purple);"></i> Group Directory &amp; Turn Rate Analysis
+          </h3>
+          <small class="text-muted">Click any group row to inspect all group members and costume allocations</small>
         </div>
-        <div style="display: flex; gap: 0.5rem;">
-          <button class="action-btn" id="switcherCholiBtn" onclick="toggleMatrixType('Choli')" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); font-size: 0.8rem; padding: 0.4rem 0.8rem;">
-            👗 Cholis ({{ utilization.choli_codes|length if utilization.choli_codes else 0 }})
-          </button>
-          <button class="action-btn" id="switcherKediyaBtn" onclick="toggleMatrixType('Kediya')" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
-            🕺 Kediyas ({{ utilization.kediya_codes|length if utilization.kediya_codes else 0 }})
-          </button>
+        <div class="search-input-group" style="max-width:320px;">
+          <i class="bi bi-search"></i>
+          <input type="text" id="groupSearchInput" onkeyup="filterGroupsTable()" placeholder="Search groups...">
         </div>
       </div>
 
-      <style>
-        .matrix-explorer-grid {
-          display: grid;
-          grid-template-columns: 2.8fr 1.2fr;
-          gap: 1.5rem;
-          margin-top: 1rem;
-        }
-        @media (max-width: 900px) {
-          .matrix-explorer-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .matrix-chips-container {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.4rem;
-          max-height: 400px;
-          overflow-y: auto;
-          padding: 0.75rem;
-          background: rgba(0, 0, 0, 0.25);
-          border-radius: 12px;
-          border: 1px solid var(--panel-border);
-          align-content: flex-start;
-        }
-        /* Custom scrollbar for matrix container */
-        .matrix-chips-container::-webkit-scrollbar {
-          width: 6px;
-        }
-        .matrix-chips-container::-webkit-scrollbar-track {
-          background: rgba(0, 0, 0, 0.15);
-          border-radius: 10px;
-        }
-        .matrix-chips-container::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.1);
-          border-radius: 10px;
-        }
-        .matrix-chip {
-          width: 46px;
-          height: 30px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 6px;
-          font-family: monospace;
-          font-size: 0.72rem;
-          font-weight: 700;
-          cursor: pointer;
-          border: 1px solid;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-        }
-        .matrix-chip:hover {
-          transform: translateY(-2px) scale(1.05);
-          filter: brightness(1.25);
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-          z-index: 5;
-        }
-        /* Chip States */
-        .chip-idle {
-          background: rgba(255, 255, 255, 0.02);
-          border-color: rgba(255, 255, 255, 0.06);
-          color: var(--text-muted);
-        }
-        .chip-active-choli {
-          background: rgba(139, 92, 246, 0.12);
-          border-color: rgba(139, 92, 246, 0.3);
-          color: #c4b5fd;
-        }
-        .chip-active-kediya {
-          background: rgba(16, 185, 129, 0.12);
-          border-color: rgba(16, 185, 129, 0.3);
-          color: #34d399;
-        }
-        .chip-medium-wear {
-          background: rgba(245, 158, 11, 0.15);
-          border-color: rgba(245, 158, 11, 0.35);
-          color: #fbbf24;
-        }
-        .chip-high-wear {
-          background: rgba(244, 63, 94, 0.15);
-          border-color: rgba(244, 63, 94, 0.35);
-          color: #f43f5e;
-        }
-        .chip-selected {
-          border-color: var(--neon-purple) !important;
-          box-shadow: 0 0 14px rgba(139, 92, 246, 0.5) !important;
-          font-weight: 800;
-          color: #ffffff !important;
-        }
-        .preview-box {
-          background: var(--panel-bg);
-          border: 1px solid var(--panel-border);
-          border-radius: var(--radius-md);
-          padding: 1.25rem;
-          min-height: 400px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.3s;
-          position: relative;
-        }
-        .preview-box-active {
-          border-color: var(--panel-border-glow);
-          box-shadow: var(--shadow-hover);
-        }
-        .preview-img-container {
-          width: 100%;
-          height: 130px;
-          border-radius: 10px;
-          overflow: hidden;
-          margin-bottom: 0.75rem;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          background: rgba(0, 0, 0, 0.2);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-        }
-        .preview-img-container img {
-          max-width: 100%;
-          max-height: 100%;
-          object-fit: contain;
-          transition: transform 0.3s;
-        }
-        .preview-img-container:hover img {
-          transform: scale(1.08);
-        }
-      </style>
+      <div class="table-responsive">
+        <table class="modern-table" id="groupsTable">
+          <thead>
+            <tr>
+              <th>Group Name</th>
+              <th style="text-align:center;">Members</th>
+              <th style="text-align:center;">Costumes Rented</th>
+              <th style="text-align:center;">Unique Dresses</th>
+              <th style="text-align:center;">Avg / Dress</th>
+              <th style="text-align:right;">Total Revenue</th>
+              <th style="text-align:right;">Collected</th>
+              <th style="text-align:right;">Debt</th>
+              <th style="text-align:center;">Collection Rate</th>
+              <th style="text-align:right;">Avg / Member</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in groups %}
+              <tr class="clickable-row group-row" data-name="{{ g.name|lower }}" onclick="openDrilldownModal('group', '{{ g.name|e }}')">
+                <td>
+                  <span style="font-weight:750; color:var(--gold-lt); font-size:0.95rem;">
+                    {{ g.name }}
+                  </span>
+                  {% if g.is_individual %}
+                    <span class="badge bg-secondary ms-1" style="font-size:0.65rem;">Unattached</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:center; font-weight:700; color:#ffffff;">
+                  {{ g.member_count }}
+                </td>
+                <td style="text-align:center;">
+                  <span class="badge bg-dark text-warning border border-secondary">
+                    {{ g.costumes_count }} ({{ g.cholis_count }}C / {{ g.kediyas_count }}K)
+                  </span>
+                </td>
+                <td style="text-align:center; color:var(--text-secondary); font-weight:700;">
+                  {{ g.unique_dresses }}
+                </td>
+                <td style="text-align:center;">
+                  <span class="badge-turnrate">
+                    <i class="bi bi-arrow-repeat"></i> {{ g.avg_booking_per_dress }}x
+                  </span>
+                </td>
+                <td style="text-align:right; font-weight:800; color:#ffffff;">
+                  ₹{{ "{:,.0f}".format(g.revenue) }}
+                </td>
+                <td style="text-align:right; color:var(--neon-emerald); font-weight:700;">
+                  ₹{{ "{:,.0f}".format(g.given) }}
+                </td>
+                <td style="text-align:right; font-weight:800; color:{% if g.remaining > 0 %}var(--neon-rose){% else %}var(--neon-emerald){% endif %};">
+                  ₹{{ "{:,.0f}".format(g.remaining) }}
+                </td>
+                <td style="text-align:center;">
+                  <div style="font-weight:750; color:{% if g.collection_rate >= 80 %}var(--neon-emerald){% elif g.collection_rate >= 50 %}var(--neon-amber){% else %}var(--neon-rose){% endif %};">
+                    {{ g.collection_rate }}%
+                  </div>
+                </td>
+                <td style="text-align:right; color:var(--text-secondary); font-weight:700;">
+                  ₹{{ "{:,.0f}".format(g.avg_spend) }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-      <div class="matrix-explorer-grid">
-        <!-- Grid Matrix -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 4: ANALYSIS BY REFERENCE (REFERRAL INTELLIGENCE) -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-references" class="tab-content">
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card-glass h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin:0;">
+              <i class="bi bi-bar-chart-fill me-1" style="color:var(--neon-blue);"></i> Revenue by Referral Source
+            </h3>
+            <small class="text-muted">Click bar to drill down</small>
+          </div>
+          <div style="height:320px;">
+            <canvas id="referenceRevenueBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card-glass h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin:0;">
+              <i class="bi bi-people-fill me-1" style="color:var(--neon-cyan);"></i> Referred Clients Volume
+            </h3>
+            <small class="text-muted">Click slice to inspect referral</small>
+          </div>
+          <div style="height:320px;">
+            <canvas id="referenceClientsPieChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- References Detailed Table -->
+    <div class="card-glass">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
-          <div id="matrixChipsContainer" class="matrix-chips-container">
-            <!-- Chips injected via JS -->
-          </div>
+          <h3 style="font-size:1.25rem; font-weight:800; color:#ffffff; margin:0;">
+            <i class="bi bi-signpost-split-fill me-2" style="color:var(--neon-blue);"></i> Referral Lead Ledger &amp; Turn Rate
+          </h3>
+          <small class="text-muted">Click any reference row to inspect all clients brought in by that person</small>
         </div>
-
-        <!-- Preview Info Panel -->
-        <div id="productPreviewBox" class="preview-box">
-          <div id="previewDefaultText" style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 2rem;">
-            <div style="font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.5;">👘</div>
-            Select any unique costume code chip from the matrix grid to display its live profile details and images
-          </div>
-          <div id="previewDetails" style="display: none; width: 100%;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-              <span id="previewCodeBadge" class="prod-tag" style="font-size: 0.85rem; padding: 0.25rem 0.6rem; color: white;">C45</span>
-              <span id="previewConditionPill" class="status-pill" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">Good</span>
-            </div>
-            <div class="preview-img-container">
-              <img id="previewImage" src="" alt="Costume Preview">
-            </div>
-            <div style="font-size: 0.82rem; color: #e2e8f0; margin-bottom: 0.5rem; text-align: left; display: flex; justify-content: space-between;">
-              <span>Rented: <strong id="previewRentalCount" style="color: var(--warning);">2 times</strong></span>
-              <span id="previewCatalogType" style="color: var(--text-muted);">Traditional Choli</span>
-            </div>
-            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 0.6rem; text-align: left;">
-              <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 0.15rem; display: flex; align-items: center; gap: 0.25rem;">
-                💡 Maintenance & Styling Set
-              </div>
-              <p id="previewSuggestionText" style="font-size: 0.75rem; color: #cbd5e1; line-height: 1.35; margin: 0;">
-                Pre-match this item with its best corresponding piece in the catalog.
-              </p>
-            </div>
-          </div>
+        <div class="search-input-group" style="max-width:320px;">
+          <i class="bi bi-search"></i>
+          <input type="text" id="referenceSearchInput" onkeyup="filterReferencesTable()" placeholder="Search references...">
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ── TAB: COSTUME ANALYTICS ── -->
-  <div id="inventory-tab" class="tab-content">
-    <div class="details-grid">
-
-      <!-- Top Choli Rentals -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>👗 Most Popular Cholis (C-Prefix)</h2>
-          <span class="cycle-badge" style="font-size: 0.7rem; padding: 0.25rem 0.75rem;">Total Rented: {{ choli_count }}</span>
-        </div>
-        <div class="table-container">
-          <table class="modern-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Product Code</th>
-                <th>Bookings Count</th>
-                <th>Popularity</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p, count in top_cholis %}
-              <tr>
-                <td><span class="rank-tag {% if loop.index <= 3 %}rank-{{ loop.index }}{% endif %}">{{ loop.index }}</span></td>
-                <td><span class="prod-tag">{{ p }}</span></td>
-                <td style="font-weight: 700; font-size: 0.95rem;">{{ count }} rentals</td>
+      <div class="table-responsive">
+        <table class="modern-table" id="referencesTable">
+          <thead>
+            <tr>
+              <th>Reference Source</th>
+              <th style="text-align:center;">Referred Clients</th>
+              <th style="text-align:center;">Costumes Rented</th>
+              <th style="text-align:center;">Unique Dresses</th>
+              <th style="text-align:center;">Avg / Dress</th>
+              <th style="text-align:right;">Generated Revenue</th>
+              <th style="text-align:right;">Collected</th>
+              <th style="text-align:right;">Outstanding Debt</th>
+              <th style="text-align:center;">Recovery Rate</th>
+              <th style="text-align:right;">Avg Yield / Client</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in references %}
+              <tr class="clickable-row ref-row" data-name="{{ r.name|lower }}" onclick="openDrilldownModal('reference', '{{ r.name|e }}')">
                 <td>
-                  {% set max_choli = top_cholis[0][1] if top_cholis else 1 %}
-                  <div class="progress-track" style="width: 100px;">
-                    <div class="progress-fill" style="width: {{ (count / max_choli * 100)|round(0) }}%; background: var(--neon-purple);"></div>
-                  </div>
-                  {{ (count / max_choli * 100)|round(0) }}%
-                </td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="4" style="text-align: center; color: var(--text-muted);">No Choli bookings data yet</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Top Kediya Rentals -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>🕺 Most Popular Kediyas (K-Prefix)</h2>
-          <span class="cycle-badge" style="font-size: 0.7rem; padding: 0.25rem 0.75rem; background: rgba(16, 185, 129, 0.15); color: var(--neon-emerald); border-color: rgba(16, 185, 129, 0.4); box-shadow: none;">Total Rented: {{ kediya_count }}</span>
-        </div>
-        <div class="table-container">
-          <table class="modern-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Product Code</th>
-                <th>Bookings Count</th>
-                <th>Popularity</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p, count in top_kediyas %}
-              <tr>
-                <td><span class="rank-tag {% if loop.index <= 3 %}rank-{{ loop.index }}{% endif %}">{{ loop.index }}</span></td>
-                <td><span class="prod-tag">{{ p }}</span></td>
-                <td style="font-weight: 700; font-size: 0.95rem;">{{ count }} rentals</td>
-                <td>
-                  {% set max_kediya = top_kediyas[0][1] if top_kediyas else 1 %}
-                  <div class="progress-track" style="width: 100px;">
-                    <div class="progress-fill" style="width: {{ (count / max_kediya * 100)|round(0) }}%; background: var(--neon-emerald);"></div>
-                  </div>
-                  {{ (count / max_kediya * 100)|round(0) }}%
-                </td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="4" style="text-align: center; color: var(--text-muted);">No Kediya bookings data yet</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── TAB: CUSTOMER LEDGER ── -->
-  <div id="customers-tab" class="tab-content">
-    <div class="details-grid" style="grid-template-columns: 2fr 1fr;">
-
-      <!-- Full Customers Ledger -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>👥 Active Customer Ledger</h2>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Click on a row to open customer profile</span>
-        </div>
-        
-        <div class="search-wrapper">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="ledgerSearchInput" onkeyup="filterLedgerTable()" placeholder="Search ledger by customer name, mobile or address..." class="search-input">
-        </div>
-
-        <div class="table-container" style="max-height: 520px;">
-          <table class="modern-table" id="ledgerTable">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Items Rented</th>
-                <th>Financials</th>
-                <th>Outstanding</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for c in top_customers %}
-              <tr onclick="window.location.href='/navaratri_booking?mobile={{ c.mobile }}'">
-                <td class="searchable-fields">
-                  <div style="font-weight: 700; color: white;">{{ c.name }}</div>
-                  <div style="font-size: 0.78rem; color: var(--text-muted);">📞 {{ c.mobile }}</div>
-                  {% if c.address %}
-                    <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.15rem;">📍 {{ c.address }}</div>
+                  <span style="font-weight:750; color:var(--neon-cyan); font-size:0.95rem;">
+                    {{ r.name }}
+                  </span>
+                  {% if r.is_direct %}
+                    <span class="badge bg-secondary ms-1" style="font-size:0.65rem;">Direct</span>
                   {% endif %}
                 </td>
-                <td><span class="prod-tag">{{ c.item_count }} items</span></td>
-                <td>
-                  <div>Total: <strong>₹{{ c.total_price }}</strong></div>
-                  <div style="font-size: 0.78rem; color: var(--success);">Paid: ₹{{ c.given_price }}</div>
+                <td style="text-align:center; font-weight:700; color:#ffffff;">
+                  {{ r.referral_count }}
                 </td>
-                <td>
-                  {% if c.remaining > 0 %}
-                    <span style="font-weight: 700; color: var(--danger);">₹{{ c.remaining }}</span>
-                  {% else %}
-                    <span style="color: var(--success); font-weight: 600;">₹0</span>
-                  {% endif %}
+                <td style="text-align:center; color:var(--text-secondary);">
+                  {{ r.costumes_count }} items
                 </td>
-                <td>
-                  {% if c.remaining <= 0 %}
-                    <span class="status-pill paid">Fully Paid</span>
-                  {% elif c.given_price > 0 %}
-                    <span class="status-pill partial">Partially Paid</span>
-                  {% else %}
-                    <span class="status-pill unpaid">Unpaid Ledger</span>
-                  {% endif %}
+                <td style="text-align:center; color:var(--text-secondary); font-weight:700;">
+                  {{ r.unique_dresses }}
+                </td>
+                <td style="text-align:center;">
+                  <span class="badge-turnrate">
+                    <i class="bi bi-arrow-repeat"></i> {{ r.avg_booking_per_dress }}x
+                  </span>
+                </td>
+                <td style="text-align:right; font-weight:800; color:#ffffff;">
+                  ₹{{ "{:,.0f}".format(r.revenue) }}
+                </td>
+                <td style="text-align:right; color:var(--neon-emerald); font-weight:700;">
+                  ₹{{ "{:,.0f}".format(r.given) }}
+                </td>
+                <td style="text-align:right; font-weight:800; color:{% if r.remaining > 0 %}var(--neon-rose){% else %}var(--neon-emerald){% endif %};">
+                  ₹{{ "{:,.0f}".format(r.remaining) }}
+                </td>
+                <td style="text-align:center;">
+                  <span style="font-weight:750; color:{% if r.collection_rate >= 80 %}var(--neon-emerald){% else %}var(--neon-amber){% endif %};">
+                    {{ r.collection_rate }}%
+                  </span>
+                </td>
+                <td style="text-align:right; color:var(--text-secondary); font-weight:700;">
+                  ₹{{ "{:,.0f}".format(r.avg_spend) }}
                 </td>
               </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="5" style="text-align: center; color: var(--text-muted);">No customer entries recorded</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 5: COSTUME FLEET & TURN RATE ANALYTICS -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-costumes" class="tab-content">
+    
+    <!-- Top Wardrobe Fleet Velocity Hub -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-6">
+        <div class="card-glass text-center p-3">
+          <div style="font-size:0.75rem; font-weight:750; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">
+            Total Fleet Rentals
+          </div>
+          <div style="font-size:1.85rem; font-weight:850; color:#ffffff;">{{ total_items_rented }}</div>
+          <small class="text-muted">Total outfit bookings</small>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card-glass text-center p-3">
+          <div style="font-size:0.75rem; font-weight:750; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">
+            Distinct Dress Designs
+          </div>
+          <div style="font-size:1.85rem; font-weight:850; color:var(--gold-lt);">{{ unique_dresses_count }}</div>
+          <small class="text-muted">Active unique codes</small>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card-glass text-center p-3">
+          <div style="font-size:0.75rem; font-weight:750; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">
+            Fleet Avg / Dress
+          </div>
+          <div style="font-size:1.85rem; font-weight:850; color:var(--neon-cyan);">{{ avg_booking_per_dress }}x</div>
+          <small class="text-muted">Overall Turn Rate</small>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card-glass text-center p-3">
+          <div style="font-size:0.75rem; font-weight:750; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">
+            Category Benchmarks
+          </div>
+          <div style="font-size:1.35rem; font-weight:850; color:var(--neon-emerald); margin-top:0.35rem;">
+            {{ avg_booking_per_choli }}x <span style="font-size:0.78rem; color:var(--text-muted);">Choli</span> / {{ avg_booking_per_kediya }}x <span style="font-size:0.78rem; color:var(--text-muted);">Kediya</span>
+          </div>
+          <small class="text-muted">Average rentals per dress</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <!-- Top Cholis -->
+      <div class="col-lg-6">
+        <div class="card-glass h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin:0;">
+              <i class="bi bi-heart-fill me-2 text-danger"></i> Top Performing Cholis (Click to Inspect)
+            </h3>
+            <span class="badge bg-danger">{{ top_cholis|length }} Popular</span>
+          </div>
+          <div class="table-responsive">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th>Choli Code</th>
+                  <th style="text-align:center;">Rentals</th>
+                  <th style="text-align:center;">Turn vs Fleet Avg</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in top_cholis %}
+                  <tr class="clickable-row" onclick="openDrilldownModal('product', '{{ c.code }}')">
+                    <td>
+                      <span class="costume-badge-chip choli-chip" style="font-size:0.9rem; padding:0.25rem 0.65rem;">{{ c.code }}</span>
+                    </td>
+                    <td style="text-align:center; font-weight:800; color:var(--gold-lt);">
+                      {{ c.count }} times
+                    </td>
+                    <td style="text-align:center;">
+                      <span class="badge {% if c.vs_fleet_avg >= 1.5 %}bg-success{% elif c.vs_fleet_avg >= 1.0 %}bg-info text-dark{% else %}bg-secondary{% endif %}" style="font-size:0.76rem; font-weight:750;">
+                        {{ c.vs_fleet_avg }}x fleet avg
+                      </span>
+                    </td>
+                    <td style="text-align:right;">
+                      <button class="btn btn-sm btn-outline-warning" style="font-size:0.75rem;">Inspect &rarr;</button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- Debtors / Collections Card -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>⏳ Collection Ledger (Debtors)</h2>
-          <span class="cycle-badge" style="font-size: 0.7rem; padding: 0.25rem 0.75rem; background: rgba(244, 63, 94, 0.15); color: var(--neon-rose); border-color: rgba(244, 63, 94, 0.4); box-shadow: none;">Outstanding Collection: ₹{{ total_rem_trad }}</span>
-        </div>
-
-        <div class="search-wrapper">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="debtorSearchInput" onkeyup="filterDebtorTable()" placeholder="Quick filter debtors..." class="search-input">
-        </div>
-
-        <div class="table-container" style="max-height: 520px;">
-          <table class="modern-table" id="debtorTable">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Owes Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for c in top_debtors %}
-              <tr onclick="window.location.href='/navaratri_booking?mobile={{ c.mobile }}'">
-                <td class="searchable-fields-debtor">
-                  <div style="font-weight: 700; color: #f1f5f9;">{{ c.name }}</div>
-                  <div style="font-size: 0.75rem; color: var(--text-muted);">📞 {{ c.mobile }}</div>
-                </td>
-                <td>
-                  <div style="font-weight: 800; color: var(--danger); font-size: 1.05rem;">₹{{ c.remaining }}</div>
-                  <div style="font-size: 0.75rem; color: var(--text-muted);">out of ₹{{ c.total_price }}</div>
-                </td>
-              </tr>
-              {% else %}
-              <tr class="no-hover"><td colspan="2" style="text-align: center; color: var(--success); font-weight: 600; padding: 2rem;">🎉 Clean ledger! No debtors found.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
+      <!-- Top Kediyas -->
+      <div class="col-lg-6">
+        <div class="card-glass h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin:0;">
+              <i class="bi bi-lightning-charge-fill me-2 text-warning"></i> Top Performing Kediyas (Click to Inspect)
+            </h3>
+            <span class="badge bg-warning text-dark">{{ top_kediyas|length }} Popular</span>
+          </div>
+          <div class="table-responsive">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th>Kediya Code</th>
+                  <th style="text-align:center;">Rentals</th>
+                  <th style="text-align:center;">Turn vs Fleet Avg</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for k in top_kediyas %}
+                  <tr class="clickable-row" onclick="openDrilldownModal('product', '{{ k.code }}')">
+                    <td>
+                      <span class="costume-badge-chip kediya-chip" style="font-size:0.9rem; padding:0.25rem 0.65rem;">{{ k.code }}</span>
+                    </td>
+                    <td style="text-align:center; font-weight:800; color:var(--neon-amber);">
+                      {{ k.count }} times
+                    </td>
+                    <td style="text-align:center;">
+                      <span class="badge {% if k.vs_fleet_avg >= 1.5 %}bg-success{% elif k.vs_fleet_avg >= 1.0 %}bg-info text-dark{% else %}bg-secondary{% endif %}" style="font-size:0.76rem; font-weight:750;">
+                        {{ k.vs_fleet_avg }}x fleet avg
+                      </span>
+                    </td>
+                    <td style="text-align:right;">
+                      <button class="btn btn-sm btn-outline-warning" style="font-size:0.75rem;">Inspect &rarr;</button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ── TAB: DEMOGRAPHICS & GROUPS ── -->
-  <div id="demographics-tab" class="tab-content">
-    <div class="details-grid">
-
-      <!-- Group Distribution Chart -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>🏢 Bookings & Revenue by Group</h2>
-        </div>
-        <div class="chart-container-inner" style="height: 340px;">
-          <canvas id="groupChart"></canvas>
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 6: FESTIVAL NIGHTS & INCOME TIMELINE -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-timeline" class="tab-content">
+    <div class="card-glass mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h3 style="font-size:1.25rem; font-weight:800; color:#ffffff; margin:0;">
+            <i class="bi bi-calendar3 me-2" style="color:var(--neon-emerald);"></i> Navaratri Night-by-Night Volume &amp; Demand
+          </h3>
+          <small class="text-muted">Click any date point or table row to see all costumes and clients booked for that night</small>
         </div>
       </div>
-
-      <!-- Reference Contribution Chart -->
-      <div class="card-glass">
-        <div class="chart-title-header">
-          <h2>🤝 Reference Contribution Breakdown</h2>
-        </div>
-        <div class="chart-container-inner" style="height: 340px;">
-          <canvas id="referenceChart"></canvas>
-        </div>
+      <div style="height:320px;">
+        <canvas id="timelineChart"></canvas>
       </div>
     </div>
-  </div>
 
-  <!-- Footer Actions -->
-  <div class="buttons-row">
-    <a href="/export_bookings" class="action-btn primary" download>
-      📥 Export Bookings CSV
-    </a>
-    <a href="/navaratri_admin" class="action-btn">
-      🔙 Return to Navaratri Portal
-    </a>
+    <!-- Night-by-Night Ledger -->
+    <div class="card-glass">
+      <h3 style="font-size:1.15rem; font-weight:800; color:#ffffff; margin-bottom:1rem;">
+        Festival Dates Ledger
+      </h3>
+      <div class="table-responsive">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th style="text-align:center;">Costumes Out</th>
+              <th style="text-align:center;">Clients Booked</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in timeline_bookings %}
+              <tr class="clickable-row" onclick="openDrilldownModal('date', '{{ t.date }}')">
+                <td style="font-weight:750; color:var(--gold-lt);">
+                  📅 {{ t.date }}
+                </td>
+                <td style="text-align:center; font-weight:800; color:#ffffff;">
+                  {{ t.count }} costumes
+                </td>
+                <td style="text-align:center; color:var(--text-secondary);">
+                  {{ t.customers_count }} persons
+                </td>
+                <td style="text-align:right;">
+                  <button class="btn btn-sm btn-outline-info" style="font-size:0.75rem;">Inspect Night &rarr;</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
 </div>
 
-<!-- JavaScript Logic -->
+<!-- ═════════════════════════════════════════════════════════ -->
+<!-- UNIVERSAL DRILL-DOWN MODAL DIALOG -->
+<!-- ═════════════════════════════════════════════════════════ -->
+<div id="drilldownModal" class="modal-overlay" onclick="closeDrilldownModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <button type="button" class="modal-close-btn" onclick="closeDrilldownModal(null)">&times;</button>
+    
+    <!-- Spinner -->
+    <div id="modalLoadingSpinner" style="text-align:center; padding:3.5rem 0; display:none;">
+      <div class="spinner-border text-warning" role="status" style="width:2.5rem; height:2.5rem;"></div>
+      <p style="color:var(--gold-lt); font-weight:750; margin-top:1rem;">Fetching Advanced Analytics...</p>
+    </div>
+
+    <!-- Dynamic Body -->
+    <div id="modalBodyContainer">
+      <div style="margin-bottom:1.25rem;">
+        <span id="modalEntityBadge" class="performer-badge gold" style="margin-bottom:0.4rem;">Analysis</span>
+        <h2 id="modalEntityTitle" style="font-size:1.7rem; font-weight:850; color:#ffffff; margin:0.2rem 0;">Detail</h2>
+        <span id="modalEntitySubtitle" style="font-size:0.86rem; color:var(--text-secondary);"></span>
+      </div>
+
+      <!-- KPI Grid (Dynamically Populated with Turn Rate & KPIs) -->
+      <div id="modalKpiRow" class="modal-kpi-grid"></div>
+
+      <!-- Dynamic Content Table / Details -->
+      <div id="modalCustomContent" style="margin-top:1.5rem;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS: TAB SWITCHING, CHARTS, AND DRILLDOWNS -->
 <script>
-  // ── Tab Management ──
-  // ── Tab Management ──
-  function switchTab(evt, tabId) {
-    // Hide all tab content
-    const contents = document.querySelectorAll(".tab-content");
-    contents.forEach(content => content.classList.remove("active"));
+// Tab Switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    const target = this.getAttribute('data-tab');
+    document.getElementById(target).classList.add('active');
+  });
+});
 
-    // Remove active state from all buttons
-    const buttons = document.querySelectorAll(".tab-btn");
-    buttons.forEach(btn => btn.classList.remove("active"));
+// ─────────────────────────────────────────────────────────────
+// UNIVERSAL DRILLDOWN MODAL LOGIC
+// ─────────────────────────────────────────────────────────────
+function openDrilldownModal(entityType, entityId) {
+  if (!entityType || !entityId) return;
 
-    // Show current tab & activate button
-    const target = document.getElementById(tabId);
-    if (target) target.classList.add("active");
+  const modalEl = document.getElementById('drilldownModal');
+  const spinner = document.getElementById('modalLoadingSpinner');
+  const bodyContainer = document.getElementById('modalBodyContainer');
 
-    if (evt && evt.currentTarget) {
-      evt.currentTarget.classList.add("active");
-    } else {
-      buttons.forEach(btn => {
-        if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(tabId)) {
-          btn.classList.add("active");
-        }
-      });
-    }
+  spinner.style.display = 'block';
+  bodyContainer.style.display = 'none';
+  modalEl.style.display = 'flex';
 
-    // Trigger Chart.js recalculation when tabs become visible
-    setTimeout(() => {
-      window.dispatchEvent(new Event('resize'));
-    }, 50);
-  }
+  const cleanType = String(entityType).trim().toLowerCase();
+  const cleanId = String(entityId).trim();
+  const url = `/api/navaratri/drilldown/${encodeURIComponent(cleanType)}/${encodeURIComponent(cleanId)}`;
 
-  function activateTab(tabId) {
-    switchTab(null, tabId);
-  }
-
-  // ── Client-side Real-time Search Filters ──
-  function filterIncomeTable() {
-    const input = document.getElementById("incomeTableSearch");
-    if (!input) return;
-    const filter = input.value.toUpperCase();
-    const table = document.getElementById("incomeTable");
-    if (!table) return;
-    const tr = table.getElementsByTagName("tr");
-
-    for (let i = 1; i < tr.length; i++) {
-      let trItem = tr[i];
-      if (trItem.classList.contains("no-hover")) continue;
-      
-      let searchableCell = trItem.getElementsByClassName("searchable-income")[0];
-      if (searchableCell) {
-        let txtValue = searchableCell.textContent || searchableCell.innerText;
-        if (txtValue.toUpperCase().indexOf(filter) > -1) {
-          trItem.style.display = "";
-        } else {
-          trItem.style.display = "none";
-        }
+  fetch(url)
+    .then(r => r.json())
+    .then(res => {
+      spinner.style.display = 'none';
+      if (!res || res.status !== 'success' || !res.data) {
+        bodyContainer.innerHTML = `
+          <div class="text-center py-5">
+            <i class="bi bi-exclamation-triangle text-danger" style="font-size:2rem;"></i>
+            <h4 class="mt-2 text-danger">Data Not Found</h4>
+            <p class="text-muted">${(res && res.error) || 'Failed to fetch analytics.'}</p>
+          </div>
+        `;
+        bodyContainer.style.display = 'block';
+        return;
       }
-    }
+
+      renderModalData(cleanType, res.data);
+      bodyContainer.style.display = 'block';
+    })
+    .catch(err => {
+      spinner.style.display = 'none';
+      bodyContainer.innerHTML = `
+        <div class="text-center py-5">
+          <i class="bi bi-exclamation-circle text-danger" style="font-size:2rem;"></i>
+          <h4 class="mt-2 text-danger">Server Error</h4>
+          <p class="text-muted">${err.message}</p>
+        </div>
+      `;
+      bodyContainer.style.display = 'block';
+    });
+}
+
+function closeDrilldownModal(e) {
+  if (!e || e.target === document.getElementById('drilldownModal') || e.target.classList.contains('modal-close-btn')) {
+    document.getElementById('drilldownModal').style.display = 'none';
   }
+}
 
-  function filterLedgerTable() {
-    const input = document.getElementById("ledgerSearchInput");
-    const filter = input.value.toUpperCase();
-    const table = document.getElementById("ledgerTable");
-    const tr = table.getElementsByTagName("tr");
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+}
 
-    for (let i = 1; i < tr.length; i++) {
-      let trItem = tr[i];
-      if (trItem.classList.contains("no-hover")) continue;
-      
-      let searchableTextCell = trItem.getElementsByClassName("searchable-fields")[0];
-      if (searchableTextCell) {
-        let txtValue = searchableTextCell.textContent || searchableTextCell.innerText;
-        if (txtValue.toUpperCase().indexOf(filter) > -1) {
-          trItem.style.display = "";
-        } else {
-          trItem.style.display = "none";
-        }
-      }
-    }
-  }
+function renderModalData(type, d) {
+  document.getElementById('modalEntityBadge').textContent = d.entity_type || type.toUpperCase();
+  document.getElementById('modalEntityTitle').textContent = d.title || 'Analytics Detail';
+  document.getElementById('modalEntitySubtitle').textContent = d.subtitle || '';
 
-  // ── Debtor Filter Table ──
-  function filterDebtorTable() {
-    const input = document.getElementById("debtorSearchInput");
-    const filter = input.value.toUpperCase();
-    const table = document.getElementById("debtorTable");
-    const tr = table.getElementsByTagName("tr");
-
-    for (let i = 1; i < tr.length; i++) {
-      let trItem = tr[i];
-      if (trItem.classList.contains("no-hover")) continue;
-      
-      let searchableTextCell = trItem.getElementsByClassName("searchable-fields-debtor")[0];
-      if (searchableTextCell) {
-        let txtValue = searchableTextCell.textContent || searchableTextCell.innerText;
-        if (txtValue.toUpperCase().indexOf(filter) > -1) {
-          trItem.style.display = "";
-        } else {
-          trItem.style.display = "none";
-        }
-      }
-    }
-  }
-
-  // ── Inject Datasets from Backend Jinja Context safely ──
-  const bookingsTimeline = {{ bookings_by_date | tojson }};
-  const paymentStatus = {{ payment_status | tojson }};
-  const groupStats = {{ top_groups | tojson }};
-  const referenceStats = {{ top_references | tojson }};
-  const incomeByDate = {{ income_by_date | tojson }};
-  const incomeByDayOfWeek = {{ income_by_day_of_week | tojson }};
-  const incomeSummary = {{ income_summary | tojson }};
-
-  // Overview income chart toggle logic
-  let overviewIncomeChartInstance = null;
-  function toggleOverviewIncomeChart(mode) {
-    const dateBtn = document.getElementById("overviewToggleDate");
-    const dayBtn = document.getElementById("overviewToggleDay");
-    if (!overviewIncomeChartInstance) return;
-
-    if (mode === 'date') {
-      if (dateBtn) dateBtn.classList.add("active");
-      if (dayBtn) dayBtn.classList.remove("active");
-
-      const labels = incomeByDate.map(i => i.display_label || i.date);
-      const data = incomeByDate.map(i => i.amount);
-
-      overviewIncomeChartInstance.config.type = 'line';
-      overviewIncomeChartInstance.data.labels = labels.length > 0 ? labels : ["No Logs"];
-      overviewIncomeChartInstance.data.datasets[0].label = 'Daily Collection (₹)';
-      overviewIncomeChartInstance.data.datasets[0].data = data.length > 0 ? data : [0];
-      overviewIncomeChartInstance.data.datasets[0].borderColor = '#10b981';
-      overviewIncomeChartInstance.data.datasets[0].backgroundColor = 'rgba(16, 185, 129, 0.12)';
-      overviewIncomeChartInstance.data.datasets[0].fill = true;
-      overviewIncomeChartInstance.update();
-    } else {
-      if (dayBtn) dayBtn.classList.add("active");
-      if (dateBtn) dateBtn.classList.remove("active");
-
-      const labels = incomeByDayOfWeek.map(i => i.day_name);
-      const data = incomeByDayOfWeek.map(i => i.amount);
-
-      overviewIncomeChartInstance.config.type = 'bar';
-      overviewIncomeChartInstance.data.labels = labels;
-      overviewIncomeChartInstance.data.datasets[0].label = 'Weekly Collection (₹)';
-      overviewIncomeChartInstance.data.datasets[0].data = data;
-      overviewIncomeChartInstance.data.datasets[0].borderColor = '#38bdf8';
-      overviewIncomeChartInstance.data.datasets[0].backgroundColor = 'rgba(56, 189, 248, 0.4)';
-      overviewIncomeChartInstance.data.datasets[0].fill = false;
-      overviewIncomeChartInstance.update();
-    }
-  }
-  
-  // Utilization Dataset
-  const utilData = {{ utilization | tojson }};
-
-  // ── Unique Wardrobe Grid Matrix Explorer JS Logic ──
-  let currentMatrixType = 'Choli';
-  
-  function renderMatrix(type) {
-    currentMatrixType = type;
-    const container = document.getElementById("matrixChipsContainer");
-    if (!container) return;
-    
-    container.innerHTML = "";
-    
-    // Set switcher buttons active states
-    const choliBtn = document.getElementById("switcherCholiBtn");
-    const kediyaBtn = document.getElementById("switcherKediyaBtn");
-    if (type === 'Choli') {
-      choliBtn.style.background = "rgba(139, 92, 246, 0.15)";
-      choliBtn.style.color = "#c4b5fd";
-      choliBtn.style.borderColor = "rgba(139, 92, 246, 0.4)";
-      
-      kediyaBtn.style.background = "transparent";
-      kediyaBtn.style.color = "var(--text-muted)";
-      kediyaBtn.style.borderColor = "var(--panel-border)";
-    } else {
-      kediyaBtn.style.background = "rgba(16, 185, 129, 0.15)";
-      kediyaBtn.style.color = "#34d399";
-      kediyaBtn.style.borderColor = "rgba(16, 185, 129, 0.4)";
-      
-      choliBtn.style.background = "transparent";
-      choliBtn.style.color = "var(--text-muted)";
-      choliBtn.style.borderColor = "var(--panel-border)";
-    }
-    
-    const codesList = type === 'Choli' ? (utilData.choli_codes || []) : (utilData.kediya_codes || []);
-    
-    codesList.forEach(code => {
-      const count = (utilData.product_counts && utilData.product_counts[code]) || 0;
-      
-      const chip = document.createElement("div");
-      chip.className = "matrix-chip";
-      chip.innerText = code;
-      
-      // Determine chip style based on rentals
-      if (count === 0) {
-        chip.classList.add("chip-idle");
-      } else if (count >= 4) {
-        chip.classList.add("chip-high-wear");
-      } else if (count === 3) {
-        chip.classList.add("chip-medium-wear");
-      } else {
-        if (type === 'Choli') {
-          chip.classList.add("chip-active-choli");
-        } else {
-          chip.classList.add("chip-active-kediya");
-        }
-      }
-      
-      chip.onclick = () => selectProductChip(code, count, type, chip);
-      container.appendChild(chip);
+  // Render KPIs
+  const kpiRow = document.getElementById('modalKpiRow');
+  kpiRow.innerHTML = '';
+  if (d.metrics && d.metrics.length > 0) {
+    d.metrics.forEach(m => {
+      kpiRow.innerHTML += `
+        <div class="modal-kpi-box">
+          <div class="modal-kpi-lbl">${escapeHtml(m.label)}</div>
+          <div class="modal-kpi-val">${escapeHtml(m.value)}</div>
+          ${m.badge ? `<span class="badge bg-dark text-warning border border-secondary mt-1" style="font-size:0.7rem;">${escapeHtml(m.badge)}</span>` : ''}
+        </div>
+      `;
     });
   }
-  
-  function toggleMatrixType(type) {
-    renderMatrix(type);
-  }
-  
-  function selectProductChip(code, count, type, element) {
-    // Clear other selections
-    const selected = document.querySelectorAll(".matrix-chip.chip-selected");
-    selected.forEach(c => c.classList.remove("chip-selected"));
-    
-    // Add selection to clicked element
-    element.classList.add("chip-selected");
-    
-    // Show preview panel
-    document.getElementById("previewDefaultText").style.display = "none";
-    const details = document.getElementById("previewDetails");
-    details.style.display = "block";
-    
-    document.getElementById("productPreviewBox").classList.add("preview-box-active");
-    
-    // Update badge code
-    const codeBadge = document.getElementById("previewCodeBadge");
-    codeBadge.innerText = code;
-    
-    // Color code badge depending on type
-    if (type === 'Choli') {
-      codeBadge.style.background = "rgba(139, 92, 246, 0.15)";
-      codeBadge.style.color = "#c4b5fd";
-      codeBadge.style.borderColor = "rgba(139, 92, 246, 0.3)";
+
+  // Render Custom Content Based on Type
+  const content = document.getElementById('modalCustomContent');
+  content.innerHTML = '';
+
+  if (type === 'person' || type === 'customer') {
+    let bookingsHtml = `
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h4 style="font-size:1.05rem; font-weight:800; color:#ffffff; margin:0;">
+          <i class="bi bi-bag-check me-1 text-warning"></i> Rented Costumes by Date
+        </h4>
+        <a href="/navaratri_booking?mobile=${encodeURIComponent(d.raw_customer ? d.raw_customer.mobile : '')}" class="btn btn-sm btn-outline-warning" style="font-size:0.78rem;">
+          <i class="bi bi-pencil-square"></i> Open Booking Form
+        </a>
+      </div>
+      <div class="table-responsive" style="max-height:280px; overflow-y:auto;">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Costumes Booked</th>
+              <th style="text-align:center;">Count</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+    if (d.bookings_table && d.bookings_table.length > 0) {
+      d.bookings_table.forEach(b => {
+        bookingsHtml += `
+          <tr>
+            <td style="font-weight:750; color:var(--gold-lt);">📅 ${escapeHtml(b.date)}</td>
+            <td>
+              ${b.costumes.map(c => `<span class="costume-badge-chip ${c.startsWith('C') ? 'choli-chip' : (c.startsWith('K') ? 'kediya-chip' : 'default-chip')}" onclick="openDrilldownModal('product', '${escapeHtml(c)}')">${escapeHtml(c)}</span>`).join(' ')}
+            </td>
+            <td style="text-align:center; font-weight:750;">${b.count}</td>
+          </tr>
+        `;
+      });
     } else {
-      codeBadge.style.background = "rgba(16, 185, 129, 0.15)";
-      codeBadge.style.color = "#34d399";
-      codeBadge.style.borderColor = "rgba(16, 185, 129, 0.3)";
+      bookingsHtml += `<tr><td colspan="3" class="text-center text-muted">No costume bookings found.</td></tr>`;
     }
-    
-    // Update type
-    document.getElementById("previewCatalogType").innerText = `Traditional ${type}`;
-    
-    // Update image
-    const imgElement = document.getElementById("previewImage");
-    const imgFilename = (utilData.product_images && utilData.product_images[code]) || `${code}.webp`;
-    imgElement.src = `/static/${type}/${imgFilename}`;
-    imgElement.onerror = function() {
-      this.onerror = null;
-      // Try JPG fallback
-      const folderJpg = type === 'Choli' ? 'CholiJpg' : 'KediyaJpg';
-      this.src = `/static/${folderJpg}/${code}.jpg`;
-      this.onerror = function() {
-        this.onerror = null;
-        // Final fallback to blank canvas / icon placeholder
-        this.src = '/static/Home_Img/favicon.png';
-      }
-    };
-    
-    // Update rental count
-    document.getElementById("previewRentalCount").innerText = `${count} times`;
-    
-    // Condition status & suggestions
-    const condition = document.getElementById("previewConditionPill");
-    const suggestionText = document.getElementById("previewSuggestionText");
-    
-    // Reset classes
-    condition.className = "status-pill";
-    
-    if (count === 0) {
-      condition.classList.add("paid");
-      condition.innerText = "Idle (Starch & Storage)";
-      suggestionText.innerHTML = "💤 <strong>Idle Stock:</strong> High-quality unique piece currently inactive. Recommend featuring in front storefront displays or grouping into premium combo categories.";
-    } else if (count <= 2) {
-      condition.classList.add("paid");
-      condition.innerText = "Good Condition";
-      suggestionText.innerHTML = "✨ <strong>Active Set:</strong> Moderate usage. High color vibrancy. Cross-pair with a contrasting matching garment for maximum client rental appeal.";
-    } else if (count === 3) {
-      condition.classList.add("partial");
-      condition.innerText = "Fabric Check Triggered";
-      suggestionText.innerHTML = "🛠️ <strong>Fabric check:</strong> Inspect embroidery and hem stitches. Perform standard maintenance. Each artisan item is unique — restocks are impossible.";
+    bookingsHtml += `</tbody></table></div>`;
+    content.innerHTML = bookingsHtml;
+
+  } else if (type === 'group') {
+    let membersHtml = `
+      <h4 style="font-size:1.05rem; font-weight:800; color:#ffffff; margin-bottom:0.75rem;">
+        <i class="bi bi-people me-1 text-info"></i> Group Members Ledger (${d.members ? d.members.length : 0})
+      </h4>
+      <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Member Name &amp; Contact</th>
+              <th>Costumes Rented</th>
+              <th style="text-align:right;">Billed</th>
+              <th style="text-align:right;">Paid</th>
+              <th style="text-align:right;">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+    if (d.members && d.members.length > 0) {
+      d.members.forEach(m => {
+        membersHtml += `
+          <tr class="clickable-row" onclick="openDrilldownModal('person', '${escapeHtml(m.id)}')">
+            <td>
+              <div style="font-weight:750; color:#ffffff;">${escapeHtml(m.name)}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(m.mobile)}</div>
+            </td>
+            <td>
+              ${m.costumes.slice(0, 5).map(c => `<span class="costume-badge-chip ${c.startsWith('C') ? 'choli-chip' : (c.startsWith('K') ? 'kediya-chip' : 'default-chip')}" onclick="event.stopPropagation(); openDrilldownModal('product', '${escapeHtml(c)}')">${escapeHtml(c)}</span>`).join(' ')}
+              ${m.costumes.length > 5 ? `<small class="text-muted">+${m.costumes.length - 5}</small>` : ''}
+            </td>
+            <td style="text-align:right; font-weight:750; color:#ffffff;">₹${Number(m.total_price).toLocaleString()}</td>
+            <td style="text-align:right; color:var(--neon-emerald); font-weight:750;">₹${Number(m.given_price).toLocaleString()}</td>
+            <td style="text-align:right; font-weight:800; color:${m.remaining > 0 ? 'var(--neon-rose)' : 'var(--neon-emerald)'};">₹${Number(m.remaining).toLocaleString()}</td>
+          </tr>
+        `;
+      });
     } else {
-      condition.classList.add("unpaid");
-      condition.innerText = "Heavy Wear - Critical";
-      suggestionText.innerHTML = "⚠️ <strong>Physical inspection required:</strong> Inspect for structural thread wear. Restocking is impossible as each item is one-of-a-kind. Rotate out of main display if fabric degrades.";
+      membersHtml += `<tr><td colspan="5" class="text-center text-muted">No members recorded for this group.</td></tr>`;
     }
+    membersHtml += `</tbody></table></div>`;
+    content.innerHTML = membersHtml;
+
+  } else if (type === 'reference') {
+    let refHtml = `
+      <h4 style="font-size:1.05rem; font-weight:800; color:#ffffff; margin-bottom:0.75rem;">
+        <i class="bi bi-signpost-split me-1 text-info"></i> Referred Clients Ledger (${d.referrals ? d.referrals.length : 0})
+      </h4>
+      <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Client Name &amp; Phone</th>
+              <th>Group</th>
+              <th>Costumes</th>
+              <th style="text-align:right;">Total</th>
+              <th style="text-align:right;">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+    if (d.referrals && d.referrals.length > 0) {
+      d.referrals.forEach(m => {
+        refHtml += `
+          <tr class="clickable-row" onclick="openDrilldownModal('person', '${escapeHtml(m.id)}')">
+            <td>
+              <div style="font-weight:750; color:#ffffff;">${escapeHtml(m.name)}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(m.mobile)}</div>
+            </td>
+            <td><span class="tag-pill tag-group">${escapeHtml(m.group)}</span></td>
+            <td>${m.costumes_count} items</td>
+            <td style="text-align:right; font-weight:750; color:#ffffff;">₹${Number(m.total_price).toLocaleString()}</td>
+            <td style="text-align:right; font-weight:800; color:${m.remaining > 0 ? 'var(--neon-rose)' : 'var(--neon-emerald)'};">₹${Number(m.remaining).toLocaleString()}</td>
+          </tr>
+        `;
+      });
+    }
+    refHtml += `</tbody></table></div>`;
+    content.innerHTML = refHtml;
+
+  } else if (type === 'product' || type === 'costume' || type === 'code') {
+    let prodHtml = `
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <h5 style="font-size:0.95rem; font-weight:750; color:var(--gold-lt);">Top Paired Costumes</h5>
+          <div class="d-flex flex-wrap gap-1">
+            ${(d.top_pairs && d.top_pairs.length > 0) ? d.top_pairs.map(p => `
+              <span class="costume-badge-chip default-chip" style="font-size:0.85rem;" onclick="openDrilldownModal('product', '${escapeHtml(p.code)}')">
+                ${escapeHtml(p.code)} (${p.count}x)
+              </span>
+            `).join('') : '<span class="text-muted small">No pairs recorded.</span>'}
+          </div>
+        </div>
+      </div>
+      <h4 style="font-size:1.05rem; font-weight:800; color:#ffffff; margin-bottom:0.75rem;">
+        <i class="bi bi-clock-history me-1 text-warning"></i> Client Rental History
+      </h4>
+      <div class="table-responsive" style="max-height:260px; overflow-y:auto;">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Client Name</th>
+              <th>Group</th>
+              <th>Booking Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(d.renters && d.renters.length > 0) ? d.renters.map(r => `
+              <tr class="clickable-row" onclick="openDrilldownModal('person', '${escapeHtml(r.id)}')">
+                <td style="font-weight:750; color:#ffffff;">${escapeHtml(r.name)} <small class="text-muted d-block">${escapeHtml(r.mobile)}</small></td>
+                <td><span class="tag-pill tag-group">${escapeHtml(r.group)}</span></td>
+                <td style="color:var(--gold-lt); font-weight:750;">📅 ${escapeHtml(r.date)}</td>
+              </tr>
+            `).join('') : '<tr><td colspan="3" class="text-muted">No rental history.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+    content.innerHTML = prodHtml;
+
+  } else if (type === 'date') {
+    let dateHtml = `
+      <div class="mb-3">
+        <h5 style="font-size:0.95rem; font-weight:750; color:var(--gold-lt);">Costumes Out for this Night:</h5>
+        <div class="d-flex flex-wrap gap-1">
+          ${(d.costumes_list || []).map(c => `
+            <span class="costume-badge-chip ${c.startsWith('C') ? 'choli-chip' : (c.startsWith('K') ? 'kediya-chip' : 'default-chip')}" onclick="openDrilldownModal('product', '${escapeHtml(c)}')">${escapeHtml(c)}</span>
+          `).join('')}
+        </div>
+      </div>
+      <h4 style="font-size:1.05rem; font-weight:800; color:#ffffff; margin-bottom:0.75rem;">
+        Clients Active on this Night (${d.clients ? d.clients.length : 0})
+      </h4>
+      <div class="table-responsive" style="max-height:260px; overflow-y:auto;">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Costumes</th>
+              <th style="text-align:right;">Total Bill</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(d.clients || []).map(c => `
+              <tr class="clickable-row" onclick="openDrilldownModal('person', '${escapeHtml(c.id)}')">
+                <td style="font-weight:750; color:#ffffff;">${escapeHtml(c.name)} <small class="text-muted d-block">${escapeHtml(c.mobile)}</small></td>
+                <td>${(c.costumes || []).map(code => `<span class="costume-badge-chip default-chip">${escapeHtml(code)}</span>`).join(' ')}</td>
+                <td style="text-align:right; font-weight:750; color:var(--gold-lt);">₹${Number(c.total_price).toLocaleString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    content.innerHTML = dateHtml;
   }
+}
 
-  // ── Render Charts using Chart.js ──
-  document.addEventListener("DOMContentLoaded", function() {
-    // Render Choli matrix explorer by default
-    renderMatrix('Choli');
+// ─────────────────────────────────────────────────────────────
+// FILTER HELPERS FOR PERSONS, GROUPS & REFERENCES
+// ─────────────────────────────────────────────────────────────
+let activePersonFilter = 'all';
 
-    // 1. Timeline Chart (Line Chart showing booking count over dates)
-    const timelineLabels = bookingsTimeline.map(item => item.date);
-    const timelineData = bookingsTimeline.map(item => item.count);
+function setPersonFilter(filter, el) {
+  activePersonFilter = filter;
+  document.querySelectorAll('.filter-pills .filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  filterPersonsTable();
+}
 
-    new Chart(document.getElementById('timelineChart').getContext('2d'), {
-      type: 'line',
-      data: {
-        labels: timelineLabels.length > 0 ? timelineLabels : ["No Bookings"],
-        datasets: [{
-          label: 'Rented Items count',
-          data: timelineData.length > 0 ? timelineData : [0],
-          borderColor: '#8b5cf6',
-          backgroundColor: 'rgba(139, 92, 246, 0.08)',
-          fill: true,
-          tension: 0.35,
-          borderWidth: 3,
-          pointBackgroundColor: '#8b5cf6',
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 1.5,
-          pointRadius: 4,
-          pointHoverRadius: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          x: {
-            grid: { color: 'rgba(255, 255, 255, 0.04)' },
-            ticks: { color: '#9ca3af' }
-          },
-          y: {
-            grid: { color: 'rgba(255, 255, 255, 0.04)' },
-            ticks: { 
-              color: '#9ca3af',
-              precision: 0 
-            }
-          }
-        }
-      }
-    });
+function filterPersonsTable() {
+  const q = document.getElementById('personSearchInput').value.toLowerCase().trim();
+  let visibleCount = 0;
+  const rows = document.querySelectorAll('#personsTable tbody tr.person-row');
 
-    // 2. Ledger Health Status Chart (Doughnut Chart)
-    const paymentStatusCanvas = document.getElementById('paymentStatusChart');
-    if (paymentStatusCanvas) {
-      new Chart(paymentStatusCanvas.getContext('2d'), {
-        type: 'doughnut',
-        data: {
-          labels: ['Fully Paid', 'Partially Paid', 'Unpaid'],
-          datasets: [{
-            data: [
-              paymentStatus.fully_paid || 0,
-              paymentStatus.partially_paid || 0,
-              paymentStatus.unpaid || 0
-            ],
-            backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
-            borderColor: '#111827',
-            borderWidth: 2,
-            hoverOffset: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                color: '#9ca3af',
-                font: { weight: '600', size: 11 }
-              }
-            }
-          },
-          cutout: '65%'
-        }
-      });
+  rows.forEach(row => {
+    const name = row.getAttribute('data-name') || '';
+    const mobile = row.getAttribute('data-mobile') || '';
+    const group = row.getAttribute('data-group') || '';
+    const ref = row.getAttribute('data-ref') || '';
+    const rem = parseFloat(row.getAttribute('data-rem')) || 0;
+    const total = parseFloat(row.getAttribute('data-total')) || 0;
+    const avgDress = parseFloat(row.getAttribute('data-avg-dress')) || 1.0;
+
+    const matchesQuery = !q || name.includes(q) || mobile.includes(q) || group.includes(q) || ref.includes(q);
+    let matchesFilter = true;
+
+    if (activePersonFilter === 'debtor') {
+      matchesFilter = rem > 0;
+    } else if (activePersonFilter === 'paid') {
+      matchesFilter = rem === 0 && total > 0;
+    } else if (activePersonFilter === 'high') {
+      matchesFilter = total >= 3000;
+    } else if (activePersonFilter === 'repeat') {
+      matchesFilter = avgDress > 1.0;
     }
 
-    // 3. Group Contribution Chart (Horizontal Bar Chart)
-    const groupLabels = groupStats.map(item => item[0]);
-    const groupRevenue = groupStats.map(item => item[1]);
-
-    new Chart(document.getElementById('groupChart').getContext('2d'), {
-      type: 'bar',
-      data: {
-        labels: groupLabels.length > 0 ? groupLabels : ["No Groups"],
-        datasets: [{
-          label: 'Revenue (₹)',
-          data: groupRevenue.length > 0 ? groupRevenue : [0],
-          backgroundColor: '#3b82f6',
-          borderRadius: 6
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          x: {
-            grid: { color: 'rgba(255, 255, 255, 0.04)' },
-            ticks: { color: '#94a3b8' }
-          },
-          y: {
-            grid: { display: false },
-            ticks: { color: '#f1f5f9' }
-          }
-        }
-      }
-    });
-
-    // 4. Reference Contribution Chart (Bar Chart)
-    const refLabels = referenceStats.map(item => item[0]);
-    const refRevenue = referenceStats.map(item => item[1]);
-
-    new Chart(document.getElementById('referenceChart').getContext('2d'), {
-      type: 'bar',
-      data: {
-        labels: refLabels.length > 0 ? refLabels : ["No References"],
-        datasets: [{
-          label: 'Revenue Generated (₹)',
-          data: refRevenue.length > 0 ? refRevenue : [0],
-          backgroundColor: '#ec4899',
-          borderRadius: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { color: '#f1f5f9' }
-          },
-          y: {
-            grid: { color: 'rgba(255, 255, 255, 0.04)' },
-            ticks: { color: '#9ca3af' }
-          }
-        }
-      }
-    });
-
-    // 5. Overview Tab Income Chart (Line / Bar Toggle)
-    const overviewIncomeCanvas = document.getElementById('overviewIncomeChart');
-    if (overviewIncomeCanvas) {
-      const overviewLabels = incomeByDate.map(item => item.display_label || item.date);
-      const overviewData = incomeByDate.map(item => item.amount);
-
-      overviewIncomeChartInstance = new Chart(overviewIncomeCanvas.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: overviewLabels.length > 0 ? overviewLabels : ["No Logs"],
-          datasets: [{
-            label: 'Daily Collection (₹)',
-            data: overviewData.length > 0 ? overviewData : [0],
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.12)',
-            fill: true,
-            tension: 0.35,
-            borderWidth: 3,
-            pointBackgroundColor: '#10b981',
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 1.5,
-            pointRadius: 4,
-            pointHoverRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  const idx = context.dataIndex;
-                  const item = incomeByDate[idx];
-                  const val = context.parsed.y || 0;
-                  return ` Income: ₹${val.toLocaleString()} (${item ? item.transactions_count : 0} txns)`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { color: 'rgba(255, 255, 255, 0.04)' },
-              ticks: { color: '#9ca3af' }
-            },
-            y: {
-              grid: { color: 'rgba(255, 255, 255, 0.04)' },
-              ticks: {
-                color: '#9ca3af',
-                callback: function(val) { return '₹' + val.toLocaleString(); }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    // 6. Dedicated Income Tab - Date-wise Daily Income Inflow Graph
-    const incomeDateCanvas = document.getElementById('incomeDateChart');
-    if (incomeDateCanvas) {
-      const dateLabels = incomeByDate.map(item => item.display_label || item.date);
-      const dateAmounts = incomeByDate.map(item => item.amount);
-
-      new Chart(incomeDateCanvas.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: dateLabels.length > 0 ? dateLabels : ["No Logs"],
-          datasets: [{
-            label: 'Daily Income Received (₹)',
-            data: dateAmounts.length > 0 ? dateAmounts : [0],
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-            fill: true,
-            tension: 0.35,
-            borderWidth: 3,
-            pointBackgroundColor: '#10b981',
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 2,
-            pointRadius: 5,
-            pointHoverRadius: 7
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  const idx = context.dataIndex;
-                  const item = incomeByDate[idx];
-                  const val = context.parsed.y || 0;
-                  return ` Inflow: ₹${val.toLocaleString()} (${item ? item.transactions_count : 0} txns)`;
-                },
-                afterLabel: function(context) {
-                  const idx = context.dataIndex;
-                  const item = incomeByDate[idx];
-                  if (item && item.sources) {
-                    const lines = [];
-                    for (const [src, amt] of Object.entries(item.sources)) {
-                      lines.push(`  • ${src}: ₹${amt.toLocaleString()}`);
-                    }
-                    return lines;
-                  }
-                  return [];
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { color: 'rgba(255, 255, 255, 0.04)' },
-              ticks: { color: '#9ca3af', font: { weight: '600' } }
-            },
-            y: {
-              grid: { color: 'rgba(255, 255, 255, 0.04)' },
-              ticks: {
-                color: '#9ca3af',
-                callback: function(val) { return '₹' + val.toLocaleString(); }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    // 7. Dedicated Income Tab - Day-of-Week Revenue Distribution Chart
-    const incomeDowCanvas = document.getElementById('incomeDayOfWeekChart');
-    if (incomeDowCanvas) {
-      const dowLabels = incomeByDayOfWeek.map(item => item.day_name);
-      const dowAmounts = incomeByDayOfWeek.map(item => item.amount);
-      const dowColors = [
-        '#6366f1',
-        '#3b82f6',
-        '#06b6d4',
-        '#14b8a6',
-        '#10b981',
-        '#f59e0b',
-        '#ec4899'
-      ];
-
-      new Chart(incomeDowCanvas.getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels: dowLabels,
-          datasets: [{
-            label: 'Collection by Day of Week (₹)',
-            data: dowAmounts,
-            backgroundColor: dowColors,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderColor: 'rgba(255, 255, 255, 0.1)'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  const idx = context.dataIndex;
-                  const item = incomeByDayOfWeek[idx];
-                  const val = context.parsed.y || 0;
-                  return ` Total Inflow: ₹${val.toLocaleString()} (${item ? item.transactions_count : 0} txns, ${item ? item.percentage : 0}%)`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              ticks: { color: '#f1f5f9', font: { weight: '600' } }
-            },
-            y: {
-              grid: { color: 'rgba(255, 255, 255, 0.04)' },
-              ticks: {
-                color: '#9ca3af',
-                callback: function(val) { return '₹' + val.toLocaleString(); }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    // Handle deep link hash
-    if (window.location.hash === '#income') {
-      activateTab('income-tab');
+    if (matchesQuery && matchesFilter) {
+      row.style.display = '';
+      visibleCount++;
+    } else {
+      row.style.display = 'none';
     }
   });
+
+  const counterEl = document.getElementById('personTableCounter');
+  if (counterEl) {
+    counterEl.textContent = `Showing ${visibleCount} of ${rows.length} customers`;
+  }
+}
+
+function filterGroupsTable() {
+  const q = document.getElementById('groupSearchInput').value.toLowerCase().trim();
+  document.querySelectorAll('#groupsTable tbody tr.group-row').forEach(row => {
+    const name = row.getAttribute('data-name') || '';
+    row.style.display = (!q || name.includes(q)) ? '' : 'none';
+  });
+}
+
+function filterReferencesTable() {
+  const q = document.getElementById('referenceSearchInput').value.toLowerCase().trim();
+  document.querySelectorAll('#referencesTable tbody tr.ref-row').forEach(row => {
+    const name = row.getAttribute('data-name') || '';
+    row.style.display = (!q || name.includes(q)) ? '' : 'none';
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// CHARTS INITIALIZATION
+// ─────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+  // 1. Choli vs Kediya Pie Chart
+  const ctxCK = document.getElementById('choliKediyaPieChart');
+  if (ctxCK) {
+    new Chart(ctxCK, {
+      type: 'doughnut',
+      data: {
+        labels: ['Cholis (Women)', 'Kediyas (Men)'],
+        datasets: [{
+          data: [{{ choli_count or 0 }}, {{ kediya_count or 0 }}],
+          backgroundColor: ['#ec4899', '#f59e0b'],
+          borderColor: '#0d1524',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#94a3b8', font: { weight: 'bold' } } }
+        }
+      }
+    });
+  }
+
+  // 2. Payment Status Doughnut
+  const ctxPay = document.getElementById('paymentStatusChart');
+  if (ctxPay) {
+    new Chart(ctxPay, {
+      type: 'doughnut',
+      data: {
+        labels: ['Fully Paid', 'Partially Paid', 'Unpaid'],
+        datasets: [{
+          data: [
+            {{ payment_status.fully_paid or 0 }},
+            {{ payment_status.partially_paid or 0 }},
+            {{ payment_status.unpaid or 0 }}
+          ],
+          backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+          borderColor: '#0d1524',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#94a3b8', font: { weight: 'bold' } } }
+        }
+      }
+    });
+  }
+
+  // 3. Group Revenue Bar Chart
+  const ctxGroup = document.getElementById('groupRevenueBarChart');
+  if (ctxGroup) {
+    const groupNames = [{% for g in groups[:8] %}'{{ g.name|e }}',{% endfor %}];
+    const groupRevs = [{% for g in groups[:8] %}{{ g.revenue }},{% endfor %}];
+    new Chart(ctxGroup, {
+      type: 'bar',
+      data: {
+        labels: groupNames,
+        datasets: [{
+          label: 'Revenue (₹)',
+          data: groupRevs,
+          backgroundColor: 'rgba(168, 85, 247, 0.75)',
+          borderColor: '#a855f7',
+          borderWidth: 1.5,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const idx = elements[0].index;
+            openDrilldownModal('group', groupNames[idx]);
+          }
+        },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8', maxRotation: 30 }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      }
+    });
+  }
+
+  // 4. Group Costumes Pie Chart
+  const ctxGroupCostumes = document.getElementById('groupCostumesPieChart');
+  if (ctxGroupCostumes) {
+    const gCostumeNames = [{% for g in groups[:6] %}'{{ g.name|e }}',{% endfor %}];
+    const gCostumeCounts = [{% for g in groups[:6] %}{{ g.costumes_count }},{% endfor %}];
+    new Chart(ctxGroupCostumes, {
+      type: 'pie',
+      data: {
+        labels: gCostumeNames,
+        datasets: [{
+          data: gCostumeCounts,
+          backgroundColor: ['#d4af37', '#a855f7', '#38bdf8', '#10b981', '#ec4899', '#f59e0b'],
+          borderColor: '#0d1524',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const idx = elements[0].index;
+            openDrilldownModal('group', gCostumeNames[idx]);
+          }
+        },
+        plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } }
+      }
+    });
+  }
+
+  // 5. Reference Revenue Bar Chart
+  const ctxRef = document.getElementById('referenceRevenueBarChart');
+  if (ctxRef) {
+    const refNames = [{% for r in references[:8] %}'{{ r.name|e }}',{% endfor %}];
+    const refRevs = [{% for r in references[:8] %}{{ r.revenue }},{% endfor %}];
+    new Chart(ctxRef, {
+      type: 'bar',
+      data: {
+        labels: refNames,
+        datasets: [{
+          label: 'Revenue (₹)',
+          data: refRevs,
+          backgroundColor: 'rgba(56, 189, 248, 0.75)',
+          borderColor: '#38bdf8',
+          borderWidth: 1.5,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const idx = elements[0].index;
+            openDrilldownModal('reference', refNames[idx]);
+          }
+        },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8', maxRotation: 30 }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      }
+    });
+  }
+
+  // 6. Reference Clients Pie Chart
+  const ctxRefClients = document.getElementById('referenceClientsPieChart');
+  if (ctxRefClients) {
+    const rClientNames = [{% for r in references[:6] %}'{{ r.name|e }}',{% endfor %}];
+    const rClientCounts = [{% for r in references[:6] %}{{ r.referral_count }},{% endfor %}];
+    new Chart(ctxRefClients, {
+      type: 'doughnut',
+      data: {
+        labels: rClientNames,
+        datasets: [{
+          data: rClientCounts,
+          backgroundColor: ['#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#a855f7', '#d4af37'],
+          borderColor: '#0d1524',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const idx = elements[0].index;
+            openDrilldownModal('reference', rClientNames[idx]);
+          }
+        },
+        plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } }
+      }
+    });
+  }
+
+  // 7. Timeline Line Chart
+  const ctxTimeline = document.getElementById('timelineChart');
+  if (ctxTimeline) {
+    const timelineLabels = [{% for t in timeline_bookings %}'{{ t.date }}',{% endfor %}];
+    const timelineCounts = [{% for t in timeline_bookings %}{{ t.count }},{% endfor %}];
+    new Chart(ctxTimeline, {
+      type: 'line',
+      data: {
+        labels: timelineLabels,
+        datasets: [{
+          label: 'Costumes Out for Garba',
+          data: timelineCounts,
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16, 185, 129, 0.15)',
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: '#10b981',
+          pointBorderColor: '#ffffff',
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const idx = elements[0].index;
+            openDrilldownModal('date', timelineLabels[idx]);
+          }
+        },
+        plugins: {
+          legend: { labels: { color: '#94a3b8' } }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      }
+    });
+  }
+});
 </script>
 {% endblock %}

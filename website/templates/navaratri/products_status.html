@@ -175,6 +175,19 @@ body {
     border-color: rgba(255, 255, 255, 0.25);
 }
 
+.btn-nav-print {
+    border-color: rgba(212, 175, 55, 0.45);
+    background: rgba(212, 175, 55, 0.08);
+    color: var(--gold-lt);
+}
+.btn-nav-print:hover {
+    background: var(--gold-bg);
+    border-color: var(--gold-lt);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.25);
+    transform: translateY(-1px);
+}
+
 /* ── SUMMARY STATS ── */
 .stats-grid {
     display: grid;
@@ -1463,6 +1476,9 @@ body {
             <p>Database-driven inventory, style groups, sizes &amp; rental availability for Kediya &amp; Choli</p>
         </div>
         <div class="nav-actions">
+            <a href="{{ url_for('navaratri.print_available_stock_pdf') }}" target="_blank" class="btn-nav btn-nav-print" id="btnPrintAvailableStock" title="Print compact stock verification checklist PDF with tickboxes">
+                <i class="bi bi-printer-fill me-1"></i> Print Available Stock (PDF)
+            </a>
             <a href="/navaratri/admin/products" class="btn-nav btn-nav-primary">
                 <i class="bi bi-plus-circle-fill me-1"></i> Add Products (Bulk &amp; Groups)
             </a>
@@ -2120,6 +2136,25 @@ let currentGroupStatusFilter = 'all';
 let activeGsmGroupCode = null;
 
 // ── Tab Switcher Logic ──
+function updatePrintStockButton(forcedTab) {
+    const printBtn = document.getElementById("btnPrintAvailableStock");
+    if (!printBtn) return;
+
+    if (forcedTab === 'groups') {
+        printBtn.href = "{{ url_for('navaratri.print_available_stock_pdf') }}?category=groups";
+        printBtn.innerHTML = '<i class="bi bi-printer-fill me-1"></i> Print Groups Stock (PDF)';
+    } else if (currentCategoryFilter === 'K') {
+        printBtn.href = "{{ url_for('navaratri.print_available_stock_pdf') }}?category=K";
+        printBtn.innerHTML = '<i class="bi bi-printer-fill me-1"></i> Print Kediya Stock (PDF)';
+    } else if (currentCategoryFilter === 'C') {
+        printBtn.href = "{{ url_for('navaratri.print_available_stock_pdf') }}?category=C";
+        printBtn.innerHTML = '<i class="bi bi-printer-fill me-1"></i> Print Choli Stock (PDF)';
+    } else {
+        printBtn.href = "{{ url_for('navaratri.print_available_stock_pdf') }}?category=all";
+        printBtn.innerHTML = '<i class="bi bi-printer-fill me-1"></i> Print Available Stock (PDF)';
+    }
+}
+
 function switchSectionTab(tab) {
     const indView = document.getElementById("individualSectionView");
     const grpView = document.getElementById("groupsSectionView");
@@ -2131,12 +2166,14 @@ function switchSectionTab(tab) {
         grpView.style.display = "block";
         indBtn.classList.remove("active");
         grpBtn.classList.add("active");
+        updatePrintStockButton('groups');
         filterGroupsTable();
     } else {
         indView.style.display = "block";
         grpView.style.display = "none";
         grpBtn.classList.remove("active");
         indBtn.classList.add("active");
+        updatePrintStockButton();
         filterProductsTable();
     }
 }
@@ -2203,6 +2240,7 @@ function setCategoryFilter(cat) {
     if (cat === 'all') document.getElementById("catAll").classList.add("active");
     if (cat === 'K') document.getElementById("catKediya").classList.add("active");
     if (cat === 'C') document.getElementById("catCholi").classList.add("active");
+    updatePrintStockButton();
     filterProductsTable();
 }
 

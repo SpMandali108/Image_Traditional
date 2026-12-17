@@ -13,8 +13,20 @@ from werkzeug.local import LocalProxy
 from .nmodels import *
 from ..general.db import *
 from .nservices import *
+from .nanalytics import (
+    compute_navaratri_dashboard_metrics,
+    get_person_drilldown,
+    get_group_drilldown,
+    get_reference_drilldown,
+    get_product_drilldown,
+    get_date_drilldown,
+    get_cycle_drilldown,
+    safe_int as n_safe_int,
+    natural_sort_key as n_natural_sort_key
+)
 from website.navaratri.ncycle import (
     get_active_cycle,
+    get_cycle_by_id,
     get_selected_cycle,
     get_all_cycles,
     set_selected_cycle,
@@ -3995,10 +4007,116 @@ def available():
 def add_bag():
     if not session.get('logged_in'):
         return redirect(url_for('navaratri.login'))
-    name = request.form.get('name')
-    desc = request.form.get('bag_description', '')
+    name = (request.form.get('name') or '').strip()
+    desc = (request.form.get('bag_description') or '').strip()
+    if not name:
+        flash("❌ Bag name is required.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    existing = bags.find_one({"name": {"$regex": f"^{re.escape(name)}$", "$options": "i"}})
+    if existing:
+        flash(f"⚠️ Bag with name '{name}' already exists.", "warning")
+        return redirect(url_for('navaratri.Storage'))
+
     bags.insert_one({'name': name, 'description': desc})
+    flash(f"✅ Bag '{name}' created successfully.", "success")
     return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/edit_bag/<bag_id>', methods=['POST'])
+def edit_bag(bag_id):
+    if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for('navaratri.login'))
+
+    if not ObjectId.is_valid(bag_id):
+        flash("❌ Invalid Bag ID.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    data = request.get_json(silent=True) or request.form
+    new_name = (data.get('name') or '').strip()
+    new_desc = (data.get('bag_description') or data.get('description') or '').strip()
+
+    if not new_name:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Bag name is required."}), 400
+        flash("❌ Bag name is required.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    # Check for name collisions with other bags
+    collision = bags.find_one({
+        "_id": {"$ne": ObjectId(bag_id)},
+        "name": {"$regex": f"^{re.escape(new_name)}$", "$options": "i"}
+    })
+    if collision:
+        msg = f"⚠️ Another bag named '{new_name}' already exists."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 400
+        flash(msg, "warning")
+        return redirect(url_for('navaratri.Storage'))
+
+    bags.update_one({"_id": ObjectId(bag_id)}, {"$set": {"name": new_name, "description": new_desc}})
+    flash(f"✅ Bag '{new_name}' updated successfully.", "success")
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+        return jsonify({"success": True, "message": f"Bag '{new_name}' updated successfully."})
+    return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/delete_bag/<bag_id>', methods=['POST'])
+def delete_bag(bag_id):
+    if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for('navaratri.login'))
+
+    if not ObjectId.is_valid(bag_id):
+        flash("❌ Invalid Bag ID.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    bag = bags.find_one({"_id": ObjectId(bag_id)})
+    if not bag:
+        flash("❌ Bag not found.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    bag_name = bag.get('name', 'Bag')
+    # Unassign / remove products in this bag from Storage so codes are freed
+    freed_result = products.delete_many({"bag_id": str(bag_id)})
+    freed_count = freed_result.deleted_count
+
+    bags.delete_one({"_id": ObjectId(bag_id)})
+    flash(f"✅ Bag '{bag_name}' removed. {freed_count} product(s) freed and unassigned.", "success")
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+        return jsonify({"success": True, "freed_count": freed_count})
+    return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/clear_bag_products/<bag_id>', methods=['POST'])
+def clear_bag_products(bag_id):
+    if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for('navaratri.login'))
+
+    if not ObjectId.is_valid(bag_id):
+        flash("❌ Invalid Bag ID.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    bag = bags.find_one({"_id": ObjectId(bag_id)})
+    if not bag:
+        flash("❌ Bag not found.", "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    bag_name = bag.get('name', 'Bag')
+    cleared = products.delete_many({"bag_id": str(bag_id)}).deleted_count
+    flash(f"✅ Cleared {cleared} product(s) from '{bag_name}'. The bag is now empty.", "success")
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+        return jsonify({"success": True, "cleared_count": cleared})
+    return redirect(url_for('navaratri.Storage'))
+
 
 # -----------------------
 # ADD MULTIPLE PRODUCTS
@@ -4006,27 +4124,227 @@ def add_bag():
 @navaratri.route('/add_product', methods=['POST'])
 def add_product():
     if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
         return redirect(url_for('navaratri.login'))
-    bag_id = request.form['bag_id']
-    codes = request.form.getlist('product_codes')  # checkboxes
-    custom_code = request.form.get('custom_code', '').strip()
 
-    # Include custom code if provided
-    if custom_code:
-        codes.append(custom_code)
+    data = request.get_json(silent=True) or request.form
+    bag_id = data.get('bag_id')
+    if not bag_id or (not ObjectId.is_valid(bag_id) and not bags.find_one({"_id": bag_id})):
+        msg = "❌ Please select a valid destination bag."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 400
+        flash(msg, "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    target_bag = bags.find_one({"_id": ObjectId(bag_id)}) if ObjectId.is_valid(bag_id) else None
+    bag_name = target_bag.get('name', 'Bag') if target_bag else 'Bag'
+
+    if hasattr(data, 'getlist'):
+        codes = data.getlist('product_codes')
+    elif isinstance(data.get('product_codes'), list):
+        codes = list(data.get('product_codes'))
+    else:
+        codes = []
+
+    custom_code_raw = (data.get('custom_code') or '').strip()
+
+    # Allow comma, semicolon or whitespace separated custom codes
+    if custom_code_raw:
+        extra_codes = [c.strip() for c in re.split(r'[,;\s]+', custom_code_raw) if c.strip()]
+        codes.extend(extra_codes)
+
+    added_count = 0
+    updated_count = 0
 
     for code in codes:
-        code = code.strip()
+        code = code.strip().upper()
         if code:
             try:
-                products.insert_one({
-                    "_id": code,
-                    "bag_id": str(bag_id)
-                })
+                # Upsert into storage so existing code gets reassigned to this bag
+                res = products.update_one(
+                    {"_id": code},
+                    {"$set": {"bag_id": str(bag_id)}},
+                    upsert=True
+                )
+                if res.upserted_id is not None:
+                    added_count += 1
+                elif res.modified_count > 0:
+                    updated_count += 1
             except Exception as e:
-                current_app.logger.warning(f"Skipping duplicate code: {code}")
+                current_app.logger.warning(f"Error saving product code {code}: {e}")
+
+    total_affected = added_count + updated_count
+    if total_affected > 0:
+        msg = f"✅ Successfully assigned {total_affected} product(s) to '{bag_name}'."
+        flash(msg, "success")
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({
+                "success": True,
+                "message": msg,
+                "total_affected": total_affected,
+                "bag_id": str(bag_id),
+                "bag_name": bag_name
+            })
+    else:
+        msg = "⚠️ No products were added. Please select or enter at least one product code."
+        flash(msg, "warning")
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 400
 
     return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/edit_product_storage', methods=['POST'])
+def edit_product_storage():
+    if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for('navaratri.login'))
+
+    data = request.get_json(silent=True) or request.form
+    product_code = (data.get('product_code') or data.get('code') or '').strip().upper()
+    new_bag_id = (data.get('bag_id') or data.get('new_bag_id') or '').strip()
+
+    if not product_code:
+        msg = "❌ Product code is required."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 400
+        flash(msg, "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    if not new_bag_id or not ObjectId.is_valid(new_bag_id):
+        msg = "❌ Valid target bag is required."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 400
+        flash(msg, "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    target_bag = bags.find_one({"_id": ObjectId(new_bag_id)})
+    if not target_bag:
+        msg = "❌ Destination bag not found."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 404
+        flash(msg, "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    # Update or insert product storage
+    products.update_one(
+        {"_id": product_code},
+        {"$set": {"bag_id": str(new_bag_id)}},
+        upsert=True
+    )
+
+    bag_name = target_bag.get('name', 'Bag')
+    flash(f"✅ Product '{product_code}' assigned to '{bag_name}'.", "success")
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+        return jsonify({
+            "success": True,
+            "product_code": product_code,
+            "bag_id": str(new_bag_id),
+            "bag_name": bag_name,
+            "bag_description": target_bag.get('description', '')
+        })
+    return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/delete_product_storage', methods=['POST'])
+@navaratri.route('/delete_product_storage/<product_code>', methods=['POST'])
+def delete_product_storage(product_code=None):
+    if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for('navaratri.login'))
+
+    data = request.get_json(silent=True) or request.form
+    if not product_code:
+        product_code = data.get('product_code') or data.get('code')
+    product_code = (product_code or '').strip().upper()
+
+    if not product_code:
+        msg = "❌ Product code is required."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": msg}), 400
+        flash(msg, "error")
+        return redirect(url_for('navaratri.Storage'))
+
+    res = products.delete_one({"_id": product_code})
+    if res.deleted_count > 0:
+        flash(f"✅ Product '{product_code}' removed from storage.", "success")
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": True, "message": f"Product '{product_code}' removed from storage."})
+    else:
+        flash(f"⚠️ Product '{product_code}' was not found in storage.", "warning")
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "message": f"Product '{product_code}' not found."}), 404
+
+    return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/reset_storage_products', methods=['POST'])
+def reset_storage_products():
+    if not session.get('logged_in'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for('navaratri.login'))
+
+    # Delete all product records from storage collection
+    del_result = products.delete_many({})
+    deleted_count = del_result.deleted_count
+    total_bags_count = bags.count_documents({})
+
+    flash(
+        f"✅ Storage Reset Successful: Cleared {deleted_count} product code assignment(s) from bags. "
+        f"All {total_bags_count} bag codes remain intact and ready for new products.",
+        "success"
+    )
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+        return jsonify({
+            "success": True,
+            "deleted_count": deleted_count,
+            "total_bags_count": total_bags_count
+        })
+
+    return redirect(url_for('navaratri.Storage'))
+
+
+@navaratri.route('/api/bag-products/<bag_id>', methods=['GET'])
+def api_bag_products(bag_id):
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    if not ObjectId.is_valid(bag_id):
+        return jsonify({"success": False, "error": "Invalid Bag ID"}), 400
+
+    bag = bags.find_one({"_id": ObjectId(bag_id)})
+    if not bag:
+        return jsonify({"success": False, "error": "Bag not found"}), 404
+
+    items = list(products.find({"bag_id": str(bag_id)}))
+    def sort_key(item):
+        code = str(item.get('_id', ''))
+        m = re.match(r'^([A-Za-z]+)(\d+)$', code)
+        if m:
+            return (m.group(1).upper(), int(m.group(2)), code)
+        return (code.upper(), 0, code)
+    items.sort(key=sort_key)
+
+    codes = [str(item['_id']) for item in items]
+    return jsonify({
+        "success": True,
+        "bag": {
+            "_id": str(bag['_id']),
+            "name": bag.get('name', 'Unknown'),
+            "description": bag.get('description', '')
+        },
+        "total": len(codes),
+        "products": codes
+    })
+
+
+
 
 def _search_storage(search_type, query):
     query = (query or '').strip()
@@ -4158,16 +4476,70 @@ def Storage():
             searched = True
             result = _search_storage(search_type, query)
 
-    all_bags = list(bags.find())
+    all_bags_raw = list(bags.find())
+
+    # Map products by bag_id
+    all_storage_products = list(products.find({}))
+    bag_to_products = {}
+    for sp in all_storage_products:
+        b_id = str(sp.get('bag_id', ''))
+        bag_to_products.setdefault(b_id, []).append(str(sp.get('_id', '')))
+
+    def sort_code(c):
+        m = re.match(r'^([A-Za-z]+)(\d+)$', str(c))
+        if m:
+            return (m.group(1).upper(), int(m.group(2)), str(c))
+        return (str(c).upper(), 0, str(c))
+
+    all_bags = []
+    empty_bags_count = 0
+    for b in all_bags_raw:
+        bid_str = str(b['_id'])
+        b_prods = bag_to_products.get(bid_str, [])
+        b_prods.sort(key=sort_code)
+        b_count = len(b_prods)
+        if b_count == 0:
+            empty_bags_count += 1
+        all_bags.append({
+            "_id": bid_str,
+            "name": b.get('name', 'Unknown'),
+            "description": b.get('description', ''),
+            "product_count": b_count,
+            "products": b_prods
+        })
+
+    all_bags.sort(key=lambda x: x['name'].lower())
 
     # Generate available codes (for checkboxes)
     db_ind_codes = [p["code"] for p in costumes.find({}, {"code": 1})]
     db_grp_codes = [g["code"] for g in costume_groups.find({}, {"code": 1})]
-    all_codes = sorted(db_ind_codes + db_grp_codes, key=lambda x: (x[0], int(x[1:]) if x[1:].isdigit() else 9999))
+    all_codes = sorted(list(set(db_ind_codes + db_grp_codes)), key=sort_code)
     if not all_codes:
         all_codes = [f'C{i}' for i in range(1, 151)] + [f'K{i}' for i in range(1, 174)]
-    used_codes = [p['_id'] for p in products.find({}, {"_id": 1})]
-    available_codes = [c for c in all_codes if c not in used_codes]
+    used_codes = {str(p['_id']) for p in all_storage_products}
+    available_codes = [c for c in all_codes if str(c) not in used_codes]
+
+    # Stored products list for direct view & management
+    bag_name_map = {b['_id']: b['name'] for b in all_bags}
+    bag_desc_map = {b['_id']: b['description'] for b in all_bags}
+    stored_products_list = []
+    for sp in all_storage_products:
+        p_code = str(sp.get('_id', ''))
+        b_id = str(sp.get('bag_id', ''))
+        stored_products_list.append({
+            "code": p_code,
+            "bag_id": b_id,
+            "bag_name": bag_name_map.get(b_id, 'Unknown'),
+            "bag_description": bag_desc_map.get(b_id, '')
+        })
+    stored_products_list.sort(key=lambda x: sort_code(x['code']))
+
+    stats = {
+        "total_bags": len(all_bags),
+        "total_stored_products": len(all_storage_products),
+        "total_available_products": len(available_codes),
+        "empty_bags_count": empty_bags_count
+    }
 
     return render_template(
         'navaratri/Storage.html',
@@ -4176,7 +4548,9 @@ def Storage():
         query=query,
         searched=searched,
         bags=all_bags,
-        available_codes=available_codes
+        available_codes=available_codes,
+        stored_products=stored_products_list,
+        stats=stats
     )
 
 
@@ -4220,29 +4594,99 @@ def export_product_report():
     )
 
 
+# -------------------------------------------------------------
+# NAVARATRI DRILL-DOWN REST API ENDPOINT
+# (Person / Customer / Group / Reference / Product / Costume / Date / Cycle)
+# -------------------------------------------------------------
+@navaratri.route('/api/navaratri/drilldown/<entity_type>', defaults={'entity_id': ''}, strict_slashes=False)
+@navaratri.route('/api/navaratri/drilldown/<entity_type>/<path:entity_id>', strict_slashes=False)
+def api_navaratri_drilldown(entity_type, entity_id):
+    if not session.get('logged_in'):
+        return jsonify({"status": "error", "success": False, "error": "Unauthorized"}), 401
+
+    try:
+        import urllib.parse
+        cycle_id = request.args.get('cycle_id')
+        if cycle_id:
+            set_selected_cycle(cycle_id)
+
+        if not entity_id or not str(entity_id).strip():
+            entity_id = request.args.get('id', '').strip()
+
+        if entity_id:
+            entity_id = urllib.parse.unquote(str(entity_id)).strip()
+
+        selected_cycle = get_selected_cycle()
+        if cycle_id:
+            c_doc = get_cycle_by_id(cycle_id)
+            if c_doc:
+                selected_cycle = c_doc
+
+        if selected_cycle and "collection_name" in selected_cycle:
+            traditional_data = list(db[selected_cycle["collection_name"]].find())
+        else:
+            traditional_data = list(collection.find())
+
+        clean_type = entity_type.strip().lower()
+
+        entity_data = None
+        if clean_type in ['person', 'customer']:
+            entity_data = get_person_drilldown(entity_id, traditional_data)
+        elif clean_type == 'group':
+            entity_data = get_group_drilldown(entity_id, traditional_data)
+        elif clean_type in ['reference', 'ref']:
+            entity_data = get_reference_drilldown(entity_id, traditional_data)
+        elif clean_type in ['product', 'costume', 'code']:
+            entity_data = get_product_drilldown(entity_id, traditional_data)
+        elif clean_type == 'date':
+            entity_data = get_date_drilldown(entity_id, traditional_data)
+        elif clean_type == 'cycle':
+            entity_data = get_cycle_drilldown(traditional_data, selected_cycle=selected_cycle)
+        else:
+            return jsonify({"status": "error", "success": False, "error": f"Invalid entity type '{entity_type}'"}), 400
+
+        if not entity_data:
+            return jsonify({"status": "error", "success": False, "error": f"{entity_type.capitalize()} '{entity_id}' not found"}), 404
+
+        return jsonify({
+            "status": "success",
+            "success": True,
+            "data": entity_data
+        })
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"status": "error", "success": False, "error": f"Failed to retrieve {entity_type} drilldown: {str(e)}"}), 500
+
+
 @navaratri.route('/navaratri_dashboard')
 def navaratri_dashboard():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
-    
-    selected_cycle = get_selected_cycle()
-    try:
-        try:
-            collection.find_one()
-            fancy_collection.find_one()
-        except NameError as e:
-            return f"Error: Database collections not properly defined - {e}"
-        except Exception as e:
-            return f"Error: Database connection failed - {e}"
 
+    cycle_id = request.args.get('cycle_id')
+    if cycle_id:
+        set_selected_cycle(cycle_id)
+
+    selected_cycle = get_selected_cycle()
+    all_cycles = get_all_cycles()
+
+    try:
         traditional_data = list(collection.find())
+
+        # Advanced multi-dimensional analytics engine
+        adv_analytics = compute_navaratri_dashboard_metrics(traditional_data, selected_cycle=selected_cycle)
+
+        # Baseline analytics for backward compatibility
         trad_analytics = get_navaratri_analytics(traditional_data, selected_cycle=selected_cycle)
 
         context = {
             "selected_cycle": selected_cycle,
+            "all_cycles": all_cycles,
             "has_error": False
         }
         context.update(trad_analytics)
+        context.update(adv_analytics)
 
         return render_template('navaratri/navaratri_dashboard.html', **context)
 
@@ -4253,6 +4697,7 @@ def navaratri_dashboard():
         return render_template(
             'navaratri/navaratri_dashboard.html',
             selected_cycle=selected_cycle,
+            all_cycles=all_cycles,
             total_customers_trad=0,
             total_collection_trad=0,
             total_given_trad=0,
@@ -4264,20 +4709,17 @@ def navaratri_dashboard():
             highest_booking_person="Error",
             highest_booking_value=0,
             avg_trad=0,
-            income_by_date=[],
-            income_by_day_of_week=[],
-            income_summary={
-                "total_income": 0,
-                "total_transactions": 0,
-                "peak_date": "-",
-                "peak_date_amount": 0,
-                "peak_dow": "-",
-                "peak_dow_amount": 0,
-                "avg_daily_income": 0,
-                "avg_txn_amount": 0,
-                "active_days_count": 0
-            },
-            top_income_dates=[],
+            persons=[],
+            groups=[],
+            references=[],
+            top_cholis=[],
+            top_kediyas=[],
+            top_products=[],
+            top_debtors=[],
+            payment_status={"fully_paid": 0, "partially_paid": 0, "unpaid": 0},
+            timeline_bookings=[],
+            dow_dispersion=[],
+            statistical_takeaways=[],
             has_error=True,
             error_message=str(e)
         )
@@ -4287,25 +4729,31 @@ def navaratri_cycles_page():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
 
-    cycles = get_all_cycles()
-    return render_template(
-    "navaratri/navaratri_cycles.html",
-    cycles=cycles
-)
+    return redirect("/navaratri_admin")
 
 
+@navaratri.route("/navaratri_cycles/start", methods=["POST"])
 @navaratri.route("/navaratri_cycles/create", methods=["POST"])
 def create_navaratri_cycle_route():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
 
-    name = request.form.get("name")
-    collection_name = request.form.get("collection_name")
+    name = (request.form.get("name") or "").strip()
+    collection_name = (request.form.get("collection_name") or "").strip()
 
-    create_cycle(
-        name,
-        collection_name
-    )
+    if not name or not collection_name:
+        flash("❌ Cycle name and collection name are required.", "error")
+        return redirect("/navaratri_admin")
+
+    try:
+        new_cycle_id = create_cycle(
+            name,
+            collection_name
+        )
+        set_selected_cycle(new_cycle_id)
+        flash(f"✅ Cycle '{name}' started successfully.", "success")
+    except Exception as e:
+        flash(f"❌ {e}", "error")
 
     return redirect("/navaratri_admin")
 
@@ -4789,6 +5237,203 @@ def admin_navaratri_products():
         group_total_count=group_total_count,
         group_active_count=group_active_count
     )
+
+
+# ==============================================================================
+# 🖨️ ADMIN: PRINT AVAILABLE STOCK CHECKLIST PDF
+# ==============================================================================
+class AvailableStockPDF(FPDF):
+    def __init__(self, cycle_name="", total_count=0, cat_label=""):
+        super().__init__(orientation="P", unit="mm", format="A4")
+        self.set_auto_page_break(False)
+        self.set_margins(10, 8, 10)
+        self.cycle_name = cycle_name
+        self.total_count = total_count
+        self.cat_label = cat_label
+        try:
+            now_dt = get_ist_now()
+        except Exception:
+            now_dt = datetime.now()
+        self.print_time = now_dt.strftime("%d-%b-%Y %I:%M %p")
+
+    def header(self):
+        # Ultra-slim single-line header (no banners, no large logos)
+        self.set_xy(10, 7)
+        self.set_font("helvetica", "B", 10.5)
+        self.set_text_color(15, 23, 42)  # Dark slate #0f172a
+        brand_text = "IMAGE TRADITIONAL"
+        self.cell(self.get_string_width(brand_text) + 2, 5, brand_text, align="L")
+
+        self.set_font("helvetica", "", 8.5)
+        self.set_text_color(71, 85, 105)  # Muted slate #475569
+        sub_text = f"- Available Stock Checklist ({self.cat_label})"
+        if self.cycle_name:
+            sub_text += f" | {self.cycle_name}"
+        self.cell(self.get_string_width(sub_text) + 2, 5, sub_text, align="L")
+
+        meta_text = f"Total: {self.total_count} Costumes  |  {self.print_time}"
+        self.set_xy(200 - self.get_string_width(meta_text), 7)
+        self.set_font("helvetica", "B", 8)
+        self.set_text_color(100, 116, 139)
+        self.cell(self.get_string_width(meta_text), 5, meta_text, align="R")
+
+        self.set_draw_color(203, 213, 225)  # Slate 300
+        self.set_line_width(0.3)
+        self.line(10, 13.5, 200, 13.5)
+
+    def footer(self):
+        # Minimalist single-line footer
+        self.set_y(-8)
+        self.set_font("helvetica", "", 7.5)
+        self.set_text_color(148, 163, 184)
+        self.cell(0, 4, f"Page {self.page_no()} of {{nb}}  |  Stock Verification Checklist  |  Image Traditional", align="C")
+
+
+@navaratri.route("/navaratri/print-available-stock", methods=["GET"])
+@navaratri.route("/navaratri/available-stock-pdf", methods=["GET"])
+@navaratri.route("/costume-manager/print-stock-pdf", methods=["GET"])
+def print_available_stock_pdf():
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+
+    category = str(request.args.get("category", "all")).strip().lower()
+
+    # 1. Fetch available products (on_rent == True)
+    products_list = get_all_navaratri_products()
+    groups_list = get_all_costume_groups()
+
+    available_prods = [p for p in products_list if p.get('on_rent', True)]
+    available_groups = [g for g in groups_list if g.get('on_rent', True)]
+
+    # 2. Filter by category
+    if category in ("c", "choli"):
+        filtered_prods = [p for p in available_prods if p.get('code', '').upper().startswith('C')]
+        filtered_groups = [g for g in available_groups if g.get('type', '').lower() == 'choli']
+        cat_label = "Chaniya Choli (C)"
+        cat_slug = "Choli"
+    elif category in ("k", "kediya"):
+        filtered_prods = [p for p in available_prods if p.get('code', '').upper().startswith('K')]
+        filtered_groups = [g for g in available_groups if g.get('type', '').lower() == 'kediya']
+        cat_label = "Traditional Kediya (K)"
+        cat_slug = "Kediya"
+    elif category == "groups":
+        filtered_prods = []
+        filtered_groups = available_groups
+        cat_label = "Style Groups (G)"
+        cat_slug = "Groups"
+    else:
+        filtered_prods = available_prods
+        filtered_groups = available_groups
+        cat_label = "All Available Costumes"
+        cat_slug = "All"
+
+    # 3. Extract codes
+    codes = [p.get('code', '').strip().upper() for p in filtered_prods if p.get('code')]
+    for g in filtered_groups:
+        gcode = g.get('code', '').strip().upper()
+        sizes = g.get('sizes', {})
+        if sizes:
+            for sz, sinfo in sizes.items():
+                if sinfo.get('active', True) and int(sinfo.get('quantity', 0)) > 0:
+                    codes.append(f"{gcode} ({sz})")
+        else:
+            codes.append(gcode)
+
+    # 4. Natural sort for correct human scanning (C1, C2 ... C10, etc.)
+    codes.sort(key=natural_sort_key)
+
+    selected_cycle = get_selected_cycle()
+    cycle_name = selected_cycle.get("name", "") if selected_cycle else ""
+
+    try:
+        now_dt = get_ist_now()
+    except Exception:
+        now_dt = datetime.now()
+
+    # 5. Build compact multi-column PDF
+    pdf = AvailableStockPDF(cycle_name=cycle_name, total_count=len(codes), cat_label=cat_label)
+    pdf.alias_nb_pages()
+    pdf.add_page()
+
+    if not codes:
+        pdf.set_xy(10, 30)
+        pdf.set_font("helvetica", "I", 10)
+        pdf.set_text_color(100, 116, 139)
+        pdf.cell(190, 10, "No costumes currently available for rent in this selection.", border=0, align="C")
+    else:
+        start_y = 15.5
+        bottom_limit = 286.0
+        cols = 5
+        page_w = 190.0
+        col_w = page_w / cols  # 38.0 mm
+        row_h = 5.8
+        box_w = 3.6
+        box_h = 3.6
+
+        current_y = start_y
+
+        for idx, code in enumerate(codes):
+            col_idx = idx % cols
+
+            if idx > 0 and col_idx == 0:
+                current_y += row_h
+                if current_y + row_h > bottom_limit:
+                    pdf.add_page()
+                    current_y = start_y
+
+            cell_x = 10.0 + (col_idx * col_w)
+            cell_y = current_y
+
+            # Soft alternating row tint for effortless horizontal eye tracking
+            is_even_row = int((cell_y - start_y) / row_h) % 2 == 0
+            if is_even_row:
+                pdf.set_fill_color(248, 250, 252)  # #f8fafc
+            else:
+                pdf.set_fill_color(255, 255, 255)  # #ffffff
+
+            pdf.set_draw_color(226, 232, 240)  # #e2e8f0
+            pdf.set_line_width(0.15)
+            pdf.rect(cell_x, cell_y, col_w, row_h, "DF")
+
+            # Checkbox square for stock verification tick
+            bx = cell_x + 2.5
+            by = cell_y + (row_h - box_h) / 2.0
+            pdf.set_draw_color(71, 85, 105)  # #475569
+            pdf.set_line_width(0.35)
+            pdf.rect(bx, by, box_w, box_h, "D")
+
+            # Product Code
+            tx = bx + box_w + 2.5
+            ty = cell_y + 1.1
+            pdf.set_xy(tx, ty)
+            pdf.set_font("helvetica", "B", 9.5)
+            pdf.set_text_color(15, 23, 42)  # #0f172a
+            pdf.cell(col_w - (tx - cell_x) - 1, row_h - 2.0, code, border=0, align="L")
+
+    try:
+        log_action("Admin", "", "stock_pdf_download", f"Generated available rental stock checklist PDF ({cat_label}: {len(codes)} items).")
+    except Exception:
+        pass
+
+    pdf_output = pdf.output()
+    if isinstance(pdf_output, (bytes, bytearray)):
+        pdf_bytes = bytes(pdf_output)
+    else:
+        pdf_bytes = pdf_output.encode("latin1")
+
+    pdf_buffer = io.BytesIO(pdf_bytes)
+    pdf_buffer.seek(0)
+
+    filename = f"Available_Costumes_{cat_slug}_{now_dt.strftime('%d%b%Y')}.pdf"
+    as_attachment = (request.args.get("download") == "1")
+
+    return send_file(
+        pdf_buffer,
+        mimetype="application/pdf",
+        as_attachment=as_attachment,
+        download_name=filename
+    )
+
 
 @navaratri.route("/api/navaratri/verify-password", methods=["POST"])
 def api_verify_navaratri_password():

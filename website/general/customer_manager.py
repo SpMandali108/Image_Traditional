@@ -204,11 +204,19 @@ def sync_all_fancy_customers(target_db=None):
     fcust_col = database["Fancy_Customers"]
 
     existing_map = {}
+    secondary_to_primary = {}
     try:
         for doc in fcust_col.find():
             m = normalize_mobile(doc.get("mobile"))
             if m:
                 existing_map[m] = doc
+            if isinstance(doc.get("mobiles"), list):
+                for entry in doc["mobiles"]:
+                    num = normalize_mobile(entry.get("number") if isinstance(entry, dict) else entry)
+                    if num and num not in secondary_to_primary:
+                        secondary_to_primary[num] = m or num
+                        if m and m in existing_map:
+                            existing_map[num] = doc
     except Exception as e:
         print(f"[CUSTOMER SYNC ERROR] Fetching existing Fancy_Customers: {e}", flush=True)
 
@@ -220,21 +228,22 @@ def sync_all_fancy_customers(target_db=None):
             for doc in col.find():
                 m = normalize_mobile(doc.get("mobile"))
                 if len(m) == 10:
+                    canonical_m = secondary_to_primary.get(m, m)
                     name = (doc.get("name") or doc.get("Name") or "").strip()
-                    addr = (doc.get("address") or "").strip()
+                    addr = (doc.get("address") or doc.get("Address") or "").strip()
                     school = (doc.get("school") or "").strip()
                     updated = doc.get("updated_at") or doc.get("timestamp") or datetime.utcnow()
 
-                    if m not in merged_customers:
-                        merged_customers[m] = {
-                            "mobile": m,
+                    if canonical_m not in merged_customers:
+                        merged_customers[canonical_m] = {
+                            "mobile": canonical_m,
                             "name": name,
                             "address": addr,
                             "school": school,
                             "updated_at": updated
                         }
                     else:
-                        cust = merged_customers[m]
+                        cust = merged_customers[canonical_m]
                         if name: cust["name"] = name
                         if addr: cust["address"] = addr
                         if school: cust["school"] = school
@@ -245,18 +254,22 @@ def sync_all_fancy_customers(target_db=None):
     bulk_ops = []
     for m, cdata in merged_customers.items():
         existing = existing_map.get(m)
+        target_mobile = normalize_mobile(existing.get("mobile")) if existing else m
+        if not target_mobile:
+            target_mobile = m
+
         upd = {
-            "mobile": m,
+            "mobile": target_mobile,
             "updated_at": cdata.get("updated_at") or datetime.utcnow()
         }
 
-        name = cdata.get("name") or (existing.get("name") if existing else "")
+        name = (existing.get("name") if existing and existing.get("name") else "") or cdata.get("name")
         if name: upd["name"] = name
 
-        addr = cdata.get("address") or (existing.get("address") if existing else "")
+        addr = (existing.get("address") if existing and existing.get("address") else "") or cdata.get("address")
         if addr: upd["address"] = addr
 
-        school = cdata.get("school") or (existing.get("school") if existing else "")
+        school = (existing.get("school") if existing and existing.get("school") else "") or cdata.get("school")
         if school: upd["school"] = school
 
         if existing and existing.get("locality"):
@@ -272,7 +285,8 @@ def sync_all_fancy_customers(target_db=None):
                     break
 
         if needs_update:
-            bulk_ops.append(UpdateOne({"mobile": m}, {"$set": upd}, upsert=True))
+            filter_q = {"_id": existing["_id"]} if existing else {"mobile": target_mobile}
+            bulk_ops.append(UpdateOne(filter_q, {"$set": upd}, upsert=True))
 
     if bulk_ops:
         try:
@@ -469,9 +483,15 @@ def lookup_navaratri_customer_autocomplete(raw_mobile, target_db=None, current_c
 def lookup_fancy_customer_autocomplete(raw_mobile, target_db=None):
     """
     Centralized customer autocomplete lookup for Fancy dress bookings.
-    Searches Fancy_Customers first, then fancy cycles, then Navaratri_Customers.
+    Searches Fancy_Customers first (including secondary mobiles), then fancy cycles, then Navaratri_Customers.
+    Returns backward-compatible single fields plus normalized `mobiles` and `addresses` lists.
     """
     from website.general.db import db as default_db
+    from website.fancy.fbooking_service import (
+        build_fancy_customer_mobile_query,
+        extract_customer_mobiles,
+        extract_customer_addresses,
+    )
     database = target_db if target_db is not None else default_db
 
     mobile = normalize_mobile(raw_mobile)
@@ -479,49 +499,82 @@ def lookup_fancy_customer_autocomplete(raw_mobile, target_db=None):
         return {"exists": False}
 
     mob_query = build_flexible_mobile_query(mobile)
+    fancy_mob_query = build_fancy_customer_mobile_query(mobile)
+
+    def _enrich_customer_payload(doc, fallback_mob):
+        mobiles = extract_customer_mobiles(doc)
+        if not mobiles and fallback_mob:
+            mobiles = [{"number": fallback_mob, "is_primary": True}]
+        addresses = extract_customer_addresses(doc)
+        primary_mob = next((m["number"] for m in mobiles if m.get("is_primary")), fallback_mob)
+        primary_addr = next((a["text"] for a in addresses if a.get("is_primary")), (doc.get("address") or doc.get("Address") or ""))
+        return {
+            "customer_id": str(doc["_id"]) if doc.get("_id") else "",
+            "mobile": primary_mob,
+            "name": doc.get("name") or doc.get("Name") or "",
+            "address": primary_addr,
+            "school": doc.get("school") or "",
+            "reference": doc.get("reference") or "",
+            "additional_info": doc.get("additional_info") or "",
+            "mobiles": mobiles,
+            "addresses": addresses,
+        }
 
     # 1. Fancy_Customers
     try:
-        fcust = database["Fancy_Customers"].find_one(mob_query, {"_id": 0})
+        fcust = database["Fancy_Customers"].find_one(fancy_mob_query)
         if fcust:
-            return {"exists": True, "data": fcust}
+            return {"exists": True, "data": _enrich_customer_payload(fcust, mobile)}
     except Exception:
         pass
 
     # 2. Search fancy cycles
     try:
-        for c in database["fancy_cycles"].find():
+        for c in database["fancy_cycles"].find().sort("created_at", -1):
             c_name = c.get("collection_name")
             if c_name and c_name in database.list_collection_names():
-                doc = database[c_name].find_one(mob_query)
+                doc = database[c_name].find_one(fancy_mob_query)
                 if doc:
-                    name = doc.get("name") or doc.get("Name", "")
-                    addr = doc.get("address", "")
-                    school = doc.get("school", "")
-                    data = {"mobile": mobile, "name": name, "address": addr, "school": school}
+                    payload = _enrich_customer_payload(doc, mobile)
                     try:
                         database["Fancy_Customers"].update_one(
-                            {"mobile": mobile},
-                            {"$set": {**data, "updated_at": datetime.utcnow()}},
-                            upsert=True
+                            {"mobile": payload["mobile"]},
+                            {
+                                "$set": {
+                                    "mobile": payload["mobile"],
+                                    "name": payload["name"],
+                                    "address": payload["address"],
+                                    "school": payload["school"],
+                                    "mobiles": payload["mobiles"],
+                                    "addresses": payload["addresses"],
+                                    "updated_at": datetime.utcnow(),
+                                }
+                            },
+                            upsert=True,
                         )
                     except Exception:
                         pass
-                    return {"exists": True, "data": data}
+                    return {"exists": True, "data": payload}
     except Exception:
         pass
 
     # 3. Navaratri_Customers cross-check
     try:
-        ncust = database["Navaratri_Customers"].find_one(mob_query, {"_id": 0})
+        ncust = database["Navaratri_Customers"].find_one(mob_query)
         if ncust:
+            addr = ncust.get("address") or ""
             return {
                 "exists": True,
                 "data": {
+                    "customer_id": "",
                     "mobile": mobile,
                     "name": ncust.get("name") or ncust.get("Name", ""),
-                    "address": ncust.get("address", ""),
-                    "school": ""
+                    "address": addr,
+                    "school": "",
+                    "reference": ncust.get("reference") or "",
+                    "additional_info": "",
+                    "mobiles": [{"number": mobile, "is_primary": True}],
+                    "addresses": [{"text": addr, "is_primary": True}] if addr.strip() else [],
                 }
             }
     except Exception:

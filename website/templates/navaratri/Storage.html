@@ -17,7 +17,6 @@
 <!-- Bootstrap 5 & Icons -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet" />
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
@@ -37,6 +36,9 @@
     --text:     #cbd5e1;
     --muted:    #a3b8cc;
     --border:   rgba(255,255,255,.12);
+    --danger:   #ef4444;
+    --danger-bg:rgba(239, 68, 68, 0.15);
+    --danger-bd:rgba(239, 68, 68, 0.4);
 
     --r4: 4px; --r8: 8px; --r12: 12px;
     --t: .18s ease;
@@ -64,7 +66,7 @@ body {
     background: var(--surface);
     border-bottom: 1px solid var(--gold-bd);
     flex-wrap: wrap;
-    gap: .5rem;
+    gap: .75rem;
 }
 
 .adm-brand {
@@ -74,17 +76,17 @@ body {
 }
 
 .adm-brand-icon {
-    width: 36px; height: 36px;
+    width: 38px; height: 38px;
     background: var(--gold-bg);
     border: 1px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid; place-items: center;
-    font-size: 1.15rem;
+    font-size: 1.2rem;
 }
 
 .adm-brand h1 {
     font-family: 'Playfair Display', serif;
-    font-size: 1.15rem;
+    font-size: 1.2rem;
     font-weight: 700;
     color: var(--white);
     letter-spacing: .2px;
@@ -97,6 +99,7 @@ body {
     display: flex;
     align-items: center;
     gap: .65rem;
+    flex-wrap: wrap;
 }
 
 .back-btn {
@@ -117,11 +120,131 @@ body {
 }
 .back-btn:hover { background: var(--gold-bg); border-color: var(--gold-bd-h); color: #ffffff; }
 
+.btn-reset-top {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem 1rem;
+    min-height: 38px;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-bd);
+    border-radius: var(--r4);
+    color: #fca5a5;
+    font-size: .84rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: var(--t);
+    cursor: pointer;
+}
+.btn-reset-top:hover {
+    background: rgba(239, 68, 68, 0.28);
+    border-color: #ef4444;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
+}
+
 /* ── BODY ── */
 .main-container {
-    max-width: 1250px;
+    max-width: 1300px;
     margin: 0 auto;
     padding: 1.75rem 2rem 3rem;
+}
+
+/* ── STATS CARDS ── */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+.stat-card {
+    background: var(--card);
+    border: 1px solid var(--gold-bd);
+    border-radius: var(--r12);
+    padding: 1.1rem 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-bd-h);
+}
+
+.stat-icon {
+    width: 48px; height: 48px;
+    border-radius: var(--r8);
+    background: var(--gold-bg);
+    border: 1px solid var(--gold-bd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: var(--gold-lt);
+    flex-shrink: 0;
+}
+
+.stat-val {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+.stat-lbl {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ── TABS ── */
+.storage-nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 1.75rem;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.storage-tab-btn {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--r8) var(--r8) 0 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+}
+
+.storage-tab-btn:hover {
+    color: var(--gold-lt);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.storage-tab-btn.active {
+    color: var(--gold-lt);
+    border-bottom-color: var(--gold);
+    background: rgba(212, 175, 55, 0.08);
+}
+
+.storage-tab-btn .badge {
+    font-size: 0.75rem;
+    border-radius: 999px;
+    padding: 0.25em 0.6em;
 }
 
 /* ── CARDS ── */
@@ -149,6 +272,14 @@ body {
     border-bottom: 1.5px solid var(--gold-bd);
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    flex-wrap: wrap;
+}
+
+.card-header-modern .header-left {
+    display: flex;
+    align-items: center;
     gap: .6rem;
 }
 
@@ -159,6 +290,146 @@ body {
 .card-body-modern {
     padding: 1.6rem;
 }
+
+/* ── BAG GRID & CARDS ── */
+.bags-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 1.25rem;
+}
+
+.bag-card {
+    background: var(--surface);
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--r12);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.bag-card:hover {
+    border-color: var(--gold-bd-h);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.bag-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+    gap: 0.5rem;
+}
+
+.bag-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--white);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.bag-desc {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-bottom: 0.85rem;
+    min-height: 20px;
+}
+
+.bag-count-pill {
+    background: var(--gold-bg);
+    border: 1px solid var(--gold-bd);
+    color: var(--gold-lt);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.bag-count-pill.empty {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #94a3b8;
+}
+
+/* Clean read-only chips preview (NO accidental remove icon on card) */
+.bag-products-preview {
+    background: rgba(10, 22, 40, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--r8);
+    padding: 0.75rem;
+    max-height: 110px;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 1.1rem;
+}
+
+.product-chip-readonly {
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    color: #fef08a;
+    font-size: 0.8rem;
+    font-family: monospace;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    display: inline-block;
+    user-select: none;
+}
+
+.bag-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 0.85rem;
+}
+
+.btn-card-action {
+    border-radius: var(--r4);
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 0.45rem 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-card-view {
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.3);
+}
+.btn-card-view:hover { background: rgba(59, 130, 246, 0.28); color: #ffffff; }
+
+.btn-card-edit {
+    background: var(--gold-bg);
+    color: var(--gold-lt);
+    border-color: var(--gold-bd);
+}
+.btn-card-edit:hover {
+    background: rgba(212, 175, 55, 0.3);
+    border-color: var(--gold-bd-h);
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+.btn-card-del {
+    background: var(--danger-bg);
+    color: #fca5a5;
+    border-color: var(--danger-bd);
+}
+.btn-card-del:hover { background: rgba(239, 68, 68, 0.28); color: #ffffff; }
 
 /* ── FORMS ── */
 .form-label {
@@ -260,6 +531,16 @@ body {
     color: #ffffff !important;
 }
 
+.btn-danger-modern {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+.btn-danger-modern:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(239, 68, 68, 0.5);
+}
+
 /* ── CHECKBOX CONTAINER ── */
 .checkbox-container {
     background: rgba(10, 22, 40, 0.8);
@@ -278,14 +559,9 @@ body {
     padding: 0.5rem 0.75rem;
     margin-bottom: 0.4rem;
     border-radius: var(--r4);
-    transition: background 0.2s ease;
     display: flex;
     align-items: center;
     gap: 0.65rem;
-}
-
-.form-check:hover {
-    background: var(--card-h);
 }
 
 .form-check-input {
@@ -309,45 +585,75 @@ body {
     font-family: monospace;
 }
 
-/* ── SEARCH RESULTS ── */
-.result-box {
-    background: var(--surface);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r8);
-    padding: 1.1rem;
+/* ── TABLE STYLES ── */
+.table-custom {
+    width: 100%;
+    color: var(--text);
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
-.result-label {
+.table-custom th {
+    background: var(--surface);
     color: var(--gold-lt);
-    font-size: 0.82rem;
+    font-weight: 700;
+    font-size: 0.85rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    font-weight: 700;
-    margin-bottom: 0.35rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 2px solid var(--gold-bd);
 }
 
-.result-value {
-    color: var(--white);
-    font-size: 1.2rem;
-    font-weight: 800;
+.table-custom td {
+    padding: 0.9rem 1.2rem;
+    vertical-align: middle;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.list-group-item {
-    background: var(--surface) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: var(--r8) !important;
-    margin-bottom: 0.5rem;
-    padding: 0.95rem 1.25rem;
+.table-custom tbody tr:hover td {
+    background: var(--card-h);
+}
+
+/* ── MODALS ── */
+.modal-content {
+    background: var(--card) !important;
+    border: 1px solid var(--gold-bd) !important;
+    border-radius: var(--r12) !important;
     color: var(--white) !important;
-    font-family: monospace;
-    font-size: 0.98rem;
-    font-weight: 600;
-    transition: all 0.2s ease;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
 }
 
-.list-group-item:hover {
-    border-color: var(--gold-bd-h) !important;
-    background: var(--card-h) !important;
+.modal-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--gold-bd) !important;
+    padding: 1.1rem 1.5rem;
+}
+
+.modal-title {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    color: var(--gold-lt) !important;
+}
+
+.modal-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    padding: 1rem 1.5rem;
+}
+
+.btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.modal-section-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gold-lt);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
 }
 
 @media (max-width: 1199.98px) {
@@ -355,14 +661,13 @@ body {
     .main-container { padding: 1.35rem 1.25rem 2.5rem; }
     .form-control, .form-select { height: 50px; min-height: 50px; font-size: 1.02rem; }
     .btn-modern { min-height: 48px; font-size: 0.95rem; }
+    .bags-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
-    .adm-nav { padding: 0 1rem; }
+    .adm-nav { padding: 0.75rem 1rem; height: auto; }
     .main-container { padding: 1.25rem 1rem 2rem; }
-}
-.text-muted {
-    color: #cbd5e1 !important;
+    .stats-grid { grid-template-columns: 1fr 1fr; }
 }
 </style>
 
@@ -372,512 +677,1225 @@ body {
   <nav class="adm-nav">
       <div class="adm-brand">
           <div class="adm-brand-icon">📦</div>
-          <h1>Navaratri Storage Management</h1>
+          <h1>Navaratri Storage Manager</h1>
       </div>
       <div class="top-actions">
+          <button type="button" class="btn-reset-top" data-bs-toggle="modal" data-bs-target="#resetStorageModal">
+              <i class="bi bi-arrow-counterclockwise"></i> Reset Products in Bags
+          </button>
           <a href="/navaratri_admin" class="back-btn">← Back to Navaratri Admin</a>
       </div>
   </nav>
 
   <div class="main-container">
 
-    <!-- ADD BAG FORM -->
-    <div class="modern-card">
-      <div class="card-header-modern">
-        <i class="bi bi-box-seam"></i> Add a New Storage Bag
+    <!-- SUMMARY METRICS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-box-seam-fill"></i></div>
+        <div>
+          <div class="stat-val">{{ stats.total_bags }}</div>
+          <div class="stat-lbl">Storage Bags</div>
+        </div>
       </div>
-      <div class="card-body-modern">
-        <form action="/add_bag" method="POST" class="row g-3">
-          <div class="col-md-5">
-            <label class="form-label">Bag Name *</label>
-            <input type="text" name="name" class="form-control" placeholder="Enter bag name (e.g. Bag A1)" required>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-tags-fill"></i></div>
+        <div>
+          <div class="stat-val">{{ stats.total_stored_products }}</div>
+          <div class="stat-lbl">Stored Products</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+        <div>
+          <div class="stat-val">{{ stats.total_available_products }}</div>
+          <div class="stat-lbl">Available to Pack</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-inbox"></i></div>
+        <div>
+          <div class="stat-val">{{ stats.empty_bags_count }}</div>
+          <div class="stat-lbl">Empty Bags</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABS NAVIGATION -->
+    <div class="storage-nav-tabs">
+      <button type="button" class="storage-tab-btn active" data-tab="tabBags">
+        <i class="bi bi-collection-fill"></i> Storage Bags Directory
+        <span class="badge bg-warning text-dark">{{ bags|length }}</span>
+      </button>
+      <button type="button" class="storage-tab-btn" data-tab="tabAdd">
+        <i class="bi bi-plus-circle-fill"></i> Pack & Assign Products
+      </button>
+      <button type="button" class="storage-tab-btn" data-tab="tabItems">
+        <i class="bi bi-table"></i> All Stored Products
+        <span class="badge bg-secondary">{{ stored_products|length }}</span>
+      </button>
+      <button type="button" class="storage-tab-btn" data-tab="tabSearch">
+        <i class="bi bi-search"></i> Live Search
+      </button>
+    </div>
+
+    <!-- TAB 1: BAGS DIRECTORY (VIEW & EDIT BAGS) -->
+    <div id="tabBags" class="storage-tab-pane">
+      <div class="modern-card">
+        <div class="card-header-modern">
+          <div class="header-left">
+            <i class="bi bi-grid-fill"></i>
+            <span>All Storage Bags ({{ bags|length }})</span>
           </div>
-          <div class="col-md-5">
-            <label class="form-label">Description</label>
-            <input type="text" name="bag_description" class="form-control" placeholder="Optional description or rack location">
-          </div>
-          <div class="col-md-2 d-flex align-items-end">
-            <button type="submit" class="btn btn-modern btn-gold-modern w-100">
-              <i class="bi bi-plus-circle-fill"></i> Add Bag
+          <div class="d-flex align-items-center gap-2">
+            <input type="text" id="bagSearchFilter" class="form-control form-control-sm" style="min-height:36px; max-width:240px; font-size:0.85rem;" placeholder="Filter bags by name...">
+            <button type="button" class="btn btn-sm btn-modern btn-gold-modern" data-bs-toggle="modal" data-bs-target="#addBagModal" style="min-height:36px; padding:0.4rem 0.9rem;">
+              <i class="bi bi-plus-lg"></i> New Bag
             </button>
           </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ADD PRODUCTS TO BAG -->
-    <div class="modern-card">
-      <div class="card-header-modern">
-        <i class="bi bi-tags-fill"></i> Add Products to Storage Bag
-      </div>
-      <div class="card-body-modern">
-        <form action="/add_product" method="POST">
-          <div class="row g-3">
-
-            <!-- Select Bag -->
-            <div class="col-md-12">
-              <label class="form-label">Select Destination Bag *</label>
-              <select name="bag_id" class="form-select" required>
-                <option value="">Choose a bag...</option>
-                {% for bag in bags %}
-                  <option value="{{ bag._id }}">{{ bag.name }}{% if bag.description %} ({{ bag.description }}){% endif %}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <!-- C Codes -->
-            <div class="col-md-6">
-              <label class="form-label"><i class="bi bi-box me-1" style="color:var(--gold);"></i> C Products Roster</label>
-              <div class="checkbox-container">
-                {% for code in available_codes if code.startswith('C') %}
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="product_codes" value="{{ code }}" id="code_{{ code }}">
-                    <label class="form-check-label" for="code_{{ code }}">{{ code }}</label>
-                  </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <!-- K Codes -->
-            <div class="col-md-6">
-              <label class="form-label"><i class="bi bi-box me-1" style="color:var(--gold);"></i> K Products Roster</label>
-              <div class="checkbox-container">
-                {% for code in available_codes if code.startswith('K') %}
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="product_codes" value="{{ code }}" id="code_{{ code }}">
-                    <label class="form-check-label" for="code_{{ code }}">{{ code }}</label>
-                  </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <!-- Custom product button -->
-            <div class="col-12 mt-3">
-              <button type="button" id="addOtherBtn" class="btn btn-modern btn-amber-modern">
-                <i class="bi bi-plus-lg"></i> Add Custom Product Code
-              </button>
-            </div>
-
-            <!-- Custom input for other product -->
-            <div id="customCodeInput" class="col-md-6" style="display:none;">
-              <label class="form-label">Custom Product Code</label>
-              <input type="text" name="custom_code" class="form-control" placeholder="Enter custom code manually (e.g. X101)">
-            </div>
-
-            <div class="col-12 text-end mt-4">
-              <button type="submit" class="btn btn-modern btn-emerald-modern px-4">
-                <i class="bi bi-check-circle-fill"></i> Save Products to Bag
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- SEARCH STORAGE -->
-    <div class="modern-card">
-      <div class="card-header-modern">
-        <i class="bi bi-search"></i> Search Storage Directory
-      </div>
-      <div class="card-body-modern">
-        <form action="/Storage" method="POST" id="storageSearchForm" class="row g-3 align-items-end">
-          <div class="col-md-3">
-            <label class="form-label">Search By</label>
-            <select name="search_type" id="storageSearchType" class="form-select">
-              <option value="product" {% if search_type == 'product' %}selected{% endif %}>Product Code</option>
-              <option value="bag" {% if search_type == 'bag' %}selected{% endif %}>Bag Name</option>
-            </select>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">Search Query</label>
-            <input type="text" name="query" id="storageQueryInput" class="form-control" placeholder="Enter product code prefix (e.g. K, KA, C101) or bag name" value="{{ query or '' }}" autocomplete="off">
-          </div>
-          <div class="col-md-3">
-            <button type="submit" class="btn btn-modern btn-info-modern w-100">
-              <i class="bi bi-search me-1"></i> Search Storage
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- SEARCH RESULTS CONTAINER -->
-    <div id="resultsContainer">
-    {% if searched %}
-      <div id="results" class="modern-card results-card">
-        <div class="card-header-modern d-flex justify-content-between align-items-center">
-          <div><i class="bi bi-bar-chart-fill me-1"></i> Search Results</div>
-          {% if query %}
-            <small class="text-muted" style="font-size:0.8rem;">Query: <span class="text-warning fw-semibold">{{ query }}</span></small>
-          {% endif %}
         </div>
         <div class="card-body-modern">
-          {% if result is mapping %}
-            <div class="row g-3">
-              <div class="col-12 mb-2 d-flex justify-content-between align-items-center">
-                <h5 style="color:var(--white); font-weight:700; margin:0;">Product Storage Location</h5>
-                {% if result.is_exact %}
-                  <span class="badge bg-success">Exact Match</span>
-                {% endif %}
-              </div>
-              <div class="col-md-4">
-                <div class="result-box">
-                  <div class="result-label">Product Code</div>
-                  <div class="result-value" style="font-family:monospace; color:var(--gold-lt);">{{ result._id }}</div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="result-box">
-                  <div class="result-label">Assigned Bag</div>
-                  <div class="result-value">{{ result.bag_name }}</div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="result-box">
-                  <div class="result-label">Description / Rack</div>
-                  <div class="result-value" style="font-size:0.95rem;">{{ result.bag_description or 'N/A' }}</div>
-                </div>
-              </div>
+          {% if bags|length == 0 %}
+            <div class="text-center py-5">
+              <i class="bi bi-box-seam text-muted" style="font-size: 3rem;"></i>
+              <h5 class="mt-3 text-light">No Bags Found</h5>
+              <p class="text-muted">Create your first storage bag to start packing costumes.</p>
+              <button class="btn btn-modern btn-gold-modern" data-bs-toggle="modal" data-bs-target="#addBagModal">
+                <i class="bi bi-plus-lg"></i> Create Bag
+              </button>
             </div>
-          {% elif search_type == 'product' %}
-            {% if result|length == 0 %}
-              <div class="text-center py-4">
-                <i class="bi bi-search text-muted" style="font-size: 2rem;"></i>
-                <h5 class="mt-3 text-light">No Products Found</h5>
-                <p class="text-muted mb-0">No inventory products starting with "<span class="text-warning fw-bold">{{ query }}</span>".</p>
-              </div>
-            {% elif result|length == 1 %}
-              <div class="row g-3">
-                <div class="col-12 mb-2 d-flex justify-content-between align-items-center">
-                  <h5 style="color:var(--white); font-weight:700; margin:0;">Product Storage Location</h5>
-                  {% if result[0].is_exact %}
-                    <span class="badge bg-success">Exact Match</span>
-                  {% endif %}
-                </div>
-                <div class="col-md-4">
-                  <div class="result-box">
-                    <div class="result-label">Product Code</div>
-                    <div class="result-value" style="font-family:monospace; color:var(--gold-lt);">{{ result[0]._id }}</div>
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="result-box">
-                    <div class="result-label">Assigned Bag</div>
-                    <div class="result-value">{{ result[0].bag_name }}</div>
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="result-box">
-                    <div class="result-label">Description / Rack</div>
-                    <div class="result-value" style="font-size:0.95rem;">{{ result[0].bag_description or 'N/A' }}</div>
-                  </div>
-                </div>
-              </div>
-            {% else %}
-              {% if result[0].is_exact %}
-                <div class="mb-4">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h6 class="text-uppercase fw-bold text-muted mb-0" style="font-size:0.8rem; letter-spacing:0.5px;">Exact Match</h6>
-                    <span class="badge bg-success">Exact Match</span>
-                  </div>
-                  <div class="row g-3">
-                    <div class="col-md-4">
-                      <div class="result-box">
-                        <div class="result-label">Product Code</div>
-                        <div class="result-value" style="font-family:monospace; color:var(--gold-lt);">{{ result[0]._id }}</div>
+          {% else %}
+            <div class="bags-grid" id="bagsGridContainer">
+              {% for bag in bags %}
+                <div class="bag-card" data-bag-name="{{ bag.name|lower }}" data-bag-id="{{ bag._id }}">
+                  <div>
+                    <div class="bag-card-top">
+                      <div>
+                        <h4 class="bag-title">{{ bag.name }}</h4>
+                        <div class="bag-desc">
+                          <i class="bi bi-geo-alt me-1 text-warning"></i>{{ bag.description or 'No rack assigned' }}
+                        </div>
                       </div>
+                      <span class="bag-count-pill {% if bag.product_count == 0 %}empty{% endif %}">
+                        {{ bag.product_count }} items
+                      </span>
                     </div>
-                    <div class="col-md-4">
-                      <div class="result-box">
-                        <div class="result-label">Assigned Bag</div>
-                        <div class="result-value">{{ result[0].bag_name }}</div>
-                      </div>
-                    </div>
-                    <div class="col-md-4">
-                      <div class="result-box">
-                        <div class="result-label">Description / Rack</div>
-                        <div class="result-value" style="font-size:0.95rem;">{{ result[0].bag_description or 'N/A' }}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              {% endif %}
-              <h5 class="mb-3" style="color:var(--white); font-weight:700;">
-                Matching Products ({{ result|length }} items)
-              </h5>
-              <div class="list-group">
-                {% for item in result %}
-                  <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="fw-bold" style="color:var(--gold-lt); font-size:1.05rem;">{{ item._id }}</span>
-                      {% if item.is_exact %}
-                        <span class="badge bg-success" style="font-size:0.7rem;">Exact</span>
+
+                    <!-- Products Preview Chips: PURELY READ-ONLY (No mis-click deletion) -->
+                    <div class="bag-products-preview">
+                      {% if bag.products|length == 0 %}
+                        <span class="text-muted small fst-italic">Empty bag (ready for products)</span>
+                      {% else %}
+                        {% for code in bag.products %}
+                          <span class="product-chip-readonly" title="Costume {{ code }}">{{ code }}</span>
+                        {% endfor %}
                       {% endif %}
                     </div>
-                    <div class="d-flex align-items-center gap-3 text-end">
-                      <div>
-                        <span class="text-muted small d-block">Bag</span>
-                        <span class="fw-semibold text-light">{{ item.bag_name }}</span>
-                      </div>
-                      <div>
-                        <span class="text-muted small d-block">Rack</span>
-                        <span class="text-light">{{ item.bag_description or 'N/A' }}</span>
-                      </div>
-                      <span class="badge bg-dark text-warning border border-secondary fw-semibold">Stored</span>
-                    </div>
                   </div>
-                {% endfor %}
-              </div>
-            {% endif %}
-          {% elif search_type == 'bag' %}
-            {% if result|length == 0 %}
-              <div class="text-center py-4">
-                <i class="bi bi-box-seam text-muted" style="font-size: 2rem;"></i>
-                <h5 class="mt-3 text-light">No Bag Found</h5>
-                <p class="text-muted mb-0">No bag found matching "<span class="text-warning fw-bold">{{ query }}</span>" or bag has no products.</p>
-              </div>
-            {% else %}
-              <h5 class="mb-3" style="color:var(--white); font-weight:700;">Products Stored in Bag ({{ result|length }} items)</h5>
-              <div class="list-group">
-                {% for item in result %}
-                  <div class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>{{ item._id }}</span>
-                    <span class="badge bg-dark text-warning border border-secondary fw-semibold">Stored</span>
+
+                  <!-- Safe Actions on Card: View Details, Edit Bag (gateway to editing), and Delete Bag -->
+                  <div class="bag-actions">
+                    <button type="button" class="btn-card-action btn-card-view" onclick="viewBagDetails('{{ bag._id }}', '{{ bag.name|e }}', '{{ (bag.description or '')|e }}')">
+                      <i class="bi bi-eye"></i> View Details
+                    </button>
+                    <!-- Edit Button: Only clicking this unlocks bag editing & product management -->
+                    <button type="button" class="btn-card-action btn-card-edit" onclick="openEditBagModal('{{ bag._id }}', '{{ bag.name|e }}', '{{ (bag.description or '')|e }}')">
+                      <i class="bi bi-pencil-square"></i> Edit Bag & Products
+                    </button>
+                    <button type="button" class="btn-card-action btn-card-del" onclick="openDeleteBagModal('{{ bag._id }}', '{{ bag.name|e }}', {{ bag.product_count }})">
+                      <i class="bi bi-trash3"></i> Delete
+                    </button>
                   </div>
-                {% endfor %}
-              </div>
-            {% endif %}
+                </div>
+              {% endfor %}
+            </div>
           {% endif %}
         </div>
       </div>
-    {% endif %}
+    </div>
+
+    <!-- TAB 2: PACK & ASSIGN PRODUCTS (BULK ADD WITH CONFIRMATION) -->
+    <div id="tabAdd" class="storage-tab-pane" style="display:none;">
+      
+      <!-- ADD NEW BAG CARD -->
+      <div class="modern-card">
+        <div class="card-header-modern">
+          <div class="header-left">
+            <i class="bi bi-box-seam"></i>
+            <span>Add a New Storage Bag</span>
+          </div>
+        </div>
+        <div class="card-body-modern">
+          <form action="/add_bag" method="POST" class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label">Bag Name *</label>
+              <input type="text" name="name" class="form-control" placeholder="Enter bag name (e.g. Bag A1, Box 12)" required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">Description / Rack Location</label>
+              <input type="text" name="bag_description" class="form-control" placeholder="Rack 3, Shelf B, Ground floor...">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button type="submit" class="btn btn-modern btn-gold-modern w-100">
+                <i class="bi bi-plus-circle-fill"></i> Add Bag
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- PACK PRODUCTS TO BAG CARD -->
+      <div class="modern-card">
+        <div class="card-header-modern">
+          <div class="header-left">
+            <i class="bi bi-tags-fill"></i>
+            <span>Pack & Assign Products to Bag</span>
+          </div>
+          <span class="badge bg-dark text-warning border border-secondary">{{ available_codes|length }} Available to Assign</span>
+        </div>
+        <div class="card-body-modern">
+          <form id="bulkPackForm" action="/add_product" method="POST">
+            <div class="row g-3">
+
+              <!-- Select Bag -->
+              <div class="col-md-12">
+                <label class="form-label">Destination Bag *</label>
+                <select name="bag_id" id="bulkPackBagSelect" class="form-select" required>
+                  <option value="">Choose destination bag...</option>
+                  {% for bag in bags %}
+                    <option value="{{ bag._id }}" data-name="{{ bag.name }}">{{ bag.name }}{% if bag.description %} ({{ bag.description }}){% endif %} — [{{ bag.product_count }} items]</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- C Codes -->
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label mb-0"><i class="bi bi-box me-1" style="color:var(--gold);"></i> C Products Roster</label>
+                  <button type="button" class="btn btn-link btn-sm text-warning p-0 select-all-c">Select All C</button>
+                </div>
+                <div class="checkbox-container" id="cRosterContainer">
+                  {% set c_count = namespace(value=0) %}
+                  {% for code in available_codes if code.startswith('C') %}
+                    {% set c_count.value = c_count.value + 1 %}
+                    <div class="form-check">
+                      <input class="form-check-input c-checkbox" type="checkbox" name="product_codes" value="{{ code }}" id="code_{{ code }}">
+                      <label class="form-check-label" for="code_{{ code }}">{{ code }}</label>
+                    </div>
+                  {% endfor %}
+                  {% if c_count.value == 0 %}
+                    <div class="text-muted p-3 text-center small">All C products are currently packed in bags!</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- K Codes -->
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label mb-0"><i class="bi bi-box me-1" style="color:var(--gold);"></i> K Products Roster</label>
+                  <button type="button" class="btn btn-link btn-sm text-warning p-0 select-all-k">Select All K</button>
+                </div>
+                <div class="checkbox-container" id="kRosterContainer">
+                  {% set k_count = namespace(value=0) %}
+                  {% for code in available_codes if code.startswith('K') %}
+                    {% set k_count.value = k_count.value + 1 %}
+                    <div class="form-check">
+                      <input class="form-check-input k-checkbox" type="checkbox" name="product_codes" value="{{ code }}" id="code_{{ code }}">
+                      <label class="form-check-label" for="code_{{ code }}">{{ code }}</label>
+                    </div>
+                  {% endfor %}
+                  {% if k_count.value == 0 %}
+                    <div class="text-muted p-3 text-center small">All K products are currently packed in bags!</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Custom / Manual Codes -->
+              <div class="col-12 mt-3">
+                <label class="form-label">Custom / Manual Product Code(s)</label>
+                <input type="text" name="custom_code" id="bulkPackCustomCode" class="form-control" placeholder="Enter code or comma-separated codes (e.g. C200, K301, X105)">
+                <small class="text-muted">Separate multiple codes with commas or spaces to pack them simultaneously.</small>
+              </div>
+
+              <div class="col-12 text-end mt-4">
+                <button type="button" id="btnTriggerBulkPack" class="btn btn-modern btn-emerald-modern px-4">
+                  <i class="bi bi-check-circle-fill"></i> Save Products to Selected Bag
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ALL STORED PRODUCTS TABLE -->
+    <div id="tabItems" class="storage-tab-pane" style="display:none;">
+      <div class="modern-card">
+        <div class="card-header-modern">
+          <div class="header-left">
+            <i class="bi bi-table"></i>
+            <span>All Stored Costumes ({{ stored_products|length }})</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <input type="text" id="storedProdFilter" class="form-control form-control-sm" style="min-height:36px; max-width:220px; font-size:0.85rem;" placeholder="Filter products...">
+            <select id="bagFilterSelect" class="form-select form-select-sm" style="min-height:36px; max-width:200px; font-size:0.85rem;">
+              <option value="">All Bags</option>
+              {% for bag in bags %}
+                <option value="{{ bag._id }}">{{ bag.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="card-body-modern p-0">
+          {% if stored_products|length == 0 %}
+            <div class="text-center py-5">
+              <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+              <h5 class="mt-3 text-light">No Products Assigned</h5>
+              <p class="text-muted">No costumes have been placed into bags yet.</p>
+            </div>
+          {% else %}
+            <div class="table-responsive">
+              <table class="table-custom" id="storedProductsTable">
+                <thead>
+                  <tr>
+                    <th>Product Code</th>
+                    <th>Assigned Bag</th>
+                    <th>Rack / Location</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for p in stored_products %}
+                    <tr data-code="{{ p.code|lower }}" data-bag-id="{{ p.bag_id }}">
+                      <td>
+                        <span class="fw-bold" style="font-family:monospace; color:var(--gold-lt); font-size:1.05rem;">
+                          {{ p.code }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge bg-dark text-light border border-secondary px-2 py-1">
+                          {{ p.bag_name }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="text-muted">{{ p.bag_description or 'No rack assigned' }}</span>
+                      </td>
+                      <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-warning me-1" onclick="openMoveProductModal('{{ p.code }}', '{{ p.bag_id }}')" title="Move to another bag">
+                          <i class="bi bi-arrow-left-right"></i> Move
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="promptRemoveProduct('{{ p.code }}', '{{ p.bag_name|e }}')" title="Remove from bag">
+                          <i class="bi bi-trash3"></i> Remove
+                        </button>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: LIVE SEARCH (SEARCH DIRECTORY) -->
+    <div id="tabSearch" class="storage-tab-pane" style="display:none;">
+      <div class="modern-card">
+        <div class="card-header-modern">
+          <div class="header-left">
+            <i class="bi bi-search"></i>
+            <span>Search Storage Directory</span>
+          </div>
+        </div>
+        <div class="card-body-modern">
+          <form action="/Storage" method="POST" id="storageSearchForm" class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Search By</label>
+              <select name="search_type" id="storageSearchType" class="form-select">
+                <option value="product" {% if search_type == 'product' %}selected{% endif %}>Product Code</option>
+                <option value="bag" {% if search_type == 'bag' %}selected{% endif %}>Bag Name</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Search Query</label>
+              <input type="text" name="query" id="storageQueryInput" class="form-control" placeholder="Enter product code (e.g. K, KA, C101) or bag name" value="{{ query or '' }}" autocomplete="off">
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-modern btn-info-modern w-100">
+                <i class="bi bi-search me-1"></i> Search Storage
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- SEARCH RESULTS CONTAINER -->
+      <div id="resultsContainer">
+        {% if searched %}
+          <div id="results" class="modern-card results-card">
+            <div class="card-header-modern d-flex justify-content-between align-items-center">
+              <div><i class="bi bi-bar-chart-fill me-1"></i> Search Results</div>
+              {% if query %}
+                <small class="text-muted" style="font-size:0.8rem;">Query: <span class="text-warning fw-semibold">{{ query }}</span></small>
+              {% endif %}
+            </div>
+            <div class="card-body-modern">
+              {% if result is mapping %}
+                <div class="row g-3">
+                  <div class="col-12 mb-2 d-flex justify-content-between align-items-center">
+                    <h5 style="color:var(--white); font-weight:700; margin:0;">Product Storage Location</h5>
+                    {% if result.is_exact %}
+                      <span class="badge bg-success">Exact Match</span>
+                    {% endif %}
+                  </div>
+                  <div class="col-md-3">
+                    <div class="result-box">
+                      <div class="result-label">Product Code</div>
+                      <div class="result-value" style="font-family:monospace; color:var(--gold-lt);">{{ result._id }}</div>
+                    </div>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="result-box">
+                      <div class="result-label">Assigned Bag</div>
+                      <div class="result-value">{{ result.bag_name }}</div>
+                    </div>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="result-box">
+                      <div class="result-label">Rack Location</div>
+                      <div class="result-value" style="font-size:0.95rem;">{{ result.bag_description or 'N/A' }}</div>
+                    </div>
+                  </div>
+                  <div class="col-md-3 d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-warning w-50" onclick="openMoveProductModal('{{ result._id }}', '{{ result.bag_id }}')">
+                      <i class="bi bi-arrow-left-right"></i> Move
+                    </button>
+                    <button class="btn btn-outline-danger w-50" onclick="promptRemoveProduct('{{ result._id }}', '{{ result.bag_name|e }}')">
+                      <i class="bi bi-trash3"></i> Remove
+                    </button>
+                  </div>
+                </div>
+              {% elif search_type == 'product' %}
+                {% if result|length == 0 %}
+                  <div class="text-center py-4">
+                    <i class="bi bi-search text-muted" style="font-size: 2rem;"></i>
+                    <h5 class="mt-3 text-light">No Products Found</h5>
+                    <p class="text-muted mb-0">No inventory products starting with "<span class="text-warning fw-bold">{{ query }}</span>".</p>
+                  </div>
+                {% else %}
+                  <h5 class="mb-3" style="color:var(--white); font-weight:700;">Matching Products ({{ result|length }} items)</h5>
+                  <div class="list-group">
+                    {% for item in result %}
+                      <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="fw-bold" style="color:var(--gold-lt); font-size:1.05rem;">{{ item._id }}</span>
+                          {% if item.is_exact %}
+                            <span class="badge bg-success" style="font-size:0.7rem;">Exact</span>
+                          {% endif %}
+                        </div>
+                        <div class="d-flex align-items-center gap-3 text-end">
+                          <div>
+                            <span class="text-muted small d-block">Bag</span>
+                            <span class="fw-semibold text-light">{{ item.bag_name }}</span>
+                          </div>
+                          <div>
+                            <span class="text-muted small d-block">Rack</span>
+                            <span class="text-light">{{ item.bag_description or 'N/A' }}</span>
+                          </div>
+                          <button type="button" class="btn btn-sm btn-outline-warning" onclick="openMoveProductModal('{{ item._id }}', '{{ item.bag_id }}')">Move</button>
+                          <button type="button" class="btn btn-sm btn-outline-danger" onclick="promptRemoveProduct('{{ item._id }}', '{{ item.bag_name|e }}')">Remove</button>
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% elif search_type == 'bag' %}
+                {% if result|length == 0 %}
+                  <div class="text-center py-4">
+                    <i class="bi bi-box-seam text-muted" style="font-size: 2rem;"></i>
+                    <h5 class="mt-3 text-light">No Bag Found</h5>
+                    <p class="text-muted mb-0">No bag found matching "<span class="text-warning fw-bold">{{ query }}</span>" or bag has no products.</p>
+                  </div>
+                {% else %}
+                  <h5 class="mb-3" style="color:var(--white); font-weight:700;">Products Stored in Bag ({{ result|length }} items)</h5>
+                  <div class="list-group">
+                    {% for item in result %}
+                      <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-warning">{{ item._id }}</span>
+                        <div>
+                          <button type="button" class="btn btn-sm btn-outline-warning me-2" onclick="openMoveProductModal('{{ item._id }}', '{{ item.bag_id }}')">Move</button>
+                          <button type="button" class="btn btn-sm btn-outline-danger" onclick="promptRemoveProduct('{{ item._id }}', '{{ query|e }}')">Remove</button>
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
     </div>
 
   </div>
 </div>
 
-<!-- JS: jQuery, Bootstrap, Select2 -->
+<!-- ================= MODALS ================= -->
+
+<!-- 1. RESET ALL PRODUCTS CONFIRMATION MODAL -->
+<div class="modal fade" id="resetStorageModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header border-danger">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i> Reset Products in Storage</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="/reset_storage_products" method="POST">
+        <div class="modal-body">
+          <p class="text-light">
+            Are you sure you want to <strong>reset all product codes</strong> from the storage bags?
+          </p>
+          <div class="alert alert-warning py-2 mb-3" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #fde68a;">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            <strong>All bag codes and rack locations will remain intact.</strong> Only the product codes packed inside will be cleared, freeing all bags so you can pack new costumes into the existing bags.
+          </div>
+          <p class="text-muted small mb-0">Total products currently packed: <strong>{{ stats.total_stored_products }}</strong> across <strong>{{ stats.total_bags }}</strong> bags.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger-modern">
+            <i class="bi bi-arrow-counterclockwise"></i> Yes, Reset All Products
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 2. ADD BAG MODAL -->
+<div class="modal fade" id="addBagModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i> Create New Storage Bag</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="/add_bag" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Bag Name *</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Bag B5, Box Yellow-1" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description / Rack Location</label>
+            <input type="text" name="bag_description" class="form-control" placeholder="Rack 2, Shelf 3, Top shelf...">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-modern btn-gold-modern">
+            <i class="bi bi-check-lg"></i> Create Bag
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 3. COMPREHENSIVE EDIT BAG MODAL (Only opened via EDIT button) -->
+<div class="modal fade" id="editBagModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editBagModalTitle">
+          <i class="bi bi-pencil-square me-2"></i> Edit Storage Bag
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        
+        <!-- SECTION 1: BAG DETAILS -->
+        <form id="editBagForm" method="POST" class="mb-4 pb-4 border-bottom border-secondary">
+          <div class="modal-section-title">
+            <i class="bi bi-info-circle-fill"></i> Bag Information
+          </div>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label">Bag Name *</label>
+              <input type="text" name="name" id="editBagNameInput" class="form-control" required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">Rack Location / Description</label>
+              <input type="text" name="bag_description" id="editBagDescInput" class="form-control">
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-modern btn-gold-modern w-100" style="min-height:48px;">
+                <i class="bi bi-save"></i> Save Info
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- SECTION 2: ADD PRODUCTS DIRECTLY TO THIS BAG -->
+        <div class="mb-4 pb-4 border-bottom border-secondary">
+          <div class="modal-section-title">
+            <i class="bi bi-plus-circle-fill"></i> Add Costumes Directly to this Bag
+          </div>
+          <div class="row g-2 align-items-center">
+            <div class="col-md-9">
+              <input type="text" id="editBagAddCodeInput" class="form-control" placeholder="Enter costume code(s) (e.g. C101, K204, X12) - comma separated">
+            </div>
+            <div class="col-md-3">
+              <button type="button" id="btnEditBagAddCode" class="btn btn-modern btn-emerald-modern w-100" style="min-height:48px;">
+                <i class="bi bi-plus-lg"></i> Add to Bag
+              </button>
+            </div>
+          </div>
+          <small class="text-muted d-block mt-1">Codes will be assigned to this bag. Multiple codes can be separated with commas.</small>
+        </div>
+
+        <!-- SECTION 3: PRODUCTS CURRENTLY PACKED IN THIS BAG -->
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="modal-section-title mb-0">
+              <i class="bi bi-tags-fill"></i> Costumes Packed in this Bag (<span id="editBagProductCountSpan">0</span>)
+            </div>
+            <button type="button" id="btnEditBagClearAll" class="btn btn-sm btn-outline-warning" style="font-size:0.78rem;">
+              <i class="bi bi-dash-circle"></i> Clear All Costumes
+            </button>
+          </div>
+          <div id="editBagItemsList" class="d-flex flex-wrap gap-2 p-3" style="background: rgba(10, 22, 40, 0.75); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; min-height: 80px; max-height: 250px; overflow-y: auto;">
+            <div class="text-muted small p-2">Loading costumes...</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Done & Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. READ-ONLY VIEW BAG MODAL (Strictly viewing, no editing) -->
+<div class="modal fade" id="viewBagModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="viewBagTitle">
+          <i class="bi bi-box2-fill me-2"></i> Bag Contents
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="text-muted" id="viewBagLocation"></span>
+          <span class="badge bg-warning text-dark fw-bold" id="viewBagCountBadge">0 Products</span>
+        </div>
+        <div id="viewBagItemsContainer" class="d-flex flex-wrap gap-2 p-3" style="background: rgba(10, 22, 40, 0.75); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; max-height: 380px; overflow-y: auto;">
+          <div class="text-muted small p-2">Loading items...</div>
+        </div>
+      </div>
+      <div class="modal-footer d-flex justify-content-between">
+        <button type="button" id="btnSwitchToEditFromView" class="btn btn-modern btn-gold-modern">
+          <i class="bi bi-pencil-square"></i> Edit this Bag
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. DELETE BAG MODAL -->
+<div class="modal fade" id="deleteBagModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header border-danger">
+        <h5 class="modal-title text-danger"><i class="bi bi-trash3-fill me-2"></i> Delete Storage Bag</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="deleteBagForm" method="POST">
+        <div class="modal-body">
+          <p class="text-light">
+            Are you sure you want to delete bag <strong id="deleteBagNameSpan" class="text-warning"></strong>?
+          </p>
+          <div class="alert alert-danger py-2 mb-0" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            This will also unassign <span id="deleteBagCountSpan" class="fw-bold"></span> product(s) from this bag, freeing them to be assigned to other bags.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger-modern">
+            <i class="bi bi-trash3"></i> Delete Bag
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 6. MOVE PRODUCT MODAL -->
+<div class="modal fade" id="moveProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i> Move Product to Bag</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="/edit_product_storage" method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="product_code" id="moveProductCodeHidden">
+          <div class="mb-3">
+            <label class="form-label">Product Code</label>
+            <input type="text" id="moveProductCodeDisplay" class="form-control" readonly style="font-family:monospace; color:var(--gold-lt) !important; font-weight:800;">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Destination Bag *</label>
+            <select name="bag_id" id="moveProductBagSelect" class="form-select" required>
+              <option value="">Select bag...</option>
+              {% for b in bags %}
+                <option value="{{ b._id }}">{{ b.name }}{% if b.description %} ({{ b.description }}){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-modern btn-gold-modern">
+            <i class="bi bi-check-lg"></i> Move Product
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 7. GENERAL CONFIRM REMOVAL / ACTION MODAL (Eliminates mis-clicks) -->
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header border-danger">
+        <h5 class="modal-title text-danger" id="confirmActionTitle">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-light mb-0" id="confirmActionMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirmActionBtn" class="btn btn-danger-modern">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 8. BULK PACK CONFIRMATION MODAL (Prevents accidental packing) -->
+<div class="modal fade" id="confirmBulkPackModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-warning">
+      <div class="modal-header border-warning">
+        <h5 class="modal-title text-warning"><i class="bi bi-box-seam me-2"></i> Confirm Packing</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-light">
+          You are about to assign <strong id="bulkPackCountSpan" class="text-warning"></strong> product(s) to bag <strong id="bulkPackTargetBagSpan" class="text-warning"></strong>.
+        </p>
+        <p class="text-muted small mb-0">Are you sure you want to proceed?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirmBulkPackSubmitBtn" class="btn btn-modern btn-emerald-modern">
+          <i class="bi bi-check-lg"></i> Yes, Pack Costumes
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN FORM FOR DELETING SINGLE PRODUCT -->
+<form id="removeProductForm" action="/delete_product_storage" method="POST" style="display:none;">
+  <input type="hidden" name="product_code" id="removeProductCodeInput">
+</form>
+
+<!-- JS: jQuery, Bootstrap -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-$(document).ready(function() {
-  // Toggle custom code input
-  $('#addOtherBtn').on('click', function() {
-    $('#customCodeInput').slideToggle(200);
-    $('#customCodeInput input').focus();
-  });
+// Tab Switching
+$('.storage-tab-btn').on('click', function() {
+  const targetTab = $(this).data('tab');
+  $('.storage-tab-btn').removeClass('active');
+  $(this).addClass('active');
 
-  // Make entire checkbox div clickable
-  $('.form-check').on('click', function(e) {
-    if (e.target.type !== 'checkbox' && !$(e.target).is('label')) {
-      var checkbox = $(this).find('.form-check-input');
-      checkbox.prop('checked', !checkbox.prop('checked'));
-    }
-  });
+  $('.storage-tab-pane').hide();
+  $('#' + targetTab).fadeIn(150);
+});
 
-  // Helper to escape HTML safely
-  function escapeHtml(str) {
-    if (!str) return '';
-    return $('<div>').text(str).html();
-  }
+// Select All C/K Helpers
+$('.select-all-c').on('click', function(e) {
+  e.preventDefault();
+  const cBoxes = $('.c-checkbox');
+  const allChecked = cBoxes.length === cBoxes.filter(':checked').length;
+  cBoxes.prop('checked', !allChecked);
+  $(this).text(allChecked ? 'Select All C' : 'Deselect All C');
+});
 
-  let liveSearchTimer = null;
+$('.select-all-k').on('click', function(e) {
+  e.preventDefault();
+  const kBoxes = $('.k-checkbox');
+  const allChecked = kBoxes.length === kBoxes.filter(':checked').length;
+  kBoxes.prop('checked', !allChecked);
+  $(this).text(allChecked ? 'Select All K' : 'Deselect All K');
+});
 
-  function renderLiveResults(data) {
-    const container = $('#resultsContainer');
-    if (!data || !data.query) {
-      container.empty();
-      return;
-    }
-
-    let html = `
-      <div id="results" class="modern-card results-card">
-        <div class="card-header-modern d-flex justify-content-between align-items-center">
-          <div><i class="bi bi-bar-chart-fill me-1"></i> Search Results</div>
-          <small class="text-muted" style="font-size:0.8rem;">Query: <span class="text-warning fw-semibold">${escapeHtml(data.query)}</span> (${data.total} found)</small>
-        </div>
-        <div class="card-body-modern">
-    `;
-
-    if (data.search_type === 'product') {
-      if (data.results.length === 0) {
-        html += `
-          <div class="text-center py-4">
-            <i class="bi bi-search text-muted" style="font-size: 2rem;"></i>
-            <h5 class="mt-3 text-light">No Products Found</h5>
-            <p class="text-muted mb-0">No inventory products starting with "<span class="text-warning fw-bold">${escapeHtml(data.query)}</span>".</p>
-          </div>
-        `;
-      } else if (data.results.length === 1) {
-        const item = data.results[0];
-        html += `
-          <div class="row g-3">
-            <div class="col-12 mb-2 d-flex justify-content-between align-items-center">
-              <h5 style="color:var(--white); font-weight:700; margin:0;">Product Storage Location</h5>
-              ${item.is_exact ? '<span class="badge bg-success">Exact Match</span>' : '<span class="badge bg-info text-dark">Prefix Match</span>'}
-            </div>
-            <div class="col-md-4">
-              <div class="result-box">
-                <div class="result-label">Product Code</div>
-                <div class="result-value" style="font-family:monospace; color:var(--gold-lt);">${escapeHtml(item._id)}</div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="result-box">
-                <div class="result-label">Assigned Bag</div>
-                <div class="result-value">${escapeHtml(item.bag_name)}</div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="result-box">
-                <div class="result-label">Description / Rack</div>
-                <div class="result-value" style="font-size:0.95rem;">${escapeHtml(item.bag_description || 'N/A')}</div>
-              </div>
-            </div>
-          </div>
-        `;
-      } else {
-        if (data.results[0].is_exact) {
-          const top = data.results[0];
-          html += `
-            <div class="mb-4">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="text-uppercase fw-bold text-muted mb-0" style="font-size:0.8rem; letter-spacing:0.5px;">Exact Match</h6>
-                <span class="badge bg-success">Exact Match</span>
-              </div>
-              <div class="row g-3">
-                <div class="col-md-4">
-                  <div class="result-box">
-                    <div class="result-label">Product Code</div>
-                    <div class="result-value" style="font-family:monospace; color:var(--gold-lt);">${escapeHtml(top._id)}</div>
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="result-box">
-                    <div class="result-label">Assigned Bag</div>
-                    <div class="result-value">${escapeHtml(top.bag_name)}</div>
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="result-box">
-                    <div class="result-label">Description / Rack</div>
-                    <div class="result-value" style="font-size:0.95rem;">${escapeHtml(top.bag_description || 'N/A')}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-        html += `
-          <h5 class="mb-3" style="color:var(--white); font-weight:700;">
-            Matching Products (${data.results.length} items)
-          </h5>
-          <div class="list-group">
-        `;
-        data.results.forEach(function(item) {
-          html += `
-            <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold" style="color:var(--gold-lt); font-size:1.05rem;">${escapeHtml(item._id)}</span>
-                ${item.is_exact ? '<span class="badge bg-success" style="font-size:0.7rem;">Exact</span>' : ''}
-              </div>
-              <div class="d-flex align-items-center gap-3 text-end">
-                <div>
-                  <span class="text-muted small d-block">Bag</span>
-                  <span class="fw-semibold text-light">${escapeHtml(item.bag_name)}</span>
-                </div>
-                <div>
-                  <span class="text-muted small d-block">Rack</span>
-                  <span class="text-light">${escapeHtml(item.bag_description || 'N/A')}</span>
-                </div>
-                <span class="badge bg-dark text-warning border border-secondary fw-semibold">Stored</span>
-              </div>
-            </div>
-          `;
-        });
-        html += `</div>`;
-      }
-    } else if (data.search_type === 'bag') {
-      if (data.results.length === 0) {
-        html += `
-          <div class="text-center py-4">
-            <i class="bi bi-box-seam text-muted" style="font-size: 2rem;"></i>
-            <h5 class="mt-3 text-light">No Bag Found</h5>
-            <p class="text-muted mb-0">No bag found matching "<span class="text-warning fw-bold">${escapeHtml(data.query)}</span>" or bag has no products.</p>
-          </div>
-        `;
-      } else {
-        html += `
-          <h5 class="mb-3" style="color:var(--white); font-weight:700;">Products Stored in Bag (${data.results.length} items)</h5>
-          <div class="list-group">
-        `;
-        data.results.forEach(function(item) {
-          html += `
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-              <span>${escapeHtml(item._id)}</span>
-              <span class="badge bg-dark text-warning border border-secondary fw-semibold">Stored</span>
-            </div>
-          `;
-        });
-        html += `</div>`;
-      }
-    }
-
-    html += `
-        </div>
-      </div>
-    `;
-    container.html(html);
-  }
-
-  function doLiveSearch() {
-    const query = $('#storageQueryInput').val().trim();
-    const searchType = $('#storageSearchType').val();
-    if (!query) {
-      $('#resultsContainer').empty();
-      return;
-    }
-    $.ajax({
-      url: '/api/storage-search',
-      method: 'GET',
-      data: { query: query, search_type: searchType },
-      dataType: 'json',
-      success: function(data) {
-        if (data && data.success) {
-          renderLiveResults(data);
-        }
-      },
-      error: function(xhr, status, err) {
-        console.warn('Storage live search error:', err);
-      }
-    });
-  }
-
-  $('#storageQueryInput').on('input', function() {
-    clearTimeout(liveSearchTimer);
-    liveSearchTimer = setTimeout(doLiveSearch, 200);
-  });
-
-  $('#storageSearchType').on('change', function() {
-    const query = $('#storageQueryInput').val().trim();
-    if (query) {
-      doLiveSearch();
+// Bags search filter
+$('#bagSearchFilter').on('input', function() {
+  const query = $(this).val().toLowerCase().trim();
+  $('#bagsGridContainer .bag-card').each(function() {
+    const bagName = $(this).data('bag-name') || '';
+    if (bagName.includes(query)) {
+      $(this).show();
+    } else {
+      $(this).hide();
     }
   });
 });
 
-// Smooth scroll to results
-window.onload = function() {
-  if (document.getElementById('results')) {
-    setTimeout(function() {
-      document.getElementById('results').scrollIntoView({ 
-        behavior: 'smooth',
-        block: 'center'
-      });
-    }, 100);
+// Stored products table filter
+function filterStoredTable() {
+  const query = $('#storedProdFilter').val().toLowerCase().trim();
+  const selectedBag = $('#bagFilterSelect').val();
+
+  $('#storedProductsTable tbody tr').each(function() {
+    const code = $(this).data('code') || '';
+    const bagId = $(this).data('bag-id') || '';
+
+    const matchesQuery = !query || code.includes(query);
+    const matchesBag = !selectedBag || bagId === selectedBag;
+
+    if (matchesQuery && matchesBag) {
+      $(this).show();
+    } else {
+      $(this).hide();
+    }
+  });
+}
+$('#storedProdFilter').on('input', filterStoredTable);
+$('#bagFilterSelect').on('change', filterStoredTable);
+
+// ─────────────────────────────────────────────────────────────
+// ACCIDENTAL CLICK PROTECTION: BULK PACK SUBMISSION CONFIRMATION
+// ─────────────────────────────────────────────────────────────
+$('#btnTriggerBulkPack').on('click', function() {
+  const selectedBagOption = $('#bulkPackBagSelect option:selected');
+  const bagId = selectedBagOption.val();
+  const bagName = selectedBagOption.data('name') || selectedBagOption.text();
+
+  if (!bagId) {
+    alert('Please select a destination bag first.');
+    return;
   }
+
+  const checkedCount = $('.c-checkbox:checked, .k-checkbox:checked').length;
+  const customVal = $('#bulkPackCustomCode').val().trim();
+  const customCount = customVal ? customVal.split(/[,;\s]+/).filter(Boolean).length : 0;
+  const totalCount = checkedCount + customCount;
+
+  if (totalCount === 0) {
+    alert('Please select or enter at least one product code.');
+    return;
+  }
+
+  $('#bulkPackCountSpan').text(totalCount);
+  $('#bulkPackTargetBagSpan').text(bagName);
+  new bootstrap.Modal(document.getElementById('confirmBulkPackModal')).show();
+});
+
+$('#confirmBulkPackSubmitBtn').on('click', function() {
+  $('#bulkPackForm').submit();
+});
+
+// ─────────────────────────────────────────────────────────────
+// MODAL CONTROLS: EDIT BAG & PRODUCTS
+// ─────────────────────────────────────────────────────────────
+let currentEditingBagId = null;
+let currentEditingBagName = '';
+
+window.openEditBagModal = function(bagId, name, desc) {
+  currentEditingBagId = bagId;
+  currentEditingBagName = name;
+
+  $('#editBagModalTitle').html('<i class="bi bi-pencil-square me-2"></i> Edit Bag: ' + $('<div>').text(name).html());
+  $('#editBagForm').attr('action', '/edit_bag/' + bagId);
+  $('#editBagNameInput').val(name);
+  $('#editBagDescInput').val(desc);
+  $('#editBagAddCodeInput').val('');
+
+  // Load bag's current products
+  loadBagProductsForEdit(bagId);
+
+  new bootstrap.Modal(document.getElementById('editBagModal')).show();
 };
+
+function loadBagProductsForEdit(bagId) {
+  $('#editBagItemsList').html('<div class="text-muted small p-2">Fetching current costumes...</div>');
+
+  $.ajax({
+    url: '/api/bag-products/' + bagId,
+    method: 'GET',
+    dataType: 'json',
+    success: function(res) {
+      if (res && res.success) {
+        $('#editBagProductCountSpan').text(res.total);
+        if (res.products.length === 0) {
+          $('#editBagItemsList').html('<div class="text-muted small p-2 w-100 text-center">No costumes currently inside this bag.</div>');
+        } else {
+          let html = '';
+          res.products.forEach(function(code) {
+            html += `
+              <div class="d-inline-flex align-items-center gap-2 px-2 py-1" style="background:rgba(212,175,55,0.14); border:1px solid rgba(212,175,55,0.3); border-radius:6px;">
+                <span style="font-family:monospace; font-weight:700; color:var(--gold-lt);">${$('<div>').text(code).html()}</span>
+                <button type="button" class="btn btn-link btn-sm text-warning p-0 ms-1" title="Move to another bag" onclick="openMoveProductModal('${$('<div>').text(code).html()}', '${bagId}')">
+                  <i class="bi bi-arrow-left-right"></i>
+                </button>
+                <button type="button" class="btn btn-link btn-sm text-danger p-0" title="Remove from bag" onclick="confirmRemoveProductInEdit('${$('<div>').text(code).html()}')">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            `;
+          });
+          $('#editBagItemsList').html(html);
+        }
+      } else {
+        $('#editBagItemsList').html('<div class="text-danger small p-2">Failed to load bag contents.</div>');
+      }
+    },
+    error: function() {
+      $('#editBagItemsList').html('<div class="text-danger small p-2">Error connecting to server.</div>');
+    }
+  });
+}
+
+// Add code inside Edit Bag modal
+$('#btnEditBagAddCode').on('click', function() {
+  const codeVal = $('#editBagAddCodeInput').val().trim();
+  if (!codeVal) {
+    alert('Please enter at least one costume code.');
+    return;
+  }
+  if (!currentEditingBagId) return;
+
+  const btn = $(this);
+  btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Adding...');
+
+  $.ajax({
+    url: '/add_product',
+    method: 'POST',
+    data: {
+      bag_id: currentEditingBagId,
+      custom_code: codeVal
+    },
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    dataType: 'json',
+    success: function(res) {
+      btn.prop('disabled', false).html('<i class="bi bi-plus-lg"></i> Add to Bag');
+      $('#editBagAddCodeInput').val('');
+      loadBagProductsForEdit(currentEditingBagId);
+    },
+    error: function(xhr) {
+      btn.prop('disabled', false).html('<i class="bi bi-plus-lg"></i> Add to Bag');
+      alert((xhr.responseJSON && xhr.responseJSON.error) || 'Error adding product.');
+    }
+  });
+});
+
+// Clear all inside Edit Bag modal
+$('#btnEditBagClearAll').on('click', function() {
+  if (!currentEditingBagId) return;
+  promptConfirmation(
+    'Clear All Costumes from Bag',
+    'Are you sure you want to empty all costumes from "' + currentEditingBagName + '"? The bag itself will remain intact.',
+    function() {
+      $.ajax({
+        url: '/clear_bag_products/' + currentEditingBagId,
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        dataType: 'json',
+        success: function() {
+          loadBagProductsForEdit(currentEditingBagId);
+        },
+        error: function() {
+          window.location.reload();
+        }
+      });
+    }
+  );
+});
+
+// Remove individual product inside Edit Bag modal
+window.confirmRemoveProductInEdit = function(code) {
+  promptConfirmation(
+    'Remove Costume from Bag',
+    'Are you sure you want to remove costume "' + code + '" from "' + currentEditingBagName + '"?',
+    function() {
+      $.ajax({
+        url: '/delete_product_storage',
+        method: 'POST',
+        data: { product_code: code },
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        dataType: 'json',
+        success: function() {
+          loadBagProductsForEdit(currentEditingBagId);
+        },
+        error: function() {
+          window.location.reload();
+        }
+      });
+    }
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+// READ-ONLY VIEW MODAL
+// ─────────────────────────────────────────────────────────────
+let viewModalBagId = null;
+let viewModalBagName = '';
+let viewModalBagDesc = '';
+
+window.viewBagDetails = function(bagId, bagName, bagDesc) {
+  viewModalBagId = bagId;
+  viewModalBagName = bagName;
+  viewModalBagDesc = bagDesc || '';
+
+  $('#viewBagTitle').html('<i class="bi bi-box2-fill me-2"></i> ' + $('<div>').text(bagName).html());
+  $('#viewBagLocation').text('Rack: ' + (bagDesc || 'No rack assigned'));
+  $('#viewBagCountBadge').text('Loading...');
+  $('#viewBagItemsContainer').html('<div class="text-muted small p-2">Fetching bag items...</div>');
+  
+  const modal = new bootstrap.Modal(document.getElementById('viewBagModal'));
+  modal.show();
+
+  $.ajax({
+    url: '/api/bag-products/' + bagId,
+    method: 'GET',
+    dataType: 'json',
+    success: function(res) {
+      if (res && res.success) {
+        $('#viewBagCountBadge').text(res.total + ' Products');
+
+        if (res.products.length === 0) {
+          $('#viewBagItemsContainer').html('<div class="text-muted small p-3 text-center w-100">This bag currently has no products assigned.</div>');
+        } else {
+          let html = '';
+          res.products.forEach(function(code) {
+            html += `
+              <span class="product-chip-readonly" style="font-size:0.92rem; padding:0.3rem 0.65rem;">
+                ${$('<div>').text(code).html()}
+              </span>
+            `;
+          });
+          $('#viewBagItemsContainer').html(html);
+        }
+      } else {
+        $('#viewBagItemsContainer').html('<div class="text-danger small p-2">Failed to load bag contents.</div>');
+      }
+    },
+    error: function() {
+      $('#viewBagItemsContainer').html('<div class="text-danger small p-2">Error connecting to server.</div>');
+    }
+  });
+};
+
+$('#btnSwitchToEditFromView').on('click', function() {
+  bootstrap.Modal.getInstance(document.getElementById('viewBagModal')).hide();
+  setTimeout(function() {
+    openEditBagModal(viewModalBagId, viewModalBagName, viewModalBagDesc);
+  }, 250);
+});
+
+// ─────────────────────────────────────────────────────────────
+// CONFIRMATION POPUP SYSTEM (Prevents any mis-click deletion)
+// ─────────────────────────────────────────────────────────────
+let pendingActionCallback = null;
+
+function promptConfirmation(title, message, callback) {
+  $('#confirmActionTitle').text(title);
+  $('#confirmActionMessage').html(message);
+  pendingActionCallback = callback;
+  new bootstrap.Modal(document.getElementById('confirmActionModal')).show();
+}
+
+$('#confirmActionBtn').on('click', function() {
+  const modalEl = document.getElementById('confirmActionModal');
+  const modalInstance = bootstrap.Modal.getInstance(modalEl);
+  if (modalInstance) modalInstance.hide();
+  if (typeof pendingActionCallback === 'function') {
+    pendingActionCallback();
+    pendingActionCallback = null;
+  }
+});
+
+window.promptRemoveProduct = function(code, bagName) {
+  promptConfirmation(
+    'Confirm Costume Removal',
+    'Are you sure you want to remove costume <strong class="text-warning">' + $('<div>').text(code).html() + '</strong> from <strong class="text-light">' + $('<div>').text(bagName || 'storage').html() + '</strong>? It will become unassigned and available to pack elsewhere.',
+    function() {
+      $('#removeProductCodeInput').val(code);
+      $('#removeProductForm').submit();
+    }
+  );
+};
+
+window.openDeleteBagModal = function(bagId, name, count) {
+  $('#deleteBagForm').attr('action', '/delete_bag/' + bagId);
+  $('#deleteBagNameSpan').text(name);
+  $('#deleteBagCountSpan').text(count);
+  new bootstrap.Modal(document.getElementById('deleteBagModal')).show();
+};
+
+window.openMoveProductModal = function(code, currentBagId) {
+  $('#moveProductCodeHidden').val(code);
+  $('#moveProductCodeDisplay').val(code);
+  $('#moveProductBagSelect').val(currentBagId || '');
+  new bootstrap.Modal(document.getElementById('moveProductModal')).show();
+};
+
+// ─────────────────────────────────────────────────────────────
+// LIVE SEARCH
+// ─────────────────────────────────────────────────────────────
+function escapeHtml(str) {
+  if (!str) return '';
+  return $('<div>').text(str).html();
+}
+
+let liveSearchTimer = null;
+
+function renderLiveResults(data) {
+  const container = $('#resultsContainer');
+  if (!data || !data.query) {
+    container.empty();
+    return;
+  }
+
+  let html = `
+    <div id="results" class="modern-card results-card">
+      <div class="card-header-modern d-flex justify-content-between align-items-center">
+        <div><i class="bi bi-bar-chart-fill me-1"></i> Live Search Results</div>
+        <small class="text-muted" style="font-size:0.8rem;">Query: <span class="text-warning fw-semibold">${escapeHtml(data.query)}</span> (${data.total} found)</small>
+      </div>
+      <div class="card-body-modern">
+  `;
+
+  if (data.search_type === 'product') {
+    if (data.results.length === 0) {
+      html += `
+        <div class="text-center py-4">
+          <i class="bi bi-search text-muted" style="font-size: 2rem;"></i>
+          <h5 class="mt-3 text-light">No Products Found</h5>
+          <p class="text-muted mb-0">No stored products starting with "<span class="text-warning fw-bold">${escapeHtml(data.query)}</span>".</p>
+        </div>
+      `;
+    } else {
+      html += `
+        <h5 class="mb-3" style="color:var(--white); font-weight:700;">Matching Costumes (${data.results.length} items)</h5>
+        <div class="list-group">
+      `;
+      data.results.forEach(function(item) {
+        html += `
+          <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-bold" style="color:var(--gold-lt); font-size:1.05rem;">${escapeHtml(item._id)}</span>
+              ${item.is_exact ? '<span class="badge bg-success" style="font-size:0.7rem;">Exact</span>' : ''}
+            </div>
+            <div class="d-flex align-items-center gap-3 text-end">
+              <div>
+                <span class="text-muted small d-block">Bag</span>
+                <span class="fw-semibold text-light">${escapeHtml(item.bag_name)}</span>
+              </div>
+              <div>
+                <span class="text-muted small d-block">Rack</span>
+                <span class="text-light">${escapeHtml(item.bag_description || 'N/A')}</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-warning" onclick="openMoveProductModal('${escapeHtml(item._id)}', '${escapeHtml(item.bag_id)}')">Move</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="promptRemoveProduct('${escapeHtml(item._id)}', '${escapeHtml(item.bag_name)}')">Remove</button>
+            </div>
+          </div>
+        `;
+      });
+      html += `</div>`;
+    }
+  } else if (data.search_type === 'bag') {
+    if (data.results.length === 0) {
+      html += `
+        <div class="text-center py-4">
+          <i class="bi bi-box-seam text-muted" style="font-size: 2rem;"></i>
+          <h5 class="mt-3 text-light">No Bag Found</h5>
+          <p class="text-muted mb-0">No bag found matching "<span class="text-warning fw-bold">${escapeHtml(data.query)}</span>" or bag has no products.</p>
+        </div>
+      `;
+    } else {
+      html += `
+        <h5 class="mb-3" style="color:var(--white); font-weight:700;">Products Stored in Bag (${data.results.length} items)</h5>
+        <div class="list-group">
+      `;
+      data.results.forEach(function(item) {
+        html += `
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-warning">${escapeHtml(item._id)}</span>
+            <div>
+              <button type="button" class="btn btn-sm btn-outline-warning me-2" onclick="openMoveProductModal('${escapeHtml(item._id)}', '${escapeHtml(item.bag_id)}')">Move</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="promptRemoveProduct('${escapeHtml(item._id)}', '${escapeHtml(data.query)}')">Remove</button>
+            </div>
+          </div>
+        `;
+      });
+      html += `</div>`;
+    }
+  }
+
+  html += `</div></div>`;
+  container.html(html);
+}
+
+function doLiveSearch() {
+  const query = $('#storageQueryInput').val().trim();
+  const searchType = $('#storageSearchType').val();
+  if (!query) {
+    $('#resultsContainer').empty();
+    return;
+  }
+  $.ajax({
+    url: '/api/storage-search',
+    method: 'GET',
+    data: { query: query, search_type: searchType },
+    dataType: 'json',
+    success: function(data) {
+      if (data && data.success) {
+        renderLiveResults(data);
+      }
+    }
+  });
+}
+
+$('#storageQueryInput').on('input', function() {
+  clearTimeout(liveSearchTimer);
+  liveSearchTimer = setTimeout(doLiveSearch, 200);
+});
+
+$('#storageSearchType').on('change', function() {
+  const query = $('#storageQueryInput').val().trim();
+  if (query) {
+    doLiveSearch();
+  }
+});
+
+// Auto-switch to Search tab if searched previously
+{% if searched %}
+  $('.storage-tab-btn[data-tab="tabSearch"]').trigger('click');
+{% endif %}
 </script>
 
 {% endblock %}

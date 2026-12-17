@@ -17,6 +17,7 @@ prod_db = client["Image_Traditional"]
 test_db = client["Image_Traditional_Test"]
 
 from website import create_app
+from website.general.db import ADMIN_PASS
 from website.general.data_review import scan_suspicious_entities, safe_delete_candidate_entity, mark_entity_retained, BACKUP_DIR
 
 def run_tests():
@@ -57,7 +58,7 @@ def run_tests():
         print(f"  [PASSED] Mobile {retain_mobile} safely marked as RETAINED / GENUINE.")
 
         # 4. Test protection: attempting to delete retained record should be BLOCKED
-        blocked_delete = safe_delete_candidate_entity(retain_mobile, "212010", target_db=prod_db)
+        blocked_delete = safe_delete_candidate_entity(retain_mobile, ADMIN_PASS, target_db=prod_db)
         assert blocked_delete["success"] is False, "Deletion of retained record should have failed"
         assert "marked as RETAINED" in blocked_delete["error"]
         print(f"  [PASSED] Safety guard active: deletion of retained record {retain_mobile} was properly blocked.")
@@ -76,7 +77,7 @@ def run_tests():
         print(f"  Target verified test entity {test_delete_mobile}: Customer={bool(pre_cust)}, Booking={bool(pre_booking)}, Logs={pre_logs_count}")
 
         if pre_cust or pre_booking or pre_logs_count > 0:
-            del_result = safe_delete_candidate_entity(test_delete_mobile, "212010", target_db=prod_db)
+            del_result = safe_delete_candidate_entity(test_delete_mobile, ADMIN_PASS, target_db=prod_db)
             assert del_result["success"] is True, f"Authorized deletion failed: {del_result}"
             pre_del_backup = del_result["backup_file"]
             assert os.path.exists(pre_del_backup), "Pre-deletion backup was not created"

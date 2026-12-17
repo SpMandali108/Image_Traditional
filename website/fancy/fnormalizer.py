@@ -384,6 +384,42 @@ def normalize_booking(b):
             except ValueError:
                 continue
 
+    # Structured multi-product bookings (new format): emit exact line items directly
+    structured_products = b.get("products")
+    if isinstance(structured_products, list) and len(structured_products) > 0:
+        structured_results = []
+        for p in structured_products:
+            if not isinstance(p, dict):
+                continue
+            raw_dress = str(p.get("dress") or p.get("details") or booking_costume or "").strip()
+            canon_prod = canonicalize_product_name(raw_dress) if raw_dress else canonicalize_product_name(booking_costume)
+            raw_cat = str(p.get("category") or booking_costume or "").strip()
+            canon_cat = resolve_item_category(canon_prod, raw_cat)
+            try:
+                units = max(1, int(p.get("quantity", 1) or 1))
+            except (TypeError, ValueError):
+                units = 1
+            try:
+                alloc_rev = float(
+                    p.get("line_total", float(p.get("unit_price", 0) or 0) * units) or 0
+                )
+            except (TypeError, ValueError):
+                alloc_rev = 0.0
+            structured_results.append({
+                "canonical_product": canon_prod,
+                "canonical_category": canon_cat,
+                "units": units,
+                "allocated_revenue": round(alloc_rev, 2),
+                "school_clean": school_clean,
+                "is_walkin": is_walkin,
+                "booking_id": booking_id,
+                "booking_date": date_str,
+                "customer_name": customer_name,
+                "customer_mobile": customer_mobile
+            })
+        if structured_results:
+            return structured_results
+
     # If details is empty, fallback to costume field
     if not raw_details:
         fallback_product = canonicalize_product_name(booking_costume)

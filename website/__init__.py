@@ -14,7 +14,14 @@ load_dotenv()
 
 def create_app():
     app = Flask(__name__)
-    app.config['SECRET_KEY'] = os.environ.get("key")
+    
+    secret_key = os.environ.get("key")
+    if not secret_key or not str(secret_key).strip():
+        raise RuntimeError(
+            "CRITICAL SERVER CONFIGURATION ERROR: 'key' environment variable is missing or empty. "
+            "A cryptographically strong SECRET_KEY is required for session signing."
+        )
+    app.config['SECRET_KEY'] = str(secret_key).strip()
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=60)
     app.config['SESSION_COOKIE_HTTPONLY'] = True
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'

@@ -1,0 +1,763 @@
+"""
+fbooking_service.py - Core validation, catalog resolution, cycle isolation,
+multi-contact customer merging, and financial integrity helpers for Fancy Dress bookings.
+"""
+
+import json
+import os
+import re
+from datetime import datetime, date
+from flask import current_app
+
+from website.general.customer_manager import normalize_mobile, build_flexible_mobile_query
+
+
+CATEGORY_ALIAS_MAP = {
+    "bhagwan": "bhagwan",
+    "bharatnatyam": "bharatnatyam",
+    "bird": "bird",
+    "birds": "bird",
+    "bollywood": "bollywood",
+    "cartoon": "cartoon",
+    "character": "character",
+    "choli": "choli",
+    "christmas": "christmas",
+    "domestic animal": "domestic animal",
+    "domestic animals": "domestic animal",
+    "flex": "flexi",
+    "flexi": "flexi",
+    "freedom fighter": "freedom fighter",
+    "fruit": "fruit",
+    "fruits": "fruit",
+    "group": "group",
+    "haloween": "haloween",
+    "halloween": "haloween",
+    "historical character": "historical character",
+    "insect": "insects",
+    "insects": "insects",
+    "international": "international",
+    "kediyu": "kediyu",
+    "kediya": "kediyu",
+    "mascot": "mascot",
+    "mataji": "mataji",
+    "mix": "mix",
+    "mythological character": "mythological character",
+    "national character": "national character",
+    "nature": "nature",
+    "other": "other",
+    "others": "other",
+    "profession": "profession",
+    "properties": "properties",
+    "regional": "regional",
+    "super hero": "super hero",
+    "superhero": "super hero",
+    "tiranga": "tiranga",
+    "vegetable": "vegetables",
+    "vegetables": "vegetables",
+    "water animal": "water animal",
+    "water animals": "water animal",
+    "wild animal": "wild animal",
+    "wild animals": "wild animal",
+}
+
+STATIC_FOLDER_TO_CATEGORY = {
+    "Bhagwan": "Bhagwan",
+    "Birds": "Bird",
+    "Cartoon": "Cartoon",
+    "Domestic_Animals": "Domestic Animal",
+    "Flexi": "Flexi",
+    "Freedom_Fighter": "Freedom Fighter",
+    "Fruits": "Fruit",
+    "Halloween": "Haloween",
+    "Insects": "Insects",
+    "International": "International",
+    "Mataji": "Mataji",
+    "Nature": "Nature",
+    "Others": "Other",
+    "Profession": "Profession",
+    "Regional": "Regional",
+    "Superhero": "Super Hero",
+    "Tiranga": "Tiranga",
+    "Vegetables": "Vegetables",
+    "Water_Animals": "Water Animal",
+    "Wild_Animals": "Wild Animal",
+}
+
+
+def normalize_category_key(cat_name):
+    """Normalizes category names across Costume_Category_Master, Fancy_Inventory, and static folders."""
+    if not cat_name:
+        return ""
+    cleaned = re.sub(r"[_-]+", " ", str(cat_name).strip().lower())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return CATEGORY_ALIAS_MAP.get(cleaned, cleaned)
+
+
+def category_tokens_match(raw_inv_category, target_category):
+    """Matches single or multi-tag inventory categories (e.g., 'Cartoon Bird') against target category."""
+    target_key = normalize_category_key(target_category)
+    if not target_key:
+        return False
+
+    raw_str = str(raw_inv_category or "").strip()
+    if not raw_str:
+        return False
+
+    if normalize_category_key(raw_str) == target_key:
+        return True
+
+    # Handle multi-category inventory strings like 'Cartoon Bird', 'Wild Animals Christmas'
+    raw_low = re.sub(r"\s+", " ", raw_str.lower()).strip()
+    for alias, canon in CATEGORY_ALIAS_MAP.items():
+        if canon == target_key and re.search(rf"\b{re.escape(alias)}\b", raw_low):
+            return True
+
+    return False
+
+
+def parse_booking_date_safe(val):
+    """Parses date string or datetime to a date object; returns None if invalid."""
+    if not val:
+        return None
+    if isinstance(val, datetime):
+        return val.date()
+    if isinstance(val, date):
+        return val
+    s = str(val).strip()
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d-%m-%y", "%Y/%m/%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def dates_overlap(s1, e1, s2, e2):
+    """Returns True if date intervals [s1, e1] and [s2, e2] overlap."""
+    if not (s1 and e1 and s2 and e2):
+        return False
+    return s1 <= e2 and e1 >= s2
+
+
+def normalize_and_validate_mobiles(raw_mobiles):
+    """
+    Validates and normalizes one or more mobile inputs.
+    Accepts a single string, list of strings, or list of {'number': ..., 'is_primary': bool}.
+    Returns list of {'number': '10digits', 'is_primary': bool} with exactly 1 primary.
+    Raises ValueError on invalid format, duplicates after normalization, or empty list.
+    """
+    if raw_mobiles is None:
+        raw_list = []
+    elif isinstance(raw_mobiles, str):
+        raw_list = [raw_mobiles] if raw_mobiles.strip() else []
+    elif isinstance(raw_mobiles, list):
+        raw_list = raw_mobiles
+    else:
+        raise ValueError("Invalid mobile numbers format.")
+
+    normalized = []
+    seen = set()
+    primary_indices = []
+
+    for item in raw_list:
+        if isinstance(item, dict):
+            raw_num = item.get("number") or item.get("mobile") or ""
+            is_prim = bool(item.get("is_primary", False))
+        else:
+            raw_num = str(item or "")
+            is_prim = False
+
+        if not str(raw_num).strip():
+            continue
+
+        norm = normalize_mobile(raw_num)
+        if not norm or len(norm) != 10 or not norm.isdigit():
+            raise ValueError(f"Invalid mobile number '{raw_num}'. Each mobile must be a valid 10-digit number.")
+
+        if norm in seen:
+            raise ValueError(f"Duplicate mobile number detected after normalization: {norm}.")
+
+        seen.add(norm)
+        if is_prim:
+            primary_indices.append(len(normalized))
+        normalized.append({"number": norm, "is_primary": False})
+
+    if not normalized:
+        raise ValueError("At least one valid 10-digit mobile number is required.")
+
+    chosen_primary = primary_indices[0] if primary_indices else 0
+    normalized[chosen_primary]["is_primary"] = True
+    return normalized
+
+
+def normalize_and_validate_addresses(raw_addresses):
+    """
+    Validates and normalizes one or more addresses.
+    Accepts a single string, list of strings, or list of {'text': ..., 'is_primary': bool}.
+    Returns list of {'text': str, 'is_primary': bool} with exactly 1 primary.
+    Raises ValueError if no usable address is provided.
+    """
+    if raw_addresses is None:
+        raw_list = []
+    elif isinstance(raw_addresses, str):
+        raw_list = [raw_addresses] if raw_addresses.strip() else []
+    elif isinstance(raw_addresses, list):
+        raw_list = raw_addresses
+    else:
+        raise ValueError("Invalid addresses format.")
+
+    normalized = []
+    seen = set()
+    primary_indices = []
+
+    for item in raw_list:
+        if isinstance(item, dict):
+            raw_text = item.get("text") or item.get("address") or ""
+            is_prim = bool(item.get("is_primary", False))
+        else:
+            raw_text = str(item or "")
+            is_prim = False
+
+        cleaned = re.sub(r"\s+", " ", str(raw_text).strip())
+        if not cleaned:
+            continue
+
+        dedup_key = cleaned.lower()
+        if dedup_key in seen:
+            if is_prim:
+                for idx, entry in enumerate(normalized):
+                    if entry["text"].lower() == dedup_key:
+                        primary_indices.append(idx)
+            continue
+
+        seen.add(dedup_key)
+        if is_prim:
+            primary_indices.append(len(normalized))
+        normalized.append({"text": cleaned, "is_primary": False})
+
+    if not normalized:
+        raise ValueError("At least one valid address is required.")
+
+    chosen_primary = primary_indices[0] if primary_indices else 0
+    normalized[chosen_primary]["is_primary"] = True
+    return normalized
+
+
+def extract_customer_mobiles(doc):
+    """Backward-compatible helper returning normalized mobile list from any customer/booking doc."""
+    if not doc:
+        return []
+    result = []
+    seen = set()
+
+    raw_list = doc.get("mobiles")
+    if isinstance(raw_list, list):
+        for item in raw_list:
+            num = item.get("number") if isinstance(item, dict) else item
+            is_prim = bool(item.get("is_primary")) if isinstance(item, dict) else False
+            norm = normalize_mobile(num)
+            if len(norm) == 10 and norm not in seen:
+                seen.add(norm)
+                result.append({"number": norm, "is_primary": is_prim})
+
+    top_mob = normalize_mobile(doc.get("mobile"))
+    if len(top_mob) == 10 and top_mob not in seen:
+        seen.add(top_mob)
+        result.insert(0, {"number": top_mob, "is_primary": not any(m["is_primary"] for m in result)})
+
+    if result and not any(m["is_primary"] for m in result):
+        result[0]["is_primary"] = True
+    return result
+
+
+def extract_customer_addresses(doc):
+    """Backward-compatible helper returning normalized address list from any customer/booking doc."""
+    if not doc:
+        return []
+    result = []
+    seen = set()
+
+    raw_list = doc.get("addresses")
+    if isinstance(raw_list, list):
+        for item in raw_list:
+            txt = item.get("text") if isinstance(item, dict) else item
+            is_prim = bool(item.get("is_primary")) if isinstance(item, dict) else False
+            cleaned = re.sub(r"\s+", " ", str(txt or "").strip())
+            if cleaned and cleaned.lower() not in seen:
+                seen.add(cleaned.lower())
+                result.append({"text": cleaned, "is_primary": is_prim})
+
+    top_addr = re.sub(r"\s+", " ", str(doc.get("address") or doc.get("Address") or "").strip())
+    if top_addr and top_addr.lower() not in seen:
+        seen.add(top_addr.lower())
+        result.insert(0, {"text": top_addr, "is_primary": not any(a["is_primary"] for a in result)})
+
+    if result and not any(a["is_primary"] for a in result):
+        result[0]["is_primary"] = True
+    return result
+
+
+def build_fancy_customer_mobile_query(mobile):
+    """Builds a query matching legacy `mobile` formats and `mobiles.number` array entries."""
+    norm = normalize_mobile(mobile)
+    if not norm:
+        return {"mobile": mobile}
+    base_q = build_flexible_mobile_query(norm)
+    clauses = list(base_q.get("$or", []))
+    clauses.append({"mobiles.number": norm})
+    clauses.append({"mobiles": norm})
+    return {"$or": clauses}
+
+
+def find_existing_fancy_customer(database, mobiles_list):
+    """Finds an existing Fancy_Customers document matching any of the given normalized mobiles."""
+    fcust_col = database["Fancy_Customers"]
+    or_clauses = []
+    for m in mobiles_list:
+        num = m["number"] if isinstance(m, dict) else normalize_mobile(m)
+        if not num:
+            continue
+        q = build_fancy_customer_mobile_query(num)
+        or_clauses.extend(q.get("$or", [q]))
+
+    if not or_clauses:
+        return None
+    return fcust_col.find_one({"$or": or_clauses})
+
+
+def upsert_fancy_customer_from_booking(
+    database,
+    name,
+    mobiles,
+    addresses,
+    school="",
+    reference="",
+    additional_info="",
+):
+    """
+    Creates or updates a Fancy_Customers record without creating duplicate customers
+    and without modifying any historical booking records.
+    """
+    fcust_col = database["Fancy_Customers"]
+    primary_mobile = next((m["number"] for m in mobiles if m.get("is_primary")), mobiles[0]["number"])
+    primary_address = next((a["text"] for a in addresses if a.get("is_primary")), addresses[0]["text"])
+
+    existing = find_existing_fancy_customer(database, mobiles)
+    now = datetime.utcnow()
+
+    if existing:
+        existing_mobiles = extract_customer_mobiles(existing)
+        merged_mobiles = []
+        seen_m = set()
+        # Submitted mobiles take precedence for primary flag
+        for m in mobiles:
+            if m["number"] not in seen_m:
+                seen_m.add(m["number"])
+                merged_mobiles.append({"number": m["number"], "is_primary": bool(m["is_primary"])})
+        for m in existing_mobiles:
+            if m["number"] not in seen_m:
+                seen_m.add(m["number"])
+                merged_mobiles.append({"number": m["number"], "is_primary": False})
+        if merged_mobiles and not any(m["is_primary"] for m in merged_mobiles):
+            merged_mobiles[0]["is_primary"] = True
+
+        existing_addresses = extract_customer_addresses(existing)
+        merged_addresses = []
+        seen_a = set()
+        for a in addresses:
+            key = a["text"].lower()
+            if key not in seen_a:
+                seen_a.add(key)
+                merged_addresses.append({"text": a["text"], "is_primary": bool(a["is_primary"])})
+        for a in existing_addresses:
+            key = a["text"].lower()
+            if key not in seen_a:
+                seen_a.add(key)
+                merged_addresses.append({"text": a["text"], "is_primary": False})
+        if merged_addresses and not any(a["is_primary"] for a in merged_addresses):
+            merged_addresses[0]["is_primary"] = True
+
+        upd = {
+            "name": name or existing.get("name", ""),
+            "mobile": primary_mobile,
+            "mobiles": merged_mobiles,
+            "address": primary_address,
+            "addresses": merged_addresses,
+            "school": school if school else existing.get("school", ""),
+            "updated_at": now,
+        }
+        if reference:
+            upd["reference"] = reference
+        elif existing.get("reference"):
+            upd["reference"] = existing.get("reference")
+
+        if additional_info:
+            upd["additional_info"] = additional_info
+        elif existing.get("additional_info"):
+            upd["additional_info"] = existing.get("additional_info")
+
+        fcust_col.update_one({"_id": existing["_id"]}, {"$set": upd})
+        return existing["_id"], False
+
+    new_doc = {
+        "name": name,
+        "mobile": primary_mobile,
+        "mobiles": mobiles,
+        "address": primary_address,
+        "addresses": addresses,
+        "school": school,
+        "reference": reference,
+        "additional_info": additional_info,
+        "created_at": now,
+        "updated_at": now,
+    }
+    res = fcust_col.insert_one(new_doc)
+    return res.inserted_id, True
+
+
+def _get_static_root():
+    try:
+        return os.path.join(current_app.root_path, "static")
+    except RuntimeError:
+        return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "static"))
+
+
+def _load_static_fancy_items():
+    """
+    Loads static Fancy costume catalog items from static/fancy_descriptions.json
+    and static/Products/Fancy/<sub>/ folders.
+    Returns dict mapping canonical_category_key -> list of catalog item dicts.
+    """
+    static_root = _get_static_root()
+    fancy_dir = os.path.join(static_root, "Products", "Fancy")
+    desc_path = os.path.join(static_root, "fancy_descriptions.json")
+
+    descriptions = {}
+    if os.path.exists(desc_path):
+        try:
+            with open(desc_path, "r", encoding="utf-8") as fh:
+                descriptions = json.load(fh)
+        except Exception:
+            descriptions = {}
+
+    by_cat = {}
+    for folder, cat_label in STATIC_FOLDER_TO_CATEGORY.items():
+        cat_key = normalize_category_key(cat_label)
+        folder_path = os.path.join(fancy_dir, folder)
+        if not os.path.isdir(folder_path):
+            continue
+
+        raw_files = sorted(
+            f for f in os.listdir(folder_path)
+            if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+        )
+        items = by_cat.setdefault(cat_key, [])
+        for fname in raw_files:
+            stem = os.path.splitext(fname)[0]
+            clean = stem.replace("_", " ").replace("-", " ")
+            clean = re.sub(r"[^a-zA-Z0-9 ]", "", clean)
+            # Strip leading numbering like '01 Krishna 01' -> 'Krishna 01'
+            clean = re.sub(r"^\d+\s+", "", clean).strip()
+            clean = re.sub(r"\s+", " ", clean).strip().title() or stem
+
+            desc_key = f"{folder}/{fname}"
+            desc_text = descriptions.get(desc_key, "")
+            items.append({
+                "dress": clean,
+                "category": cat_label,
+                "description": desc_text,
+            })
+
+    return by_cat
+
+
+def get_cycle_categories(database, selected_cycle):
+    """
+    Returns sorted list of categories available in the currently selected cycle.
+    Never scans older closed cycle booking collections or Fancy_Inventory.
+    """
+    selected_cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
+    canon_to_label = {}
+
+    for doc in database["Costume_Category_Master"].find({}, {"name": 1}):
+        raw = str(doc.get("name") or "").strip()
+        if raw:
+            canon_to_label.setdefault(normalize_category_key(raw), raw)
+
+    if "Fancy_Cycle_Products" in database.list_collection_names() and selected_cycle_id:
+        for doc in database["Fancy_Cycle_Products"].find({"cycle_id": selected_cycle_id}, {"category": 1}):
+            raw = str(doc.get("category") or "").strip()
+            if raw:
+                canon_to_label.setdefault(normalize_category_key(raw), raw.title())
+
+    # Include categories already booked strictly inside the selected cycle only
+    if selected_cycle and selected_cycle.get("collection_name"):
+        col_name = selected_cycle["collection_name"]
+        if col_name in database.list_collection_names():
+            for raw_cat in database[col_name].distinct("costume"):
+                raw = str(raw_cat or "").strip()
+                if raw:
+                    for part in [p.strip() for p in raw.split(",") if p.strip()]:
+                        canon_to_label.setdefault(normalize_category_key(part), part.title())
+
+    return sorted(set(canon_to_label.values()), key=lambda s: s.lower())
+
+
+def get_cycle_catalog_for_category(database, selected_cycle, category, start_date=None, end_date=None, exclude_booking_id=None):
+    """
+    Returns respective product/dress options for a given category in the selected cycle.
+    Does not connect to Fancy_Inventory or assign product codes, and never reads older closed cycles.
+    """
+    from website.fancy.fnormalizer import PRODUCT_CATEGORY_MAP
+
+    selected_cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
+    target_key = normalize_category_key(category)
+    if not target_key:
+        return []
+
+    seen_names = set()
+    items = []
+
+    def _add_item(dress_name, description=""):
+        clean_name = re.sub(r"\s+", " ", str(dress_name or "").strip())
+        if not clean_name:
+            return
+        key = clean_name.lower()
+        if key in seen_names:
+            return
+        seen_names.add(key)
+        items.append({
+            "dress": clean_name,
+            "category": category,
+            "description": description,
+            "cycle_id": selected_cycle_id,
+        })
+
+    # 0. Persistent Product Master (added dynamically per category, similar to School_Master)
+    if "Costume_Product_Master" in database.list_collection_names():
+        for doc in database["Costume_Product_Master"].find(
+            {"$or": [{"category_key": target_key}, {"category_key": {"$exists": False}}]}
+        ):
+            if doc.get("category_key") == target_key or normalize_category_key(doc.get("category")) == target_key:
+                _add_item(doc.get("dress") or doc.get("name"), doc.get("description", ""))
+
+    # 1. Cycle-scoped custom products if present
+    if "Fancy_Cycle_Products" in database.list_collection_names() and selected_cycle_id:
+        for doc in database["Fancy_Cycle_Products"].find({"cycle_id": selected_cycle_id}):
+            if category_tokens_match(doc.get("category"), category):
+                _add_item(doc.get("dress") or doc.get("name"))
+
+    # 2. Static Fancy catalog dresses for this category
+    static_map = _load_static_fancy_items()
+    for st_item in static_map.get(target_key, []):
+        _add_item(st_item.get("dress"), st_item.get("description", ""))
+
+    # 3. Canonical product names mapped to this category in fnormalizer
+    for prod_name, prod_cat in PRODUCT_CATEGORY_MAP.items():
+        if normalize_category_key(prod_cat) == target_key:
+            _add_item(prod_name)
+
+    # 4. Dresses previously entered strictly inside the selected cycle under this category
+    if selected_cycle and selected_cycle.get("collection_name"):
+        col_name = selected_cycle["collection_name"]
+        if col_name in database.list_collection_names():
+            for b in database[col_name].find({}, {"products": 1, "costume": 1, "details": 1}):
+                prods = b.get("products")
+                if isinstance(prods, list) and prods:
+                    for p in prods:
+                        if isinstance(p, dict) and normalize_category_key(p.get("category")) == target_key:
+                            _add_item(p.get("dress"))
+                elif normalize_category_key(b.get("costume")) == target_key and b.get("details"):
+                    _add_item(b.get("details"))
+
+    items.sort(key=lambda x: x["dress"].lower())
+    return items
+
+
+def upsert_product_to_master(database, category, dress):
+    """
+    Persists a product/dress under its normalized category into Costume_Product_Master
+    so newly added products remain available in that category's dropdown across bookings.
+    """
+    clean_cat = re.sub(r"\s+", " ", str(category or "").strip())
+    clean_dress = re.sub(r"\s+", " ", str(dress or "").strip())
+    cat_key = normalize_category_key(clean_cat)
+    if not cat_key or not clean_dress:
+        raise ValueError("Both category and product name are required.")
+
+    dress_key = clean_dress.lower()
+    res = database["Costume_Product_Master"].update_one(
+        {"category_key": cat_key, "dress_key": dress_key},
+        {
+            "$setOnInsert": {
+                "category": clean_cat,
+                "category_key": cat_key,
+                "dress": clean_dress,
+                "dress_key": dress_key,
+                "created_at": datetime.utcnow(),
+            }
+        },
+        upsert=True,
+    )
+    return {
+        "category": clean_cat,
+        "dress": clean_dress,
+        "created": bool(res.upserted_id),
+    }
+
+
+def validate_and_resolve_booking_products(
+    database,
+    selected_cycle,
+    raw_products,
+    start_date,
+    end_date,
+    submitted_cycle_id=None,
+    exclude_booking_id=None,
+):
+    """
+    Server-side validation of all products in a multi-product Fancy booking.
+    Verifies category validity, non-empty product name, cycle ownership,
+    duplicate restriction, and computes line_total & booking total_price server-side
+    without inventory coupling or product codes.
+    """
+    if not selected_cycle:
+        raise ValueError("No active or selected Fancy booking cycle found.")
+
+    selected_cycle_id = str(selected_cycle["_id"])
+
+    if submitted_cycle_id and str(submitted_cycle_id).strip() != selected_cycle_id:
+        raise ValueError("Cycle mismatch: submitted cycle does not match the selected active cycle.")
+
+    req_start = parse_booking_date_safe(start_date)
+    req_end = parse_booking_date_safe(end_date)
+    if not req_start or not req_end:
+        raise ValueError("Valid start date and end date are required.")
+    if req_start > req_end:
+        raise ValueError("End date must be on or after the start date.")
+
+    if not isinstance(raw_products, list) or len(raw_products) == 0:
+        raise ValueError("At least one product must be added to the booking.")
+
+    valid_categories = get_cycle_categories(database, selected_cycle)
+    valid_cat_keys = {normalize_category_key(c): c for c in valid_categories}
+
+    resolved_products = []
+    seen_line_keys = set()
+
+    for idx, item in enumerate(raw_products, 1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Product #{idx}: Invalid product payload.")
+
+        item_cycle_id = item.get("cycle_id")
+        if item_cycle_id and str(item_cycle_id).strip() != selected_cycle_id:
+            raise ValueError(f"Product #{idx}: Product belongs to an incorrect cycle.")
+
+        raw_cat = str(item.get("category") or "").strip()
+        if not raw_cat:
+            raise ValueError(f"Product #{idx}: Category is required.")
+
+        cat_key = normalize_category_key(raw_cat)
+        if cat_key not in valid_cat_keys:
+            raise ValueError(f"Product #{idx}: Invalid category '{raw_cat}' for selected cycle.")
+        canonical_cat = valid_cat_keys[cat_key]
+
+        raw_dress = re.sub(r"\s+", " ", str(item.get("dress") or "").strip())
+        if not raw_dress:
+            raise ValueError(f"Product #{idx}: Product / dress selection is required.")
+
+        details = str(item.get("details") or "").strip()
+
+        try:
+            qty = int(item.get("quantity", 1))
+        except (TypeError, ValueError):
+            raise ValueError(f"Product #{idx}: Invalid quantity.")
+        if qty < 1:
+            raise ValueError(f"Product #{idx}: Quantity must be at least 1.")
+
+        line_key = (cat_key, raw_dress.lower(), details.lower())
+        if line_key in seen_line_keys:
+            raise ValueError(
+                f"Product #{idx}: Duplicate product '{raw_dress}' in category '{canonical_cat}'. Increase quantity instead."
+            )
+        seen_line_keys.add(line_key)
+
+        raw_unit_price = item.get("unit_price", item.get("price", 0))
+        try:
+            unit_price = float(raw_unit_price if raw_unit_price not in ("", None) else 0)
+        except (TypeError, ValueError):
+            raise ValueError(f"Product #{idx}: Invalid price value.")
+        if unit_price < 0:
+            raise ValueError(f"Product #{idx}: Price cannot be negative.")
+
+        line_total = round(unit_price * qty, 2)
+
+        resolved_products.append({
+            "category": canonical_cat,
+            "dress": raw_dress,
+            "quantity": qty,
+            "unit_price": round(unit_price, 2),
+            "line_total": line_total,
+            "details": details,
+        })
+
+    total_price = round(sum(p["line_total"] for p in resolved_products), 2)
+    return resolved_products, total_price
+
+
+def compute_booking_financials(booking_doc):
+    """
+    Computes total_price, amount_paid, and remaining_balance from persisted booking data.
+    Backward-compatible with legacy single-product Fancy bookings.
+    """
+    if not booking_doc:
+        return {"total_price": 0.0, "amount_paid": 0.0, "remaining_balance": 0.0}
+
+    products = booking_doc.get("products")
+    if isinstance(products, list) and len(products) > 0:
+        total_price = round(
+            sum(
+                float(p.get("line_total", float(p.get("unit_price", 0) or 0) * int(p.get("quantity", 1) or 1)) or 0)
+                for p in products if isinstance(p, dict)
+            ),
+            2,
+        )
+    else:
+        total_price = round(float(booking_doc.get("total_price", booking_doc.get("price", 0)) or 0), 2)
+
+    payments = booking_doc.get("payments")
+    if isinstance(payments, list) and len(payments) > 0:
+        amount_paid = round(sum(float(pm.get("amount", 0) or 0) for pm in payments if isinstance(pm, dict)), 2)
+    else:
+        amount_paid = round(float(booking_doc.get("amount_paid", booking_doc.get("given_price", 0)) or 0), 2)
+
+    remaining_balance = round(max(0.0, total_price - amount_paid), 2)
+    return {
+        "total_price": total_price,
+        "amount_paid": amount_paid,
+        "remaining_balance": remaining_balance,
+    }
+
+
+def build_legacy_summary_fields(resolved_products):
+    """
+    Builds backward-compatible `costume` and `details` summary strings
+    for legacy views (fancy_listing, fancy_calendar, navaratri search, analytics).
+    """
+    categories = []
+    seen_cats = set()
+    detail_parts = []
+    for p in resolved_products:
+        cat = p["category"]
+        if cat.lower() not in seen_cats:
+            seen_cats.add(cat.lower())
+            categories.append(cat)
+
+        part = f"{p['dress']}"
+        if int(p.get("quantity", 1)) > 1:
+            part += f" * {int(p['quantity'])}"
+        if p.get("details"):
+            part += f" - {p['details']}"
+        detail_parts.append(part)
+
+    return ", ".join(categories), " + ".join(detail_parts)
