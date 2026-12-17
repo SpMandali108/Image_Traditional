@@ -56,12 +56,12 @@ def _resolve_srv_to_standard_uri(uri):
     userinfo_prefix = parsed.netloc.rsplit("@", 1)[0] + "@" if "@" in parsed.netloc else ""
     srv_host = parsed.netloc.rsplit("@", 1)[-1].split(":")[0]
 
-    fallback_servers = ("8.8.8.8", "8.8.4.4", "1.1.1.1", "9.9.9.9")
-    for ns in fallback_servers:
+    fallback_servers = ["8.8.8.8", "8.8.4.4", "1.1.1.1", "9.9.9.9"]
+    for attempt in range(2):
         res = dns.resolver.Resolver(configure=False)
-        res.nameservers = [ns]
-        res.timeout = 2.0
-        res.lifetime = 4.0
+        res.nameservers = fallback_servers
+        res.timeout = 1.5
+        res.lifetime = 6.0
         try:
             srv_ans = res.resolve(f"_mongodb._tcp.{srv_host}", "SRV")
             hosts = [
@@ -72,19 +72,16 @@ def _resolve_srv_to_standard_uri(uri):
                 continue
 
             txt_params = []
-            for txt_ns in (ns, *[s for s in fallback_servers if s != ns]):
+            try:
                 txt_res = dns.resolver.Resolver(configure=False)
-                txt_res.nameservers = [txt_ns]
-                txt_res.timeout = 2.0
-                txt_res.lifetime = 3.0
-                try:
-                    txt_ans = txt_res.resolve(srv_host, "TXT")
-                    txt_str = "&".join(b"".join(r.strings).decode("utf-8") for r in txt_ans)
-                    txt_params = parse_qsl(txt_str, keep_blank_values=True)
-                    if txt_params:
-                        break
-                except Exception:
-                    continue
+                txt_res.nameservers = fallback_servers
+                txt_res.timeout = 1.5
+                txt_res.lifetime = 5.0
+                txt_ans = txt_res.resolve(srv_host, "TXT")
+                txt_str = "&".join(b"".join(r.strings).decode("utf-8") for r in txt_ans)
+                txt_params = parse_qsl(txt_str, keep_blank_values=True)
+            except Exception:
+                pass
 
             merged_params = dict(txt_params)
             for k, v in parse_qsl(parsed.query, keep_blank_values=True):
@@ -95,7 +92,7 @@ def _resolve_srv_to_standard_uri(uri):
 
             new_netloc = f"{userinfo_prefix}{','.join(f'{h}:{p}' for h, p in hosts)}"
             new_query = urlencode(merged_params)
-            print(f"[DB DNS] System DNS timed out for SRV lookup; resolved cluster hosts via {ns}.", flush=True)
+            print("[DB DNS] System DNS timed out for SRV lookup; resolved cluster hosts via fallback DNS.", flush=True)
             return urlunsplit(("mongodb", new_netloc, parsed.path, new_query, ""))
         except Exception:
             continue
