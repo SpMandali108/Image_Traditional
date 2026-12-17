@@ -218,8 +218,10 @@
                             <th>Dress / Product</th>
                             <th>Details</th>
                             <th>Qty</th>
+                            {% if not is_overall_pricing %}
                             <th>Rate</th>
                             <th>Total</th>
+                            {% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -230,8 +232,10 @@
                             <td><strong>{{ p.dress }}</strong></td>
                             <td>{{ p.details or '-' }}</td>
                             <td>{{ p.quantity }}</td>
+                            {% if not is_overall_pricing %}
                             <td>&#8377;{{ "%.2f"|format(p.unit_price|float) }}</td>
                             <td><strong>&#8377;{{ "%.2f"|format(p.line_total|float) }}</strong></td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
                     </tbody>

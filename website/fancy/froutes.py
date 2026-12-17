@@ -122,6 +122,10 @@ def fbook():
         is_multi_product = isinstance(data.get('products'), list)
 
         if is_multi_product:
+            raw_pricing_mode = str(data.get('pricing_mode') or 'per_item').strip().lower()
+            pricing_mode = 'overall' if raw_pricing_mode in ('overall', 'total') else 'per_item'
+            overall_amount = data.get('overall_amount', data.get('total_price', data.get('price')))
+
             try:
                 raw_mobiles = data.get('mobiles') if data.get('mobiles') is not None else data.get('mobile')
                 mobiles = normalize_and_validate_mobiles(raw_mobiles)
@@ -136,6 +140,8 @@ def fbook():
                     start_date,
                     end_date,
                     submitted_cycle_id=submitted_cycle_id,
+                    pricing_mode=pricing_mode,
+                    overall_amount=overall_amount,
                 )
             except ValueError as ve:
                 return jsonify({"error": str(ve)}), 400
@@ -181,6 +187,7 @@ def fbook():
                 'costume': costume_summary,
                 'details': details_summary,
                 'products': resolved_products,
+                'pricing_mode': pricing_mode,
                 'price': total_price,
                 'total_price': total_price,
                 'amount_paid': amount_paid,
@@ -492,6 +499,14 @@ def fancy_bill_page(booking_id):
     ]
     primary_mobile = next((m["number"] for m in mobiles if m.get("is_primary")), str(booking.get("mobile") or ""))
     cid_str = str(cycle["_id"]) if cycle else ""
+    is_overall_pricing = (
+        str(booking.get("pricing_mode") or "").strip().lower() in ("overall", "total")
+        or (
+            len(products) > 0
+            and sum(float(p.get("line_total", 0) or 0) for p in products if isinstance(p, dict)) == 0
+            and financials["total_price"] > 0
+        )
+    )
 
     return render_template(
         "fancy/fancy_bill.html",
@@ -505,6 +520,7 @@ def fancy_bill_page(booking_id):
         addresses=addresses,
         products=products,
         financials=financials,
+        is_overall_pricing=is_overall_pricing,
         payments=booking.get("payments") or [],
         is_admin=bool(session.get("logged_in")),
     )
@@ -616,37 +632,58 @@ def fancy_bill_pdf(booking_id):
     pdf.line(15, pdf.get_y(), 195, pdf.get_y())
     pdf.ln(3)
 
+    is_overall_pricing = (
+        str(booking.get("pricing_mode") or "").strip().lower() in ("overall", "total")
+        or (
+            len(products) > 0
+            and sum(float(p.get("line_total", 0) or 0) for p in products if isinstance(p, dict)) == 0
+            and financials["total_price"] > 0
+        )
+    )
+
     # Table Header
     pdf.set_fill_color(15, 23, 42)
     pdf.set_text_color(212, 175, 55)
     pdf.set_font('helvetica', 'B', 8.5)
     pdf.set_x(15)
     pdf.cell(10, 7, "#", border=1, align='C', fill=True)
-    pdf.cell(32, 7, "Category", border=1, align='L', fill=True)
-    pdf.cell(50, 7, "Dress / Product", border=1, align='L', fill=True)
-    pdf.cell(44, 7, "Details", border=1, align='L', fill=True)
-    pdf.cell(12, 7, "Qty", border=1, align='C', fill=True)
-    pdf.cell(20, 7, "Rate", border=1, align='R', fill=True)
-    pdf.cell(22, 7, "Total", border=1, align='R', fill=True, ln=1)
+    if is_overall_pricing:
+        pdf.cell(40, 7, "Category", border=1, align='L', fill=True)
+        pdf.cell(64, 7, "Dress / Product", border=1, align='L', fill=True)
+        pdf.cell(54, 7, "Details", border=1, align='L', fill=True)
+        pdf.cell(12, 7, "Qty", border=1, align='C', fill=True, ln=1)
+    else:
+        pdf.cell(32, 7, "Category", border=1, align='L', fill=True)
+        pdf.cell(50, 7, "Dress / Product", border=1, align='L', fill=True)
+        pdf.cell(44, 7, "Details", border=1, align='L', fill=True)
+        pdf.cell(12, 7, "Qty", border=1, align='C', fill=True)
+        pdf.cell(20, 7, "Rate", border=1, align='R', fill=True)
+        pdf.cell(22, 7, "Total", border=1, align='R', fill=True, ln=1)
 
     pdf.set_font('helvetica', '', 8.5)
     pdf.set_text_color(15, 23, 42)
     for idx, p in enumerate(products, 1):
-        cat = sanitize_latin1(p.get("category", "-"))[:22]
-        dress_lbl = sanitize_latin1(p.get("dress", "-"))[:34]
-        det_txt = sanitize_latin1(p.get("details") or "-")[:30]
+        cat = sanitize_latin1(p.get("category", "-"))[:26 if is_overall_pricing else 22]
+        dress_lbl = sanitize_latin1(p.get("dress", "-"))[:40 if is_overall_pricing else 34]
+        det_txt = sanitize_latin1(p.get("details") or "-")[:36 if is_overall_pricing else 30]
         qty = int(p.get("quantity", 1) or 1)
         rate = float(p.get("unit_price", 0) or 0)
         ltot = float(p.get("line_total", rate * qty) or 0)
 
         pdf.set_x(15)
         pdf.cell(10, 6.5, str(idx), border=1, align='C')
-        pdf.cell(32, 6.5, cat, border=1, align='L')
-        pdf.cell(50, 6.5, dress_lbl, border=1, align='L')
-        pdf.cell(44, 6.5, det_txt, border=1, align='L')
-        pdf.cell(12, 6.5, str(qty), border=1, align='C')
-        pdf.cell(20, 6.5, f"Rs.{rate:,.0f}", border=1, align='R')
-        pdf.cell(22, 6.5, f"Rs.{ltot:,.0f}", border=1, align='R', ln=1)
+        if is_overall_pricing:
+            pdf.cell(40, 6.5, cat, border=1, align='L')
+            pdf.cell(64, 6.5, dress_lbl, border=1, align='L')
+            pdf.cell(54, 6.5, det_txt, border=1, align='L')
+            pdf.cell(12, 6.5, str(qty), border=1, align='C', ln=1)
+        else:
+            pdf.cell(32, 6.5, cat, border=1, align='L')
+            pdf.cell(50, 6.5, dress_lbl, border=1, align='L')
+            pdf.cell(44, 6.5, det_txt, border=1, align='L')
+            pdf.cell(12, 6.5, str(qty), border=1, align='C')
+            pdf.cell(20, 6.5, f"Rs.{rate:,.0f}", border=1, align='R')
+            pdf.cell(22, 6.5, f"Rs.{ltot:,.0f}", border=1, align='R', ln=1)
 
     pdf.ln(5)
     pdf.set_x(120)
@@ -782,6 +819,10 @@ def update_booking():
             return jsonify(success=False, message="Booking not found in selected cycle"), 404
 
         if isinstance(data.get('products'), list):
+            raw_pricing_mode = str(data.get('pricing_mode') or 'per_item').strip().lower()
+            pricing_mode = 'overall' if raw_pricing_mode in ('overall', 'total') else 'per_item'
+            overall_amount = data.get('overall_amount', data.get('total_price', data.get('price')))
+
             mobiles = normalize_and_validate_mobiles(data.get('mobiles') if data.get('mobiles') is not None else data.get('mobile'))
             addresses = normalize_and_validate_addresses(data.get('addresses') if data.get('addresses') is not None else data.get('address'))
             resolved_products, total_price = validate_and_resolve_booking_products(
@@ -792,6 +833,8 @@ def update_booking():
                 data.get('end_date'),
                 submitted_cycle_id=data.get('cycle_id'),
                 exclude_booking_id=existing['_id'],
+                pricing_mode=pricing_mode,
+                overall_amount=overall_amount,
             )
             fin = compute_booking_financials(existing)
             amount_paid = fin['amount_paid']
@@ -812,6 +855,7 @@ def update_booking():
                 'costume': costume_summary,
                 'details': details_summary,
                 'products': resolved_products,
+                'pricing_mode': pricing_mode,
                 'price': total_price,
                 'total_price': total_price,
                 'amount_paid': amount_paid,
@@ -851,6 +895,8 @@ def update_booking():
             'end_date': data.get('end_date', existing.get('end_date', '')),
             'updated_at': datetime.utcnow(),
         }
+        if isinstance(existing.get('products'), list) and len(existing.get('products')) > 0:
+            upd['pricing_mode'] = 'overall'
 
         collection.update_one({'_id': existing['_id']}, {'$set': upd})
         return jsonify(success=True)

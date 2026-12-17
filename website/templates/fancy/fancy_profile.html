@@ -493,7 +493,7 @@
     <td>
         {% if fb.products and fb.products|length > 0 %}
             {% for p in fb.products %}
-                <div style="font-size:0.84rem;">• {{ p.dress }} ({{ p.category }}) &times;{{ p.quantity }} (₹{{ p.line_total }})</div>
+                <div style="font-size:0.84rem;">• {{ p.dress }} ({{ p.category }}) &times;{{ p.quantity }}{% if p.line_total and p.line_total|float > 0 %} (₹{{ p.line_total }}){% endif %}</div>
             {% endfor %}
         {% else %}
             {{ fb.details or '-' }}
