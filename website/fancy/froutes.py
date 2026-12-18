@@ -687,20 +687,10 @@ def fancy_bill_pdf(booking_id):
 
     pdf.ln(5)
     pdf.set_x(120)
-    pdf.set_font('helvetica', 'B', 9.5)
-    pdf.cell(45, 6, "Total Amount:", border=0, align='R')
-    pdf.cell(30, 6, f"Rs.{financials['total_price']:,.2f}", border=0, align='R', ln=1)
-
-    pdf.set_x(120)
-    pdf.set_font('helvetica', '', 9.5)
-    pdf.cell(45, 6, "Amount Paid:", border=0, align='R')
-    pdf.cell(30, 6, f"Rs.{financials['amount_paid']:,.2f}", border=0, align='R', ln=1)
-
-    pdf.set_x(120)
-    pdf.set_font('helvetica', 'B', 10)
+    pdf.set_font('helvetica', 'B', 10.5)
     pdf.set_text_color(180, 83, 9)
-    pdf.cell(45, 7, "Remaining Balance:", border='T', align='R')
-    pdf.cell(30, 7, f"Rs.{financials['remaining_balance']:,.2f}", border='T', align='R', ln=1)
+    pdf.cell(45, 7, "Total Amount:", border='T', align='R')
+    pdf.cell(30, 7, f"Rs.{financials['total_price']:,.2f}", border='T', align='R', ln=1)
 
     pdf_out = pdf.output(dest="S")
     pdf_bytes = pdf_out.encode("latin1") if isinstance(pdf_out, str) else bytes(pdf_out)
