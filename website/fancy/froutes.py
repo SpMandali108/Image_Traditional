@@ -22,6 +22,12 @@ from .fbooking_service import (
     upsert_fancy_customer_from_booking,
     get_cycle_categories,
     get_cycle_catalog_for_category,
+    get_all_cycle_products_map,
+    get_last_entry_dates,
+    get_cached_schools,
+    record_school_in_cache,
+    record_category_in_cache,
+    record_product_in_catalog_cache,
     upsert_product_to_master,
     normalize_category_key,
     validate_and_resolve_booking_products,
@@ -211,23 +217,29 @@ def fbook():
             )
 
             if school and school.lower() != 'none':
-                db.School_Master.update_one(
-                    {"name": school},
-                    {"$setOnInsert": {"name": school}},
-                    upsert=True
-                )
+                if school not in get_cached_schools(db):
+                    db.School_Master.update_one(
+                        {"name": school},
+                        {"$setOnInsert": {"name": school}},
+                        upsert=True
+                    )
+                    record_school_in_cache(db, school)
 
+            existing_cats_low = {c.lower() for c in get_cycle_categories(db, selected_cycle)}
             for p in resolved_products:
                 cat = p.get("category")
                 dress_name = p.get("dress")
-                if cat:
+                if cat and cat.lower() not in existing_cats_low:
                     db.Costume_Category_Master.update_one(
                         {"name": cat},
                         {"$setOnInsert": {"name": cat}},
                         upsert=True
                     )
+                    record_category_in_cache(db, selected_cycle, cat)
+                    existing_cats_low.add(cat.lower())
                 if cat and dress_name:
                     upsert_product_to_master(db, cat, dress_name)
+                    record_product_in_catalog_cache(db, selected_cycle, cat, dress_name)
 
             insert_res = collection.insert_one(booking_data)
             booking_id = str(insert_res.inserted_id)
@@ -250,6 +262,8 @@ def fbook():
                 'total_price': total_price,
                 'amount_paid': amount_paid,
                 'remaining_balance': remaining_balance,
+                'last_entry_start_date': booking_data['start_date'],
+                'last_entry_end_date': booking_data['end_date'],
                 'bill_url': url_for('fancy.fancy_bill_page', booking_id=booking_id, cycle_id=str(selected_cycle['_id'])),
                 'pdf_url': url_for('fancy.fancy_bill_pdf', booking_id=booking_id, cycle_id=str(selected_cycle['_id'])),
             }), 200
@@ -317,10 +331,9 @@ def fbook():
         }), 200
 
     # GET request
-    schools = sorted(
-        [x["name"] for x in db.School_Master.find({}, {"name": 1}) if x.get("name")]
-    )
+    schools = get_cached_schools(db)
     costumes = get_cycle_categories(db, selected_cycle)
+    last_dates = get_last_entry_dates(db, selected_cycle)
 
     return render_template(
         "fancy/fancy.html",
@@ -329,6 +342,8 @@ def fbook():
         selected_cycle=selected_cycle,
         cycle_id=str(selected_cycle["_id"]) if selected_cycle else "",
         cycle_locked=is_selected_cycle_locked(),
+        last_entry_start_date=last_dates["start_date"],
+        last_entry_end_date=last_dates["end_date"],
     )
 
 
@@ -384,6 +399,7 @@ def api_fancy_products():
         canonical_cat = valid_cat_map[cat_key]
         try:
             saved = upsert_product_to_master(db, canonical_cat, raw_dress)
+            record_product_in_catalog_cache(db, selected_cycle, saved["category"], saved["dress"])
         except ValueError as ve:
             return jsonify({"error": str(ve)}), 400
 
@@ -413,6 +429,31 @@ def api_fancy_products():
         "cycle_id": str(selected_cycle["_id"]),
         "category": category,
         "products": products_list,
+    })
+
+
+@fancy.route('/api/fancy/products_map', methods=['GET'])
+def api_fancy_products_map():
+    if not session.get('logged_in'):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    selected_cycle = get_selected_cycle()
+    if not selected_cycle:
+        return jsonify({"error": "No Fancy cycle selected"}), 400
+
+    req_cycle_id = request.args.get('cycle_id', '').strip()
+    if req_cycle_id and req_cycle_id != str(selected_cycle["_id"]):
+        return jsonify({"error": "Requested cycle does not match selected active cycle"}), 400
+
+    raw_map = get_all_cycle_products_map(db, selected_cycle)
+    categories = get_cycle_categories(db, selected_cycle)
+    products_by_category = {
+        cat: raw_map.get(normalize_category_key(cat), [])
+        for cat in categories
+    }
+    return jsonify({
+        "cycle_id": str(selected_cycle["_id"]),
+        "products_by_category": products_by_category,
     })
 
 @fancy.route("/fancy_listing",methods=['GET','POST'])

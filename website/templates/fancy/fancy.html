@@ -293,53 +293,126 @@ select.form-control option {
     cursor: not-allowed;
 }
 
-/* ── Product Rows ── */
-.products-list {
+/* ── Category Cards & Multi-Product Rows ── */
+.categories-list {
     display: flex;
     flex-direction: column;
-    gap: 0.7rem;
+    gap: 0.75rem;
     margin-bottom: 0.55rem;
 }
 
-.product-card {
+.category-card {
     background: var(--navy-subtle);
     border: 1px solid var(--border-line);
     border-radius: 6px;
-    padding: 0.7rem 0.9rem;
+    padding: 0.7rem 0.85rem;
 }
 
-.product-card-head {
+.category-card-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem;
-    margin-bottom: 0.5rem;
+    gap: 0.7rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.55rem;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+    flex-wrap: wrap;
 }
 
-.product-card-title {
-    font-size: 0.74rem;
+.category-card-title {
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--gold-light);
+    white-space: nowrap;
 }
 
-.product-head-right {
+.cat-select-wrap {
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.category-head-right {
     display: flex;
     align-items: center;
     gap: 0.55rem;
+    margin-left: auto;
+    flex-shrink: 0;
 }
 
-.product-line-total {
+.category-subtotal {
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
 }
 
-.product-card-body .form-group { margin-bottom: 0.6rem; }
-.product-card-body .form-group:last-child { margin-bottom: 0; }
-.product-meta-row .form-group { margin-bottom: 0; }
+.category-products-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.product-row {
+    background: rgba(11, 24, 44, 0.48);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 5px;
+    padding: 0.5rem 0.65rem;
+}
+
+.product-row-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px 116px auto;
+    gap: 0.55rem;
+    align-items: end;
+}
+
+.product-row-main .form-group {
+    margin-bottom: 0;
+}
+
+.product-row-side {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 38px;
+}
+
+.product-line-total {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--gold-light);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    min-width: 62px;
+    text-align: right;
+}
+
+.product-row-details {
+    margin-top: 0.42rem;
+}
+
+.product-row-details .form-control {
+    min-height: 32px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.82rem;
+}
+
+.category-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.55rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed rgba(148, 163, 184, 0.12);
+}
+
+.category-count-note {
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
 
 .products-actions-bar {
     display: flex;
@@ -380,12 +453,13 @@ select.form-control option {
 }
 
 .mode-overall .prod-price-col,
-.mode-overall .product-line-total {
+.mode-overall .product-line-total,
+.mode-overall .category-subtotal {
     display: none;
 }
 
-.mode-overall .product-meta-row {
-    grid-template-columns: 95px minmax(0, 1fr);
+.mode-overall .product-row-main {
+    grid-template-columns: minmax(0, 1fr) 78px auto;
 }
 
 .overall-amount-wrap {
@@ -395,6 +469,14 @@ select.form-control option {
 
 .mode-overall .overall-amount-wrap {
     display: block;
+}
+
+/* Highlight last entry date inside Flatpickr */
+.flatpickr-day.fp-last-entry-day:not(.selected) {
+    border: 2px solid #d4af37 !important;
+    background: rgba(212, 175, 55, 0.14) !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
 }
 
 .avail-badge {
@@ -653,9 +735,11 @@ select.form-control option {
     .booking-header { padding: 0.8rem 1rem; }
     .booking-form-body { padding: 0.9rem 1rem 1.1rem; }
     .booking-page-title { font-size: 1.25rem; }
-    .form-row, .product-meta-row, .summary-layout { grid-template-columns: 1fr; }
-    .product-meta-row .form-group { margin-bottom: 0.6rem; }
-    .product-meta-row .form-col:last-child .form-group { margin-bottom: 0; }
+    .form-row, .summary-layout { grid-template-columns: 1fr; }
+    .product-row-main, .mode-overall .product-row-main { grid-template-columns: 1fr 1fr; }
+    .product-row-main .prod-dress-col { grid-column: 1 / -1; }
+    .product-row-main .product-row-side { grid-column: 1 / -1; justify-content: flex-end; min-height: auto; }
+    .category-head-right { margin-left: 0; width: 100%; justify-content: space-between; }
     .summary-ledger { border-left: none; border-top: 1px solid var(--border-line); padding-left: 0; padding-top: 0.75rem; }
     .contact-row { flex-direction: column; align-items: stretch; gap: 0.3rem; }
     .contact-row-actions { justify-content: flex-end; min-height: auto; }
@@ -698,7 +782,7 @@ select.form-control option {
                     <span class="label-note">10-digit loads profile &middot; select primary</span>
                 </label>
                 <div id="mobilesContainer" class="repeatable-list"></div>
-                <button type="button" class="btn-text-add" id="addMobileBtn">+ Add Mobile</button>
+                <button type="button" class="btn-text-add" id="addMobileBtn" tabindex="-1">+ Add Mobile</button>
                 <div class="field-error" id="errMobiles"></div>
             </div>
 
@@ -734,7 +818,7 @@ select.form-control option {
                     <span class="label-note">Select primary address</span>
                 </label>
                 <div id="addressesContainer" class="repeatable-list"></div>
-                <button type="button" class="btn-text-add" id="addAddressBtn">+ Add Address</button>
+                <button type="button" class="btn-text-add" id="addAddressBtn" tabindex="-1">+ Add Address</button>
                 <div class="field-error" id="errAddresses"></div>
             </div>
 
@@ -764,12 +848,12 @@ select.form-control option {
             </div>
             <div class="field-error" id="errDates"></div>
 
-            <div id="productsContainer" class="products-list"></div>
+            <div id="categoriesContainer" class="categories-list"></div>
             <div class="products-actions-bar">
-                <button type="button" class="btn-text-add" id="addProductBtn">+ Add Another Product</button>
+                <button type="button" class="btn-text-add" id="addCategoryBtn" tabindex="-1">+ Add Category</button>
                 <div class="pricing-mode-toggle" role="group" aria-label="Amount mode">
-                    <button type="button" class="mode-pill active" data-mode="per_item">Per Product Amount</button>
-                    <button type="button" class="mode-pill" data-mode="overall">Overall Amount</button>
+                    <button type="button" class="mode-pill active" data-mode="per_item" tabindex="-1">Per Product Amount</button>
+                    <button type="button" class="mode-pill" data-mode="overall" tabindex="-1">Overall Amount</button>
                 </div>
             </div>
             <div class="field-error" id="errProducts"></div>
@@ -816,6 +900,13 @@ select.form-control option {
 <script>
 const CYCLE_CATEGORIES = {{ costumes | tojson }};
 const ACTIVE_CYCLE_ID = {{ cycle_id | tojson }};
+const SERVER_LAST_START = {{ (last_entry_start_date or '') | tojson }};
+const SERVER_LAST_END = {{ (last_entry_end_date or '') | tojson }};
+const LAST_DATES_STORAGE_KEY = `fancy_last_dates_${ACTIVE_CYCLE_ID || 'default'}`;
+
+// Fast HTML option string cache for categories (computed once)
+const CATEGORY_OPTIONS_HTML = '<option value="">Select category</option>' +
+    CYCLE_CATEGORIES.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
 
 function escHtml(str) {
     return String(str || '')
@@ -834,17 +925,68 @@ function normalizeMobileClient(raw) {
     return digits;
 }
 
+function parseIsoDateLocal(isoStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || '').trim());
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function formatDateIsoLocal(dateObj) {
+    if (!dateObj || isNaN(dateObj.getTime())) return '';
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function loadStoredLastDates() {
+    let start = SERVER_LAST_START || '';
+    let end = SERVER_LAST_END || '';
+    if (!start) {
+        try {
+            const raw = localStorage.getItem(LAST_DATES_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.start_date) start = parsed.start_date;
+                if (parsed && parsed.end_date) end = parsed.end_date;
+            }
+        } catch (e) {}
+    }
+    return { start_date: start, end_date: end || start };
+}
+
+function saveStoredLastDates(startIso, endIso) {
+    try {
+        localStorage.setItem(LAST_DATES_STORAGE_KEY, JSON.stringify({
+            start_date: startIso || '',
+            end_date: endIso || startIso || ''
+        }));
+    } catch (e) {}
+}
+
+function buildDressOptionsHtml(items, selectedVal = '') {
+    const selLow = String(selectedVal || '').trim().toLowerCase();
+    const parts = ['<option value="">Select or type product</option>'];
+    let foundSel = false;
+    for (let i = 0; i < items.length; i++) {
+        const val = items[i];
+        const isSel = selLow && val.toLowerCase() === selLow;
+        if (isSel) foundSel = true;
+        parts.push(`<option value="${escHtml(val)}"${isSel ? ' selected' : ''}>${escHtml(val)}</option>`);
+    }
+    if (selectedVal && !foundSel) {
+        parts.push(`<option value="${escHtml(selectedVal)}" selected>${escHtml(selectedVal)}</option>`);
+    }
+    return parts.join('');
+}
+
 $(function () {
     $('#school').select2({ tags: true, placeholder: 'Search or type school name', width: '100%' });
 
-    if (window.initPlainDatePicker) {
-        window.initPlainDatePicker('#start_date', {
-            altInputClass: 'form-control plain-date-field date-picker-alt-input'
-        });
-        window.initPlainDatePicker('#end_date', {
-            altInputClass: 'form-control plain-date-field date-picker-alt-input'
-        });
-    }
+    const initialLastDates = loadStoredLastDates();
+    let lastEntryStartDate = initialLastDates.start_date;
+    let lastEntryEndDate = initialLastDates.end_date;
 
     const form = document.getElementById('fancyBookingForm');
     const nameInput = document.getElementById('name');
@@ -852,15 +994,114 @@ $(function () {
     const endDateInput = document.getElementById('end_date');
     const mobilesContainer = document.getElementById('mobilesContainer');
     const addressesContainer = document.getElementById('addressesContainer');
-    const productsContainer = document.getElementById('productsContainer');
+    const categoriesContainer = document.getElementById('categoriesContainer');
     const overallAmountInput = document.getElementById('overallAmountInput');
     const modePills = document.querySelectorAll('.mode-pill');
     const matchBanner = document.getElementById('customerMatchBanner');
     const submitBtn = document.getElementById('submitBtn');
 
+    // Open calendar directly at last entry date & highlight it
+    let startFp = null;
+    let endFp = null;
+    if (window.initPlainDatePicker) {
+        startFp = window.initPlainDatePicker('#start_date', {
+            altInputClass: 'form-control plain-date-field date-picker-alt-input',
+            onOpen: function (selectedDates, dateStr, instance) {
+                if ((!selectedDates || selectedDates.length === 0) && lastEntryStartDate) {
+                    const target = parseIsoDateLocal(lastEntryStartDate);
+                    if (target) instance.jumpToDate(target, false);
+                }
+            },
+            onDayCreate: function (dObj, dStr, fp, dayElem) {
+                if (lastEntryStartDate && formatDateIsoLocal(dayElem.dateObj) === lastEntryStartDate) {
+                    dayElem.classList.add('fp-last-entry-day');
+                    dayElem.title = 'Last entry start date';
+                }
+            }
+        });
+        endFp = window.initPlainDatePicker('#end_date', {
+            altInputClass: 'form-control plain-date-field date-picker-alt-input',
+            onOpen: function (selectedDates, dateStr, instance) {
+                if (!selectedDates || selectedDates.length === 0) {
+                    const targetIso = startDateInput.value || lastEntryEndDate || lastEntryStartDate;
+                    const target = parseIsoDateLocal(targetIso);
+                    if (target) instance.jumpToDate(target, false);
+                }
+            },
+            onDayCreate: function (dObj, dStr, fp, dayElem) {
+                const highlightIso = lastEntryEndDate || lastEntryStartDate;
+                if (highlightIso && formatDateIsoLocal(dayElem.dateObj) === highlightIso) {
+                    dayElem.classList.add('fp-last-entry-day');
+                    dayElem.title = 'Last entry end date';
+                }
+            }
+        });
+    }
+
     let lastLookedUpMobile = '';
-    let productSeq = 0;
+    let customerAbortCtrl = null;
+    let categorySeq = 0;
     let pricingMode = 'per_item';
+
+    // ── Instant Client-Side Product Cache (preloaded once in background) ──
+    const categoryProductsCache = new Map(); // cat label -> [dress names]
+    let bulkMapLoaded = false;
+
+    const bulkMapPromise = (async function preloadAllProductsMap() {
+        try {
+            const params = new URLSearchParams({ cycle_id: ACTIVE_CYCLE_ID || '' });
+            const res = await fetch(`/api/fancy/products_map?${params.toString()}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            const mapObj = data && data.products_by_category;
+            if (mapObj && typeof mapObj === 'object') {
+                Object.keys(mapObj).forEach(cat => {
+                    if (!categoryProductsCache.has(cat)) {
+                        categoryProductsCache.set(cat, Array.isArray(mapObj[cat]) ? mapObj[cat] : []);
+                    }
+                });
+                bulkMapLoaded = true;
+            }
+        } catch (err) {
+            console.warn('Background product preload skipped:', err);
+        }
+    })();
+
+    async function fetchProductsForCategory(cat) {
+        if (!cat) return [];
+        if (categoryProductsCache.has(cat)) {
+            return categoryProductsCache.get(cat);
+        }
+        if (!bulkMapLoaded) {
+            await bulkMapPromise;
+            if (categoryProductsCache.has(cat)) {
+                return categoryProductsCache.get(cat);
+            }
+        }
+        const params = new URLSearchParams({
+            category: cat,
+            cycle_id: ACTIVE_CYCLE_ID || ''
+        });
+        const res = await fetch(`/api/fancy/products?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'Failed to load products');
+        }
+        const list = (data.products || []).map(it => typeof it === 'string' ? it : it.dress).filter(Boolean);
+        categoryProductsCache.set(cat, list);
+        return list;
+    }
+
+    function addProductToClientCache(cat, dressName) {
+        if (!cat || !dressName) return;
+        const list = categoryProductsCache.get(cat) || [];
+        const exists = list.some(x => x.trim().toLowerCase() === dressName.trim().toLowerCase());
+        if (!exists) {
+            list.push(dressName);
+            list.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+            categoryProductsCache.set(cat, list);
+        }
+    }
 
     // ── Mobile Repeater ──────────────────────────────────────
     function addMobileRow(numberVal = '', isPrimary = false) {
@@ -872,10 +1113,10 @@ $(function () {
             </div>
             <div class="contact-row-actions">
                 <label class="primary-toggle">
-                    <input type="radio" name="primary_mobile" ${isPrimary ? 'checked' : ''}>
+                    <input type="radio" name="primary_mobile" tabindex="-1" ${isPrimary ? 'checked' : ''}>
                     Primary
                 </label>
-                <button type="button" class="btn-remove-sm remove-mobile-btn">Remove</button>
+                <button type="button" class="btn-remove-sm remove-mobile-btn" tabindex="-1">Remove</button>
             </div>
         `;
 
@@ -884,13 +1125,12 @@ $(function () {
 
         inp.addEventListener('input', function () {
             const cleaned = this.value.replace(/[^\d+\s-]/g, '');
-            this.value = cleaned;
+            if (this.value !== cleaned) this.value = cleaned;
             const norm = normalizeMobileClient(cleaned);
             if (norm.length === 10 && norm !== lastLookedUpMobile) {
                 lastLookedUpMobile = norm;
-                fetchCustomerData(norm);
+                fetchCustomerData(norm, inp);
             }
-            updateSummary();
         });
 
         remBtn.addEventListener('click', function () {
@@ -902,7 +1142,6 @@ $(function () {
                 if (firstRadio) firstRadio.checked = true;
             }
             syncRemoveButtons();
-            updateSummary();
         });
 
         mobilesContainer.appendChild(row);
@@ -910,6 +1149,7 @@ $(function () {
             row.querySelector('input[type="radio"]').checked = true;
         }
         syncRemoveButtons();
+        return inp;
     }
 
     // ── Address Repeater ─────────────────────────────────────
@@ -922,17 +1162,14 @@ $(function () {
             </div>
             <div class="contact-row-actions">
                 <label class="primary-toggle">
-                    <input type="radio" name="primary_address" ${isPrimary ? 'checked' : ''}>
+                    <input type="radio" name="primary_address" tabindex="-1" ${isPrimary ? 'checked' : ''}>
                     Primary
                 </label>
-                <button type="button" class="btn-remove-sm remove-address-btn">Remove</button>
+                <button type="button" class="btn-remove-sm remove-address-btn" tabindex="-1">Remove</button>
             </div>
         `;
 
-        const inp = row.querySelector('.address-input');
         const remBtn = row.querySelector('.remove-address-btn');
-
-        inp.addEventListener('input', updateSummary);
 
         remBtn.addEventListener('click', function () {
             if (addressesContainer.querySelectorAll('.address-row').length <= 1) return;
@@ -943,7 +1180,6 @@ $(function () {
                 if (firstRadio) firstRadio.checked = true;
             }
             syncRemoveButtons();
-            updateSummary();
         });
 
         addressesContainer.appendChild(row);
@@ -960,14 +1196,29 @@ $(function () {
         const aBtns = addressesContainer.querySelectorAll('.remove-address-btn');
         aBtns.forEach(b => b.disabled = (aBtns.length <= 1));
 
-        const pBtns = productsContainer.querySelectorAll('.remove-product-btn');
-        pBtns.forEach(b => b.disabled = (pBtns.length <= 1));
+        const catCards = categoriesContainer.querySelectorAll('.category-card');
+        catCards.forEach((card, idx) => {
+            const titleEl = card.querySelector('.category-card-title');
+            if (titleEl) titleEl.textContent = `Category ${idx + 1}`;
+            const remCatBtn = card.querySelector('.remove-category-btn');
+            if (remCatBtn) remCatBtn.disabled = (catCards.length <= 1);
+
+            const pRows = card.querySelectorAll('.product-row');
+            const pRemBtns = card.querySelectorAll('.remove-product-btn');
+            pRemBtns.forEach(b => b.disabled = (pRows.length <= 1));
+            const countNote = card.querySelector('.category-count-note');
+            if (countNote) countNote.textContent = `${pRows.length} product${pRows.length === 1 ? '' : 's'}`;
+        });
     }
 
-    // ── Existing Customer Autofill ───────────────────────────
-    async function fetchCustomerData(mobile) {
+    // ── Existing Customer Autofill (non-disruptive & abortable) ──
+    async function fetchCustomerData(mobile, activeInputEl) {
+        if (customerAbortCtrl) customerAbortCtrl.abort();
+        customerAbortCtrl = new AbortController();
         try {
-            const res = await fetch(`/get_customer?mobile=${encodeURIComponent(mobile)}`);
+            const res = await fetch(`/get_customer?mobile=${encodeURIComponent(mobile)}`, {
+                signal: customerAbortCtrl.signal
+            });
             const payload = await res.json();
             if (!payload.exists || !payload.data) return;
 
@@ -975,12 +1226,32 @@ $(function () {
             if (c.name) {
                 nameInput.value = c.name;
                 nameInput.classList.add('autofilled');
-                setTimeout(() => nameInput.classList.remove('autofilled'), 1800);
+                setTimeout(() => nameInput.classList.remove('autofilled'), 1400);
             }
 
             if (Array.isArray(c.mobiles) && c.mobiles.length > 0) {
-                mobilesContainer.innerHTML = '';
-                c.mobiles.forEach((m, idx) => addMobileRow(m.number || m, Boolean(m.is_primary || idx === 0)));
+                // Keep the currently focused mobile input alive so Tab/typing isn't interrupted
+                const existingInputs = Array.from(mobilesContainer.querySelectorAll('.mobile-input'));
+                const existingNums = new Set(existingInputs.map(el => normalizeMobileClient(el.value)).filter(Boolean));
+                c.mobiles.forEach((m, idx) => {
+                    const num = normalizeMobileClient(m.number || m);
+                    if (!num) return;
+                    if (!existingNums.has(num)) {
+                        addMobileRow(num, Boolean(m.is_primary && existingNums.size === 0));
+                        existingNums.add(num);
+                    } else if (m.is_primary) {
+                        const matchRow = Array.from(mobilesContainer.querySelectorAll('.mobile-row'))
+                            .find(r => normalizeMobileClient(r.querySelector('.mobile-input').value) === num);
+                        if (matchRow) {
+                            const radio = matchRow.querySelector('input[type="radio"]');
+                            if (radio) radio.checked = true;
+                        }
+                    }
+                });
+                // If user only had one empty input somehow, nothing extra happens
+                if (activeInputEl && document.activeElement === document.body) {
+                    activeInputEl.focus();
+                }
             }
 
             if (Array.isArray(c.addresses) && c.addresses.length > 0) {
@@ -990,88 +1261,118 @@ $(function () {
 
             matchBanner.innerHTML = `
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                <span><strong>Existing customer loaded:</strong> ${escHtml(c.name || mobile)} (${(c.mobiles || []).length} mobile(s), ${(c.addresses || []).length} address(es)). Select school separately if applicable.</span>
+                <span><strong>Existing customer loaded:</strong> ${escHtml(c.name || mobile)} (${(c.mobiles || []).length} mobile(s), ${(c.addresses || []).length} address(es)).</span>
             `;
             matchBanner.classList.add('show');
             updateSummary();
         } catch (err) {
+            if (err && err.name === 'AbortError') return;
             console.error('Autofill error:', err);
         }
     }
 
-    // ── Product Cards (Category Dropdown -> Respective Product Dropdown) ──
-    function addProductCard() {
-        productSeq += 1;
-        const card = document.createElement('div');
-        card.className = 'product-card';
-        card.dataset.cardId = String(productSeq);
+    // ── Sync newly added product across all dropdowns with the same category ──
+    function syncNewProductAcrossDropdowns(cat, savedDress, excludeSelect) {
+        categoriesContainer.querySelectorAll('.category-card').forEach(otherCard => {
+            const otherCatSel = otherCard.querySelector('.prod-category');
+            if (!otherCatSel || otherCatSel.value !== cat) return;
+            otherCard.querySelectorAll('.prod-dress').forEach(otherDress => {
+                if (otherDress === excludeSelect) return;
+                const already = Array.from(otherDress.options).some(
+                    o => o.value && o.value.trim().toLowerCase() === savedDress.toLowerCase()
+                );
+                if (!already) {
+                    otherDress.add(new Option(savedDress, savedDress, false, false));
+                }
+            });
+        });
+    }
 
-        const catOptions = CYCLE_CATEGORIES.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+    function setCardStatus(card, text, modeClass = 'loading', autoHideMs = 0) {
+        const badge = card.querySelector('.cat-status');
+        if (!badge) return;
+        if (!text) {
+            badge.style.display = 'none';
+            badge.textContent = '';
+            return;
+        }
+        badge.className = `avail-badge ${modeClass} cat-status`;
+        badge.textContent = text;
+        badge.style.display = 'inline-flex';
+        if (autoHideMs > 0) {
+            const captured = text;
+            setTimeout(() => {
+                if (badge.textContent === captured) {
+                    badge.style.display = 'none';
+                }
+            }, autoHideMs);
+        }
+    }
 
-        card.innerHTML = `
-            <div class="product-card-head">
-                <span class="product-card-title">Product #</span>
-                <div class="product-head-right">
+    // ── Category Card & Multi-Product Row Builder ────────────
+    function addProductRowToCard(card, focusNew = false) {
+        const catSel = card.querySelector('.prod-category');
+        const listEl = card.querySelector('.category-products-list');
+        const cat = catSel.value;
+
+        const row = document.createElement('div');
+        row.className = 'product-row';
+        row.innerHTML = `
+            <div class="product-row-main">
+                <div class="form-col prod-dress-col">
+                    <div class="form-group">
+                        <label class="form-label"><span>Dress / Product <span class="label-req">*</span></span></label>
+                        <select class="form-control prod-dress" required ${cat ? '' : 'disabled'}>
+                            <option value="">${cat ? 'Select or type product' : 'Select category first'}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-col">
+                    <div class="form-group">
+                        <label class="form-label"><span>Qty <span class="label-req">*</span></span></label>
+                        <input type="number" class="form-control prod-qty" min="1" step="1" value="1" required>
+                    </div>
+                </div>
+                <div class="form-col prod-price-col">
+                    <div class="form-group">
+                        <label class="form-label"><span>Unit Price (&#8377;)</span></label>
+                        <input type="number" class="form-control prod-price" min="0" step="1" value="0">
+                    </div>
+                </div>
+                <div class="product-row-side">
                     <span class="product-line-total">&#8377;0.00</span>
-                    <button type="button" class="btn-remove-sm remove-product-btn">Remove</button>
+                    <button type="button" class="btn-remove-sm remove-product-btn" tabindex="-1" title="Remove product">&#10005;</button>
                 </div>
             </div>
-            <div class="product-card-body">
-                <div class="form-row">
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label class="form-label"><span>Category <span class="label-req">*</span></span></label>
-                            <select class="form-control prod-category" required>
-                                <option value="">Select category</option>
-                                ${catOptions}
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label class="form-label"><span>Dress / Product <span class="label-req">*</span></span></label>
-                            <select class="form-control prod-dress" required disabled>
-                                <option value="">Select category first</option>
-                            </select>
-                            <div class="avail-badge loading prod-status" style="display:none;"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="product-meta-row">
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label class="form-label"><span>Qty <span class="label-req">*</span></span></label>
-                            <input type="number" class="form-control prod-qty" min="1" step="1" value="1" required>
-                        </div>
-                    </div>
-                    <div class="form-col prod-price-col">
-                        <div class="form-group">
-                            <label class="form-label"><span>Unit Price (&#8377;)</span></label>
-                            <input type="number" class="form-control prod-price" min="0" step="1" value="0">
-                        </div>
-                    </div>
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label class="form-label"><span>Additional Details</span></label>
-                            <input type="text" class="form-control prod-details" placeholder="Size, color, accessories, or notes">
-                        </div>
-                    </div>
-                </div>
+            <div class="product-row-details">
+                <input type="text" class="form-control prod-details" placeholder="Additional details (size, color, accessories, or notes)">
             </div>
         `;
 
-        const catSel = card.querySelector('.prod-category');
-        const dressSel = card.querySelector('.prod-dress');
-        const qtyInput = card.querySelector('.prod-qty');
-        const priceInput = card.querySelector('.prod-price');
-        const statusBadge = card.querySelector('.prod-status');
-        const remBtn = card.querySelector('.remove-product-btn');
+        const dressSel = row.querySelector('.prod-dress');
+        const qtyInput = row.querySelector('.prod-qty');
+        const priceInput = row.querySelector('.prod-price');
+        const detailsInput = row.querySelector('.prod-details');
+        const remBtn = row.querySelector('.remove-product-btn');
 
-        $(catSel).select2({ placeholder: 'Select category', width: '100%' });
+        // Populate synchronously from cache if category is already selected
+        if (cat && categoryProductsCache.has(cat)) {
+            dressSel.innerHTML = buildDressOptionsHtml(categoryProductsCache.get(cat));
+            dressSel.disabled = false;
+        } else if (cat) {
+            fetchProductsForCategory(cat)
+                .then(items => {
+                    if (catSel.value === cat) {
+                        dressSel.innerHTML = buildDressOptionsHtml(items, dressSel.value);
+                        dressSel.disabled = false;
+                    }
+                })
+                .catch(err => setCardStatus(card, err.message || 'Error loading products', 'bad'));
+        }
+
         $(dressSel).select2({
             tags: true,
-            placeholder: 'Select or type product',
+            placeholder: cat ? 'Select or type product' : 'Select category first',
             width: '100%',
             createTag: function (params) {
                 const term = $.trim(params.term).replace(/\s+/g, ' ');
@@ -1093,117 +1394,48 @@ $(function () {
         });
 
         async function saveNewProductToCategory(newDress) {
-            const cat = catSel.value;
-            if (!cat || !newDress) return;
+            const activeCat = catSel.value;
+            if (!activeCat || !newDress) return;
 
             const opt = Array.from(dressSel.options).find(o => o.value === newDress);
             if (opt) opt.textContent = newDress;
             $(dressSel).trigger('change.select2');
 
-            statusBadge.className = 'avail-badge loading prod-status';
-            statusBadge.textContent = `Adding "${newDress}" to ${cat}...`;
-            statusBadge.style.display = 'inline-flex';
+            addProductToClientCache(activeCat, newDress);
+            syncNewProductAcrossDropdowns(activeCat, newDress, dressSel);
+
+            setCardStatus(card, `Adding "${newDress}" to ${activeCat}...`, 'loading');
 
             try {
                 const res = await fetch('/api/fancy/products', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        category: cat,
+                        category: activeCat,
                         dress: newDress,
                         cycle_id: ACTIVE_CYCLE_ID || ''
                     })
                 });
                 const data = await res.json();
                 if (!res.ok) {
-                    statusBadge.className = 'avail-badge bad prod-status';
-                    statusBadge.textContent = data.error || 'Could not save product to dropdown';
+                    setCardStatus(card, data.error || 'Could not save product to dropdown', 'bad');
                     return;
                 }
-
                 const savedDress = data.dress || newDress;
-                const savedCat = data.category || cat;
-
+                const savedCat = data.category || activeCat;
                 if (opt) {
                     opt.value = savedDress;
                     opt.textContent = savedDress;
                 }
-
-                // Sync the newly added product into any other product card with the same category
-                productsContainer.querySelectorAll('.product-card').forEach(otherCard => {
-                    if (otherCard === card) return;
-                    const otherCat = otherCard.querySelector('.prod-category');
-                    const otherDress = otherCard.querySelector('.prod-dress');
-                    if (otherCat && otherDress && otherCat.value === cat) {
-                        const already = Array.from(otherDress.options).some(
-                            o => o.value && o.value.trim().toLowerCase() === savedDress.toLowerCase()
-                        );
-                        if (!already) {
-                            $(otherDress).append(new Option(savedDress, savedDress, false, false));
-                        }
-                    }
-                });
-
-                statusBadge.className = 'avail-badge ok prod-status';
-                statusBadge.textContent = `Added "${savedDress}" to ${savedCat}`;
-                setTimeout(() => {
-                    if (statusBadge.textContent === `Added "${savedDress}" to ${savedCat}`) {
-                        statusBadge.style.display = 'none';
-                    }
-                }, 2600);
+                addProductToClientCache(activeCat, savedDress);
+                syncNewProductAcrossDropdowns(activeCat, savedDress, dressSel);
+                setCardStatus(card, `Added "${savedDress}" to ${savedCat}`, 'ok', 2200);
             } catch (err) {
                 console.error('Save product error:', err);
-                statusBadge.className = 'avail-badge bad prod-status';
-                statusBadge.textContent = 'Network error saving product';
+                setCardStatus(card, 'Network error saving product', 'bad');
             }
         }
 
-        async function loadCategoryProducts() {
-            const cat = catSel.value;
-            if (!cat) {
-                $(dressSel).empty().append(new Option('Select category first', '', true, true)).prop('disabled', true).trigger('change');
-                statusBadge.style.display = 'none';
-                updateSummary();
-                return;
-            }
-
-            $(dressSel).prop('disabled', true);
-            statusBadge.className = 'avail-badge loading prod-status';
-            statusBadge.textContent = 'Loading products...';
-            statusBadge.style.display = 'inline-flex';
-
-            const params = new URLSearchParams({
-                category: cat,
-                cycle_id: ACTIVE_CYCLE_ID || ''
-            });
-
-            try {
-                const res = await fetch(`/api/fancy/products?${params.toString()}`);
-                const data = await res.json();
-                if (!res.ok) {
-                    statusBadge.className = 'avail-badge bad prod-status';
-                    statusBadge.textContent = data.error || 'Failed to load products';
-                    $(dressSel).empty().append(new Option('Unavailable', '', true, true)).trigger('change');
-                    return;
-                }
-
-                const items = data.products || [];
-                const $d = $(dressSel);
-                $d.empty().append(new Option('Select or type product', '', true, true));
-                items.forEach(item => {
-                    $d.append(new Option(item.dress, item.dress, false, false));
-                });
-                $d.prop('disabled', false).trigger('change');
-                statusBadge.style.display = 'none';
-            } catch (err) {
-                console.error('Product load error:', err);
-                statusBadge.className = 'avail-badge bad prod-status';
-                statusBadge.textContent = 'Network error loading products';
-            }
-            updateSummary();
-        }
-
-        $(catSel).on('change', loadCategoryProducts);
         $(dressSel).on('select2:select', function (e) {
             const data = e && e.params && e.params.data;
             if (data && data.newTag) {
@@ -1214,36 +1446,148 @@ $(function () {
         $(dressSel).on('change', updateSummary);
         qtyInput.addEventListener('input', updateSummary);
         priceInput.addEventListener('input', updateSummary);
-        card.querySelector('.prod-details').addEventListener('input', updateSummary);
+        detailsInput.addEventListener('input', updateSummary);
 
         remBtn.addEventListener('click', function () {
-            if (productsContainer.querySelectorAll('.product-card').length <= 1) return;
-            if (!confirm('Remove this product from the booking?')) return;
-            $(catSel).select2('destroy');
-            $(dressSel).select2('destroy');
-            card.remove();
-            renumberProductCards();
+            if (listEl.querySelectorAll('.product-row').length <= 1) return;
+            if ($(dressSel).data('select2')) $(dressSel).select2('destroy');
+            row.remove();
             syncRemoveButtons();
             updateSummary();
         });
 
-        productsContainer.appendChild(card);
-        renumberProductCards();
+        listEl.appendChild(row);
         syncRemoveButtons();
         updateSummary();
+
+        if (focusNew && cat && !dressSel.disabled) {
+            setTimeout(() => $(dressSel).select2('open'), 0);
+        }
+        return row;
     }
 
-    function renumberProductCards() {
-        const cards = productsContainer.querySelectorAll('.product-card');
-        cards.forEach((c, idx) => {
-            c.querySelector('.product-card-title').textContent = `Product ${idx + 1}`;
+    function addCategoryCard(focusCat = false) {
+        categorySeq += 1;
+        const card = document.createElement('div');
+        card.className = 'category-card';
+        card.dataset.cardId = String(categorySeq);
+
+        card.innerHTML = `
+            <div class="category-card-head">
+                <span class="category-card-title">Category #</span>
+                <div class="cat-select-wrap">
+                    <select class="form-control prod-category" required>
+                        ${CATEGORY_OPTIONS_HTML}
+                    </select>
+                </div>
+                <div class="category-head-right">
+                    <span class="category-subtotal">&#8377;0.00</span>
+                    <button type="button" class="btn-remove-sm remove-category-btn" tabindex="-1">Remove Category</button>
+                </div>
+            </div>
+            <div class="avail-badge loading cat-status" style="display:none; margin: -0.2rem 0 0.45rem;"></div>
+            <div class="category-products-list"></div>
+            <div class="category-card-foot">
+                <button type="button" class="btn-text-add add-cat-product-btn" tabindex="-1">+ Add Product</button>
+                <span class="category-count-note">1 product</span>
+            </div>
+        `;
+
+        const catSel = card.querySelector('.prod-category');
+        const remCatBtn = card.querySelector('.remove-category-btn');
+        const addProdBtn = card.querySelector('.add-cat-product-btn');
+
+        $(catSel).select2({ placeholder: 'Select category', width: '100%' });
+
+        async function onCategoryChanged() {
+            const cat = catSel.value;
+            const dressSelects = card.querySelectorAll('.prod-dress');
+            if (!cat) {
+                dressSelects.forEach(ds => {
+                    ds.innerHTML = '<option value="">Select category first</option>';
+                    ds.disabled = true;
+                    $(ds).val('').trigger('change.select2');
+                });
+                setCardStatus(card, '');
+                updateSummary();
+                return;
+            }
+
+            // Fast synchronous path if already cached
+            if (categoryProductsCache.has(cat)) {
+                const optsHtml = buildDressOptionsHtml(categoryProductsCache.get(cat));
+                dressSelects.forEach(ds => {
+                    ds.innerHTML = optsHtml;
+                    ds.disabled = false;
+                    $(ds).val('').trigger('change.select2');
+                });
+                setCardStatus(card, '');
+                updateSummary();
+                return;
+            }
+
+            dressSelects.forEach(ds => { ds.disabled = true; });
+            setCardStatus(card, 'Loading products...', 'loading');
+            try {
+                const items = await fetchProductsForCategory(cat);
+                if (catSel.value !== cat) return;
+                const optsHtml = buildDressOptionsHtml(items);
+                card.querySelectorAll('.prod-dress').forEach(ds => {
+                    ds.innerHTML = optsHtml;
+                    ds.disabled = false;
+                    $(ds).val('').trigger('change.select2');
+                });
+                setCardStatus(card, '');
+            } catch (err) {
+                console.error('Product load error:', err);
+                setCardStatus(card, err.message || 'Network error loading products', 'bad');
+                card.querySelectorAll('.prod-dress').forEach(ds => {
+                    ds.innerHTML = '<option value="">Unavailable</option>';
+                    $(ds).val('').trigger('change.select2');
+                });
+            }
+            updateSummary();
+        }
+
+        $(catSel).on('change', onCategoryChanged);
+
+        addProdBtn.addEventListener('click', function () {
+            if (!catSel.value) {
+                setCardStatus(card, 'Select a category first before adding another product.', 'bad', 2200);
+                $(catSel).select2('open');
+                return;
+            }
+            addProductRowToCard(card, true);
         });
+
+        remCatBtn.addEventListener('click', function () {
+            if (categoriesContainer.querySelectorAll('.category-card').length <= 1) return;
+            const hasContent = Array.from(card.querySelectorAll('.prod-dress, .prod-details'))
+                .some(el => String(el.value || '').trim() !== '');
+            if (hasContent && !confirm('Remove this category and all its products?')) return;
+            card.querySelectorAll('.prod-category, .prod-dress').forEach(el => {
+                if ($(el).data('select2')) $(el).select2('destroy');
+            });
+            card.remove();
+            syncRemoveButtons();
+            updateSummary();
+        });
+
+        categoriesContainer.appendChild(card);
+        addProductRowToCard(card, false);
+        syncRemoveButtons();
+        updateSummary();
+
+        if (focusCat) {
+            setTimeout(() => $(catSel).select2('open'), 0);
+        }
+        return card;
     }
 
     startDateInput.addEventListener('change', function () {
         if (endDateInput.value && endDateInput.value < this.value) {
             endDateInput.value = this.value;
-            if (endDateInput._flatpickrInstance) endDateInput._flatpickrInstance.setDate(this.value, false);
+            if (endFp) endFp.setDate(this.value, false);
         }
     });
 
@@ -1259,9 +1603,9 @@ $(function () {
             const curOverall = parseFloat(overallAmountInput.value || '0') || 0;
             if (curOverall === 0) {
                 let itemsSum = 0;
-                productsContainer.querySelectorAll('.product-card').forEach(card => {
-                    const qty = Math.max(1, parseInt(card.querySelector('.prod-qty').value || '1', 10));
-                    const price = Math.max(0, parseFloat(card.querySelector('.prod-price').value || '0'));
+                categoriesContainer.querySelectorAll('.product-row').forEach(row => {
+                    const qty = Math.max(1, parseInt(row.querySelector('.prod-qty').value || '1', 10));
+                    const price = Math.max(0, parseFloat(row.querySelector('.prod-price').value || '0'));
                     itemsSum += qty * price;
                 });
                 if (itemsSum > 0) overallAmountInput.value = String(itemsSum);
@@ -1274,33 +1618,45 @@ $(function () {
         btn.addEventListener('click', () => setPricingMode(btn.dataset.mode));
     });
 
-    nameInput.addEventListener('input', updateSummary);
+    nameInput.addEventListener('input', () => {
+        document.getElementById('sumCustomer').textContent = nameInput.value.trim() || '—';
+    });
     overallAmountInput.addEventListener('input', updateSummary);
 
     function updateSummary() {
         document.getElementById('sumCustomer').textContent = nameInput.value.trim() || '—';
         let itemsTotal = 0;
         const linesHtml = [];
+        let itemIdx = 0;
 
-        productsContainer.querySelectorAll('.product-card').forEach((card, idx) => {
+        categoriesContainer.querySelectorAll('.category-card').forEach(card => {
             const cat = card.querySelector('.prod-category').value;
-            const dress = (card.querySelector('.prod-dress').value || '').trim();
-            const qty = Math.max(1, parseInt(card.querySelector('.prod-qty').value || '1', 10));
-            const price = Math.max(0, parseFloat(card.querySelector('.prod-price').value || '0'));
-            const lineTotal = qty * price;
-            const lineBadge = card.querySelector('.product-line-total');
-            if (lineBadge) lineBadge.textContent = `₹${lineTotal.toFixed(2)}`;
+            let catSubtotal = 0;
 
-            if (cat && dress) {
-                itemsTotal += lineTotal;
-                const amtHtml = pricingMode === 'overall' ? '' : `<strong>&#8377;${lineTotal.toFixed(2)}</strong>`;
-                linesHtml.push(`
-                    <div class="summary-item-row">
-                        <span>${idx + 1}. ${escHtml(cat)} &mdash; ${escHtml(dress)} &times; ${qty}</span>
-                        ${amtHtml}
-                    </div>
-                `);
-            }
+            card.querySelectorAll('.product-row').forEach(row => {
+                const dress = (row.querySelector('.prod-dress').value || '').trim();
+                const qty = Math.max(1, parseInt(row.querySelector('.prod-qty').value || '1', 10));
+                const price = Math.max(0, parseFloat(row.querySelector('.prod-price').value || '0'));
+                const lineTotal = qty * price;
+                const lineBadge = row.querySelector('.product-line-total');
+                if (lineBadge) lineBadge.textContent = `₹${lineTotal.toFixed(2)}`;
+
+                catSubtotal += lineTotal;
+                if (cat && dress) {
+                    itemIdx += 1;
+                    itemsTotal += lineTotal;
+                    const amtHtml = pricingMode === 'overall' ? '' : `<strong>&#8377;${lineTotal.toFixed(2)}</strong>`;
+                    linesHtml.push(`
+                        <div class="summary-item-row">
+                            <span>${itemIdx}. ${escHtml(cat)} &mdash; ${escHtml(dress)} &times; ${qty}</span>
+                            ${amtHtml}
+                        </div>
+                    `);
+                }
+            });
+
+            const catBadge = card.querySelector('.category-subtotal');
+            if (catBadge) catBadge.textContent = `₹${catSubtotal.toFixed(2)}`;
         });
 
         const total = pricingMode === 'overall'
@@ -1313,9 +1669,12 @@ $(function () {
     }
 
     // ── Buttons ──────────────────────────────────────────────
-    document.getElementById('addMobileBtn').addEventListener('click', () => addMobileRow('', false));
+    document.getElementById('addMobileBtn').addEventListener('click', () => {
+        const inp = addMobileRow('', false);
+        if (inp) inp.focus();
+    });
     document.getElementById('addAddressBtn').addEventListener('click', () => addAddressRow('', false));
-    document.getElementById('addProductBtn').addEventListener('click', addProductCard);
+    document.getElementById('addCategoryBtn').addEventListener('click', () => addCategoryCard(true));
 
     // ── Alert Helper ─────────────────────────────────────────
     function showAlert(msgHtml, type) {
@@ -1325,9 +1684,7 @@ $(function () {
     }
 
     function clearErrors() {
-        document.querySelectorAll('.field-error').forEach(el => {
-            el.classList.remove('show');
-        });
+        document.querySelectorAll('.field-error').forEach(el => el.classList.remove('show'));
         document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
     }
 
@@ -1395,56 +1752,68 @@ $(function () {
         }
 
         // Dates
-        if (!startDateInput.value || !endDateInput.value) {
+        const submittedStart = startDateInput.value;
+        const submittedEnd = endDateInput.value;
+        if (!submittedStart || !submittedEnd) {
             showFieldErr('errDates', 'Start date and end date are required.');
             hasErr = true;
-        } else if (startDateInput.value > endDateInput.value) {
+        } else if (submittedStart > submittedEnd) {
             showFieldErr('errDates', 'End date must be on or after start date.');
             hasErr = true;
         }
 
-        // Products
+        // Products grouped by category card -> flat backend products array
         const products = [];
         const seenProdKeys = new Set();
         let computedTotal = 0;
-        productsContainer.querySelectorAll('.product-card').forEach((card, idx) => {
+        let lineNum = 0;
+        categoriesContainer.querySelectorAll('.category-card').forEach((card, cIdx) => {
             const cat = (card.querySelector('.prod-category').value || '').trim();
-            const dress = (card.querySelector('.prod-dress').value || '').trim();
-            const qty = parseInt(card.querySelector('.prod-qty').value || '1', 10);
-            const unitPrice = parseFloat(card.querySelector('.prod-price').value || '0');
-            const details = card.querySelector('.prod-details').value.trim();
+            const rows = card.querySelectorAll('.product-row');
+            if (!cat) {
+                showFieldErr('errProducts', `Category ${cIdx + 1}: Please select a category.`);
+                hasErr = true;
+                return;
+            }
+            rows.forEach((row, rIdx) => {
+                lineNum += 1;
+                const dress = (row.querySelector('.prod-dress').value || '').trim();
+                const qty = parseInt(row.querySelector('.prod-qty').value || '1', 10);
+                const unitPrice = parseFloat(row.querySelector('.prod-price').value || '0');
+                const details = row.querySelector('.prod-details').value.trim();
 
-            if (!cat || !dress) {
-                showFieldErr('errProducts', `Product ${idx + 1}: Please select both category and dress/product.`);
-                hasErr = true;
-                return;
-            }
-            if (isNaN(qty) || qty < 1) {
-                showFieldErr('errProducts', `Product ${idx + 1}: Quantity must be at least 1.`);
-                hasErr = true;
-                return;
-            }
-            if (pricingMode !== 'overall' && (isNaN(unitPrice) || unitPrice < 0)) {
-                showFieldErr('errProducts', `Product ${idx + 1}: Unit price cannot be negative.`);
-                hasErr = true;
-                return;
-            }
-            const dupKey = `${cat.toLowerCase()}::${dress.toLowerCase()}::${details.toLowerCase()}`;
-            if (seenProdKeys.has(dupKey)) {
-                showFieldErr('errProducts', `Duplicate product "${dress}" in "${cat}". Increase quantity instead.`);
-                hasErr = true;
-                return;
-            }
-            seenProdKeys.add(dupKey);
-            const effUnitPrice = pricingMode === 'overall' ? 0 : unitPrice;
-            computedTotal += qty * effUnitPrice;
-            products.push({
-                category: cat,
-                dress: dress,
-                quantity: qty,
-                unit_price: effUnitPrice,
-                details: details,
-                cycle_id: ACTIVE_CYCLE_ID
+                if (!dress) {
+                    showFieldErr('errProducts', `Category ${cIdx + 1}, Product ${rIdx + 1}: Please select a dress/product.`);
+                    hasErr = true;
+                    return;
+                }
+                if (isNaN(qty) || qty < 1) {
+                    showFieldErr('errProducts', `Category ${cIdx + 1}, Product ${rIdx + 1}: Quantity must be at least 1.`);
+                    hasErr = true;
+                    return;
+                }
+                if (pricingMode !== 'overall' && (isNaN(unitPrice) || unitPrice < 0)) {
+                    showFieldErr('errProducts', `Category ${cIdx + 1}, Product ${rIdx + 1}: Unit price cannot be negative.`);
+                    hasErr = true;
+                    return;
+                }
+                const dupKey = `${cat.toLowerCase()}::${dress.toLowerCase()}::${details.toLowerCase()}`;
+                if (seenProdKeys.has(dupKey)) {
+                    showFieldErr('errProducts', `Duplicate product "${dress}" in "${cat}". Increase quantity instead.`);
+                    hasErr = true;
+                    return;
+                }
+                seenProdKeys.add(dupKey);
+                const effUnitPrice = pricingMode === 'overall' ? 0 : unitPrice;
+                computedTotal += qty * effUnitPrice;
+                products.push({
+                    category: cat,
+                    dress: dress,
+                    quantity: qty,
+                    unit_price: effUnitPrice,
+                    details: details,
+                    cycle_id: ACTIVE_CYCLE_ID
+                });
             });
         });
         if (!hasErr && products.length === 0) {
@@ -1473,8 +1842,8 @@ $(function () {
             mobiles: mobiles,
             addresses: addresses,
             school: $('#school').val() || '',
-            start_date: startDateInput.value,
-            end_date: endDateInput.value,
+            start_date: submittedStart,
+            end_date: submittedEnd,
             pricing_mode: pricingMode,
             overall_amount: pricingMode === 'overall' ? overallAmt : computedTotal,
             products: products,
@@ -1499,6 +1868,13 @@ $(function () {
                 return;
             }
 
+            // Update last entry dates immediately for the next booking's calendar
+            lastEntryStartDate = resData.last_entry_start_date || submittedStart;
+            lastEntryEndDate = resData.last_entry_end_date || submittedEnd;
+            saveStoredLastDates(lastEntryStartDate, lastEntryEndDate);
+            if (startFp) startFp.redraw();
+            if (endFp) endFp.redraw();
+
             const primaryMob = (mobiles.find(m => m.is_primary) || mobiles[0]).number;
             const fullBillUrl = window.location.origin + (resData.bill_url || '');
             const waText = encodeURIComponent(
@@ -1519,23 +1895,24 @@ $(function () {
 
             // Reset form for next booking
             form.reset();
-            if (startDateInput._flatpickrInstance) startDateInput._flatpickrInstance.clear();
-            if (endDateInput._flatpickrInstance) endDateInput._flatpickrInstance.clear();
+            if (startFp) startFp.clear();
+            if (endFp) endFp.clear();
             $('#school').val(null).trigger('change');
             mobilesContainer.innerHTML = '';
             addressesContainer.innerHTML = '';
-            productsContainer.querySelectorAll('.prod-category, .prod-dress').forEach(el => {
+            categoriesContainer.querySelectorAll('.prod-category, .prod-dress').forEach(el => {
                 if ($(el).data('select2')) $(el).select2('destroy');
             });
-            productsContainer.innerHTML = '';
+            categoriesContainer.innerHTML = '';
             matchBanner.classList.remove('show');
             lastLookedUpMobile = '';
             overallAmountInput.value = '0';
             setPricingMode('per_item');
-            addMobileRow('', true);
+            const firstMob = addMobileRow('', true);
             addAddressRow('', true);
-            addProductCard();
+            addCategoryCard(false);
             updateSummary();
+            if (firstMob) firstMob.focus();
         } catch (err) {
             console.error('Submit error:', err);
             showAlert('<strong>Network error while submitting booking.</strong>', 'danger');
@@ -1546,9 +1923,10 @@ $(function () {
     });
 
     // Initial rows
-    addMobileRow('', true);
+    const firstMob = addMobileRow('', true);
     addAddressRow('', true);
-    addProductCard();
+    addCategoryCard(false);
+    if (firstMob) firstMob.focus();
 });
 </script>
 {% endblock %}

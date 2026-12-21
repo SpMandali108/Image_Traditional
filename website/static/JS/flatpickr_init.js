@@ -13,9 +13,9 @@
     const footer = document.createElement('div');
     footer.className = 'flatpickr-footer-bar';
     footer.innerHTML = `
-      <button type="button" class="fp-btn-today">Today</button>
-      <button type="button" class="fp-btn-clear">Clear</button>
-      <button type="button" class="fp-btn-close">Done</button>
+      <button type="button" class="fp-btn-today" tabindex="-1">Today</button>
+      <button type="button" class="fp-btn-clear" tabindex="-1">Clear</button>
+      <button type="button" class="fp-btn-close" tabindex="-1">Done</button>
     `;
 
     footer.querySelector('.fp-btn-today').addEventListener('click', function(e) {
@@ -89,6 +89,7 @@
 
     if (opts.minDate) config.minDate = opts.minDate;
     if (opts.maxDate) config.maxDate = opts.maxDate;
+    if (typeof opts.onDayCreate === 'function') config.onDayCreate = opts.onDayCreate;
 
     const fp = flatpickr(el, config);
     el._flatpickrInstance = fp;

@@ -372,10 +372,11 @@ def lookup_navaratri_customer_autocomplete(raw_mobile, target_db=None, current_c
 
     # 3. Fallback: Search across all cycle collections in navaratri_cycles
     try:
+        existing_cols = set(database.list_collection_names())
         cycles_col = database["navaratri_cycles"]
         for c in cycles_col.find():
             c_name = c.get("collection_name")
-            if c_name and c_name in database.list_collection_names():
+            if c_name and c_name in existing_cols:
                 doc = database[c_name].find_one(mob_query)
                 if doc:
                     name = doc.get("Name") or doc.get("name", "")
@@ -530,9 +531,10 @@ def lookup_fancy_customer_autocomplete(raw_mobile, target_db=None):
 
     # 2. Search fancy cycles
     try:
+        existing_cols = set(database.list_collection_names())
         for c in database["fancy_cycles"].find().sort("created_at", -1):
             c_name = c.get("collection_name")
-            if c_name and c_name in database.list_collection_names():
+            if c_name and c_name in existing_cols:
                 doc = database[c_name].find_one(fancy_mob_query)
                 if doc:
                     payload = _enrich_customer_payload(doc, mobile)
