@@ -1109,7 +1109,7 @@ $(function () {
         row.className = 'contact-row mobile-row';
         row.innerHTML = `
             <div class="contact-input-wrap">
-                <input type="tel" class="form-control mobile-input" maxlength="14" placeholder="10-digit mobile number" value="${escHtml(numberVal)}">
+                <input type="tel" class="form-control mobile-input" maxlength="10" inputmode="numeric" pattern="\d{10}" placeholder="10-digit mobile number" value="${escHtml(normalizeMobileClient(numberVal).slice(0, 10))}">
             </div>
             <div class="contact-row-actions">
                 <label class="primary-toggle">
@@ -1123,13 +1123,22 @@ $(function () {
         const inp = row.querySelector('.mobile-input');
         const remBtn = row.querySelector('.remove-mobile-btn');
 
+        inp.addEventListener('paste', function (e) {
+            const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+            if (pasted) {
+                e.preventDefault();
+                const norm = normalizeMobileClient(pasted).slice(0, 10);
+                this.value = norm;
+                this.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+
         inp.addEventListener('input', function () {
-            const cleaned = this.value.replace(/[^\d+\s-]/g, '');
+            const cleaned = this.value.replace(/\D/g, '').slice(0, 10);
             if (this.value !== cleaned) this.value = cleaned;
-            const norm = normalizeMobileClient(cleaned);
-            if (norm.length === 10 && norm !== lastLookedUpMobile) {
-                lastLookedUpMobile = norm;
-                fetchCustomerData(norm, inp);
+            if (cleaned.length === 10 && cleaned !== lastLookedUpMobile) {
+                lastLookedUpMobile = cleaned;
+                fetchCustomerData(cleaned, inp);
             }
         });
 

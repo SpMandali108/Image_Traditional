@@ -539,7 +539,7 @@ textarea.modal-input { resize: vertical; min-height: 80px; }
                 </div>
                 <div class="modal-field">
                     <label class="modal-label">Mobile</label>
-                    <input id="editMobile" class="modal-input" placeholder="Mobile number">
+                    <input id="editMobile" type="tel" class="modal-input" maxlength="10" inputmode="numeric" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="10-digit mobile number">
                 </div>
             </div>
             <div class="modal-row">
