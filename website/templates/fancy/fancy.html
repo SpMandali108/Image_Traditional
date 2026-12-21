@@ -471,12 +471,25 @@ select.form-control option {
     display: block;
 }
 
-/* Highlight last entry date inside Flatpickr */
+/* Highlight last entry date & active keyboard cursor inside Flatpickr */
 .flatpickr-day.fp-last-entry-day:not(.selected) {
     border: 2px solid #d4af37 !important;
     background: rgba(212, 175, 55, 0.14) !important;
     color: #0f172a !important;
     font-weight: 700 !important;
+}
+
+.flatpickr-day.fp-kb-focus {
+    outline: none !important;
+    box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #d4af37 !important;
+    font-weight: 700 !important;
+    z-index: 2;
+}
+
+.flatpickr-day.fp-kb-focus:not(.selected) {
+    background: rgba(212, 175, 55, 0.34) !important;
+    border-color: #b8941e !important;
+    color: #0f172a !important;
 }
 
 .avail-badge {
@@ -1000,42 +1013,167 @@ $(function () {
     const matchBanner = document.getElementById('customerMatchBanner');
     const submitBtn = document.getElementById('submitBtn');
 
-    // Open calendar directly at last entry date & highlight it
+    // Open calendar directly at last entry date, highlight it, and enable full keyboard nav
     let startFp = null;
     let endFp = null;
+
+    function cloneLocalDate(d) {
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function addDaysLocal(d, days) {
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+    }
+
+    function getStartAnchorDate(fp) {
+        if (fp && fp.selectedDates && fp.selectedDates.length > 0) {
+            return cloneLocalDate(fp.selectedDates[0]);
+        }
+        return parseIsoDateLocal(lastEntryStartDate) || cloneLocalDate(new Date());
+    }
+
+    function getEndAnchorDate(fp) {
+        if (fp && fp.selectedDates && fp.selectedDates.length > 0) {
+            return cloneLocalDate(fp.selectedDates[0]);
+        }
+        return parseIsoDateLocal(startDateInput.value || lastEntryEndDate || lastEntryStartDate) || cloneLocalDate(new Date());
+    }
+
+    function paintKbCursor(fp) {
+        if (!fp || !fp.daysContainer) return;
+        const targetIso = fp._kbCursorDate ? formatDateIsoLocal(fp._kbCursorDate) : '';
+        fp.daysContainer.querySelectorAll('.flatpickr-day.fp-kb-focus').forEach(el => {
+            el.classList.remove('fp-kb-focus');
+        });
+        if (!targetIso) return;
+        const days = fp.daysContainer.querySelectorAll('.flatpickr-day');
+        for (let i = 0; i < days.length; i++) {
+            const el = days[i];
+            if (el.dateObj && formatDateIsoLocal(el.dateObj) === targetIso) {
+                el.classList.add('fp-kb-focus');
+                break;
+            }
+        }
+    }
+
+    function attachCalendarKeyboardNav(fp, getAnchorDateFn) {
+        if (!fp) return;
+
+        function handleKeyDown(e) {
+            const key = e.key;
+            const deltaMap = {
+                ArrowLeft: -1,
+                ArrowRight: 1,
+                ArrowUp: -7,
+                ArrowDown: 7
+            };
+
+            if (key in deltaMap) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!fp.isOpen) {
+                    fp._kbCursorDate = getAnchorDateFn(fp);
+                    fp.open();
+                    return;
+                }
+                const base = fp._kbCursorDate ? cloneLocalDate(fp._kbCursorDate) : getAnchorDateFn(fp);
+                const next = addDaysLocal(base, deltaMap[key]);
+                fp._kbCursorDate = next;
+                if (fp.currentMonth !== next.getMonth() || fp.currentYear !== next.getFullYear()) {
+                    fp.jumpToDate(next, false);
+                }
+                paintKbCursor(fp);
+                return;
+            }
+
+            if (key === 'Enter' && fp.isOpen) {
+                e.preventDefault();
+                e.stopPropagation();
+                const pick = fp._kbCursorDate ? cloneLocalDate(fp._kbCursorDate) : getAnchorDateFn(fp);
+                fp.setDate(pick, true);
+                fp.close();
+                if (fp.altInput && document.activeElement !== fp.altInput) fp.altInput.focus();
+                return;
+            }
+
+            if (key === 'Escape' && fp.isOpen) {
+                e.preventDefault();
+                e.stopPropagation();
+                fp.close();
+                if (fp.altInput && document.activeElement !== fp.altInput) fp.altInput.focus();
+                return;
+            }
+
+            if (key === 'Tab' && fp.isOpen) {
+                fp.close();
+            }
+        }
+
+        if (fp.altInput) {
+            fp.altInput.addEventListener('keydown', handleKeyDown, true);
+        }
+        if (fp.calendarContainer) {
+            fp.calendarContainer.addEventListener('keydown', handleKeyDown, true);
+        }
+    }
+
     if (window.initPlainDatePicker) {
         startFp = window.initPlainDatePicker('#start_date', {
             altInputClass: 'form-control plain-date-field date-picker-alt-input',
             onOpen: function (selectedDates, dateStr, instance) {
-                if ((!selectedDates || selectedDates.length === 0) && lastEntryStartDate) {
-                    const target = parseIsoDateLocal(lastEntryStartDate);
-                    if (target) instance.jumpToDate(target, false);
+                const anchor = getStartAnchorDate(instance);
+                instance._kbCursorDate = anchor;
+                if (instance.currentMonth !== anchor.getMonth() || instance.currentYear !== anchor.getFullYear()) {
+                    instance.jumpToDate(anchor, false);
+                }
+                paintKbCursor(instance);
+            },
+            onChange: function (selectedDates, dateStr, instance) {
+                if (selectedDates && selectedDates.length > 0) {
+                    instance._kbCursorDate = cloneLocalDate(selectedDates[0]);
                 }
             },
             onDayCreate: function (dObj, dStr, fp, dayElem) {
-                if (lastEntryStartDate && formatDateIsoLocal(dayElem.dateObj) === lastEntryStartDate) {
+                const iso = formatDateIsoLocal(dayElem.dateObj);
+                if (lastEntryStartDate && iso === lastEntryStartDate) {
                     dayElem.classList.add('fp-last-entry-day');
                     dayElem.title = 'Last entry start date';
+                }
+                if (fp._kbCursorDate && iso === formatDateIsoLocal(fp._kbCursorDate)) {
+                    dayElem.classList.add('fp-kb-focus');
                 }
             }
         });
         endFp = window.initPlainDatePicker('#end_date', {
             altInputClass: 'form-control plain-date-field date-picker-alt-input',
             onOpen: function (selectedDates, dateStr, instance) {
-                if (!selectedDates || selectedDates.length === 0) {
-                    const targetIso = startDateInput.value || lastEntryEndDate || lastEntryStartDate;
-                    const target = parseIsoDateLocal(targetIso);
-                    if (target) instance.jumpToDate(target, false);
+                const anchor = getEndAnchorDate(instance);
+                instance._kbCursorDate = anchor;
+                if (instance.currentMonth !== anchor.getMonth() || instance.currentYear !== anchor.getFullYear()) {
+                    instance.jumpToDate(anchor, false);
+                }
+                paintKbCursor(instance);
+            },
+            onChange: function (selectedDates, dateStr, instance) {
+                if (selectedDates && selectedDates.length > 0) {
+                    instance._kbCursorDate = cloneLocalDate(selectedDates[0]);
                 }
             },
             onDayCreate: function (dObj, dStr, fp, dayElem) {
+                const iso = formatDateIsoLocal(dayElem.dateObj);
                 const highlightIso = lastEntryEndDate || lastEntryStartDate;
-                if (highlightIso && formatDateIsoLocal(dayElem.dateObj) === highlightIso) {
+                if (highlightIso && iso === highlightIso) {
                     dayElem.classList.add('fp-last-entry-day');
                     dayElem.title = 'Last entry end date';
                 }
+                if (fp._kbCursorDate && iso === formatDateIsoLocal(fp._kbCursorDate)) {
+                    dayElem.classList.add('fp-kb-focus');
+                }
             }
         });
+
+        attachCalendarKeyboardNav(startFp, getStartAnchorDate);
+        attachCalendarKeyboardNav(endFp, getEndAnchorDate);
     }
 
     let lastLookedUpMobile = '';
