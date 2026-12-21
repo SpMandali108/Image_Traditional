@@ -424,15 +424,83 @@ def _get_static_root():
         return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "static"))
 
 
+_STATIC_ITEMS_CACHE = {"mtime": None, "root": None, "data": None}
+_COLLECTION_NAMES_CACHE = {}  # db_name -> {"ts": float, "names": set}
+_COLLECTION_NAMES_TTL_SECONDS = 60.0
+_CYCLE_CATEGORIES_CACHE = {}  # (db_name, cycle_id) -> {"ts": float, "data": list}
+_CYCLE_CATEGORIES_TTL_SECONDS = 120.0
+_CATEGORY_CATALOG_CACHE = {}  # (db_name, cycle_id, cat_key) -> {"ts": float, "data": list}
+_CATEGORY_CATALOG_TTL_SECONDS = 180.0
+_ALL_PRODUCTS_MAP_CACHE = {}  # (db_name, cycle_id) -> {"ts": float, "data": dict}
+_ALL_PRODUCTS_MAP_TTL_SECONDS = 180.0
+_SCHOOLS_CACHE = {}  # db_name -> {"ts": float, "data": list}
+_SCHOOLS_TTL_SECONDS = 120.0
+_HIST_FREQ_CACHE = {"ts": 0.0, "db_name": None, "data": {}}
+_HIST_FREQ_TTL_SECONDS = 300.0
+
+
+def _db_name(database):
+    return getattr(database, "name", None) or "default"
+
+
+def _get_collection_names(database):
+    """Returns cached set of collection names for the database (60s TTL)."""
+    name = _db_name(database)
+    now = time.monotonic()
+    entry = _COLLECTION_NAMES_CACHE.get(name)
+    if entry and (now - entry["ts"]) < _COLLECTION_NAMES_TTL_SECONDS:
+        return entry["names"]
+    names = set(database.list_collection_names())
+    _COLLECTION_NAMES_CACHE[name] = {"ts": now, "names": names}
+    return names
+
+
+def get_cached_schools(database):
+    """Returns sorted school names with a short in-memory cache."""
+    name = _db_name(database)
+    now = time.monotonic()
+    entry = _SCHOOLS_CACHE.get(name)
+    if entry and (now - entry["ts"]) < _SCHOOLS_TTL_SECONDS:
+        return list(entry["data"])
+    schools = sorted(
+        [x["name"] for x in database["School_Master"].find({}, {"name": 1}) if x.get("name")]
+    )
+    _SCHOOLS_CACHE[name] = {"ts": now, "data": schools}
+    return list(schools)
+
+
+def record_school_in_cache(database, school):
+    clean = str(school or "").strip()
+    if not clean or clean.lower() == "none":
+        return
+    name = _db_name(database)
+    entry = _SCHOOLS_CACHE.get(name)
+    if entry and clean not in entry["data"]:
+        entry["data"].append(clean)
+        entry["data"].sort()
+
+
 def _load_static_fancy_items():
     """
     Loads static Fancy costume catalog items from static/fancy_descriptions.json
-    and static/Products/Fancy/<sub>/ folders.
+    and static/Products/Fancy/<sub>/ folders. Cached in memory by description mtime.
     Returns dict mapping canonical_category_key -> list of catalog item dicts.
     """
     static_root = _get_static_root()
     fancy_dir = os.path.join(static_root, "Products", "Fancy")
     desc_path = os.path.join(static_root, "fancy_descriptions.json")
+
+    try:
+        desc_mtime = os.path.getmtime(desc_path) if os.path.exists(desc_path) else -1
+    except OSError:
+        desc_mtime = -1
+
+    if (
+        _STATIC_ITEMS_CACHE["data"] is not None
+        and _STATIC_ITEMS_CACHE["root"] == static_root
+        and _STATIC_ITEMS_CACHE["mtime"] == desc_mtime
+    ):
+        return _STATIC_ITEMS_CACHE["data"]
 
     descriptions = {}
     if os.path.exists(desc_path):
@@ -469,6 +537,9 @@ def _load_static_fancy_items():
                 "description": desc_text,
             })
 
+    _STATIC_ITEMS_CACHE["mtime"] = desc_mtime
+    _STATIC_ITEMS_CACHE["root"] = static_root
+    _STATIC_ITEMS_CACHE["data"] = by_cat
     return by_cat
 
 
@@ -478,6 +549,13 @@ def get_cycle_categories(database, selected_cycle):
     Never scans older closed cycle booking collections or Fancy_Inventory.
     """
     selected_cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
+    cache_key = (_db_name(database), selected_cycle_id)
+    now = time.monotonic()
+    cached = _CYCLE_CATEGORIES_CACHE.get(cache_key)
+    if cached and (now - cached["ts"]) < _CYCLE_CATEGORIES_TTL_SECONDS:
+        return list(cached["data"])
+
+    existing_cols = _get_collection_names(database)
     canon_to_label = {}
 
     for doc in database["Costume_Category_Master"].find({}, {"name": 1}):
@@ -485,7 +563,7 @@ def get_cycle_categories(database, selected_cycle):
         if raw:
             canon_to_label.setdefault(normalize_category_key(raw), raw)
 
-    if "Fancy_Cycle_Products" in database.list_collection_names() and selected_cycle_id:
+    if "Fancy_Cycle_Products" in existing_cols and selected_cycle_id:
         for doc in database["Fancy_Cycle_Products"].find({"cycle_id": selected_cycle_id}, {"category": 1}):
             raw = str(doc.get("category") or "").strip()
             if raw:
@@ -494,23 +572,116 @@ def get_cycle_categories(database, selected_cycle):
     # Include categories already booked strictly inside the selected cycle only
     if selected_cycle and selected_cycle.get("collection_name"):
         col_name = selected_cycle["collection_name"]
-        if col_name in database.list_collection_names():
+        if col_name in existing_cols:
             for raw_cat in database[col_name].distinct("costume"):
                 raw = str(raw_cat or "").strip()
                 if raw:
                     for part in [p.strip() for p in raw.split(",") if p.strip()]:
                         canon_to_label.setdefault(normalize_category_key(part), part.title())
 
-    return sorted(set(canon_to_label.values()), key=lambda s: s.lower())
+    result = sorted(set(canon_to_label.values()), key=lambda s: s.lower())
+    _CYCLE_CATEGORIES_CACHE[cache_key] = {"ts": now, "data": result}
+    return list(result)
 
 
-_HIST_FREQ_CACHE = {"ts": 0.0, "data": {}}
-_HIST_FREQ_TTL_SECONDS = 60.0
+def record_category_in_cache(database, selected_cycle, category):
+    clean = str(category or "").strip()
+    if not clean:
+        return
+    cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
+    cache_key = (_db_name(database), cycle_id)
+    cached = _CYCLE_CATEGORIES_CACHE.get(cache_key)
+    if cached:
+        target_key = normalize_category_key(clean)
+        if not any(normalize_category_key(c) == target_key for c in cached["data"]):
+            cached["data"].append(clean)
+            cached["data"].sort(key=lambda s: s.lower())
 
 
-def invalidate_product_catalog_cache():
-    _HIST_FREQ_CACHE["ts"] = 0.0
-    _HIST_FREQ_CACHE["data"] = {}
+def invalidate_product_catalog_cache(category=None, database=None, cycle_id=None, clear_history=False):
+    if clear_history:
+        _HIST_FREQ_CACHE["ts"] = 0.0
+        _HIST_FREQ_CACHE["db_name"] = None
+        _HIST_FREQ_CACHE["data"] = {}
+    if category is None:
+        _CATEGORY_CATALOG_CACHE.clear()
+        _ALL_PRODUCTS_MAP_CACHE.clear()
+        if clear_history:
+            _CYCLE_CATEGORIES_CACHE.clear()
+            _COLLECTION_NAMES_CACHE.clear()
+        return
+
+    cat_key = normalize_category_key(category)
+    db_n = _db_name(database) if database is not None else None
+    for k in list(_CATEGORY_CATALOG_CACHE.keys()):
+        if k[2] == cat_key and (db_n is None or k[0] == db_n) and (cycle_id is None or k[1] == str(cycle_id)):
+            _CATEGORY_CATALOG_CACHE.pop(k, None)
+    for k in list(_ALL_PRODUCTS_MAP_CACHE.keys()):
+        if (db_n is None or k[0] == db_n) and (cycle_id is None or k[1] == str(cycle_id)):
+            _ALL_PRODUCTS_MAP_CACHE.pop(k, None)
+
+
+def record_product_in_catalog_cache(database, selected_cycle, category, dress):
+    """Incrementally inserts a newly added product into in-memory caches without re-scanning MongoDB."""
+    clean_dress = re.sub(r"\s+", " ", str(dress or "").strip())
+    cat_key = normalize_category_key(category)
+    if not clean_dress or not cat_key:
+        return
+    db_n = _db_name(database)
+    cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
+
+    cat_entry = _CATEGORY_CATALOG_CACHE.get((db_n, cycle_id, cat_key))
+    if cat_entry:
+        if not any(it["dress"].lower() == clean_dress.lower() for it in cat_entry["data"]):
+            cat_entry["data"].append({
+                "dress": clean_dress,
+                "category": category,
+                "description": "",
+                "cycle_id": cycle_id,
+            })
+            cat_entry["data"].sort(key=lambda x: x["dress"].lower())
+
+    map_entry = _ALL_PRODUCTS_MAP_CACHE.get((db_n, cycle_id))
+    if map_entry:
+        bucket = map_entry["data"].setdefault(cat_key, [])
+        if not any(str(d).lower() == clean_dress.lower() for d in bucket):
+            bucket.append(clean_dress)
+            bucket.sort(key=lambda s: s.lower())
+
+
+def get_last_entry_dates(database, selected_cycle):
+    """
+    Returns {'start_date': 'YYYY-MM-DD', 'end_date': 'YYYY-MM-DD'} of the most recently
+    entered booking in the selected cycle (or empty strings if none exist).
+    """
+    result = {"start_date": "", "end_date": ""}
+    if not selected_cycle or not selected_cycle.get("collection_name"):
+        return result
+
+    col_name = selected_cycle["collection_name"]
+    existing_cols = _get_collection_names(database)
+    if col_name not in existing_cols:
+        return result
+
+    try:
+        doc = database[col_name].find_one(
+            {},
+            {"start_date": 1, "end_date": 1},
+            sort=[("timestamp", -1), ("_id", -1)],
+        )
+        if not doc:
+            return result
+        sd = parse_booking_date_safe(doc.get("start_date"))
+        ed = parse_booking_date_safe(doc.get("end_date"))
+        if sd:
+            result["start_date"] = sd.strftime("%Y-%m-%d")
+        if ed:
+            result["end_date"] = ed.strftime("%Y-%m-%d")
+        elif sd:
+            result["end_date"] = result["start_date"]
+    except Exception:
+        pass
+    return result
 
 
 def _product_variant_key(name):
@@ -541,12 +712,17 @@ def _get_historical_product_frequencies(database):
     under each (category_key, variant_key), returning {(cat_key, variant_key): Counter({name: count})}.
     """
     now = time.monotonic()
-    if _HIST_FREQ_CACHE["data"] and (now - _HIST_FREQ_CACHE["ts"]) < _HIST_FREQ_TTL_SECONDS:
+    db_n = _db_name(database)
+    if (
+        _HIST_FREQ_CACHE["data"]
+        and _HIST_FREQ_CACHE["db_name"] == db_n
+        and (now - _HIST_FREQ_CACHE["ts"]) < _HIST_FREQ_TTL_SECONDS
+    ):
         return _HIST_FREQ_CACHE["data"]
 
     from website.fancy.fnormalizer import parse_item_string, ACCESSORY_KEYWORDS
 
-    existing_cols = set(database.list_collection_names())
+    existing_cols = _get_collection_names(database)
     cycle_cols = []
     if "fancy_cycles" in existing_cols:
         for c in database["fancy_cycles"].find({}, {"collection_name": 1}):
@@ -593,8 +769,91 @@ def _get_historical_product_frequencies(database):
                         counts[(cat_k, vk)][_clean_display_case(pname)] += 1
 
     _HIST_FREQ_CACHE["ts"] = now
+    _HIST_FREQ_CACHE["db_name"] = db_n
     _HIST_FREQ_CACHE["data"] = counts
     return counts
+
+
+def get_all_cycle_products_map(database, selected_cycle):
+    """
+    Returns {normalized_category_key: [sorted dress names]} for the entire cycle
+    in ONE batched pass instead of hitting MongoDB once per category dropdown.
+    Cached in memory for 180 seconds and updated incrementally when products are added.
+    """
+    selected_cycle_id = str(selected_cycle["_id"]) if selected_cycle else None
+    db_n = _db_name(database)
+    cache_key = (db_n, selected_cycle_id)
+    now = time.monotonic()
+    cached = _ALL_PRODUCTS_MAP_CACHE.get(cache_key)
+    if cached and (now - cached["ts"]) < _ALL_PRODUCTS_MAP_TTL_SECONDS:
+        return cached["data"]
+
+    existing_cols = _get_collection_names(database)
+    buckets = defaultdict(list)
+    seen_names = defaultdict(set)
+    seen_vks = defaultdict(set)
+
+    def _add(cat_key, dress_name, track_vk=True):
+        if not cat_key:
+            return
+        clean_name = re.sub(r"\s+", " ", str(dress_name or "").strip())
+        if not clean_name:
+            return
+        low = clean_name.lower()
+        vk = _product_variant_key(clean_name)
+        if low in seen_names[cat_key] or (track_vk and vk and vk in seen_vks[cat_key]):
+            return
+        seen_names[cat_key].add(low)
+        if track_vk and vk:
+            seen_vks[cat_key].add(vk)
+        buckets[cat_key].append(clean_name)
+
+    # 0. Persistent Product Master (single scan for all categories)
+    if "Costume_Product_Master" in existing_cols:
+        for doc in database["Costume_Product_Master"].find({}, {"category_key": 1, "category": 1, "dress": 1, "name": 1}):
+            ck = doc.get("category_key") or normalize_category_key(doc.get("category"))
+            _add(ck, doc.get("dress") or doc.get("name"))
+
+    # 1. Cycle-scoped custom products (single scan)
+    if "Fancy_Cycle_Products" in existing_cols and selected_cycle_id:
+        for doc in database["Fancy_Cycle_Products"].find({"cycle_id": selected_cycle_id}, {"category": 1, "dress": 1, "name": 1}):
+            ck = normalize_category_key(doc.get("category"))
+            _add(ck, doc.get("dress") or doc.get("name"))
+
+    # 2. Historical frequency map (already cached in memory for 5 min)
+    hist_counts = _get_historical_product_frequencies(database)
+
+    # 3. Static catalog items (cached in memory)
+    static_map = _load_static_fancy_items()
+    for ck, st_items in static_map.items():
+        for st_item in st_items:
+            cat_dress = st_item.get("dress") or ""
+            vk = _product_variant_key(cat_dress)
+            freq = hist_counts.get((ck, vk))
+            chosen_name = freq.most_common(1)[0][0] if freq else cat_dress
+            _add(ck, chosen_name)
+
+    # 4. Recurring historical names (>= 2 occurrences)
+    for (ck, vk), freq in hist_counts.items():
+        if ck and vk and vk not in seen_vks[ck] and sum(freq.values()) >= 2:
+            _add(ck, freq.most_common(1)[0][0])
+
+    # 5. Selected cycle bookings (single scan)
+    if selected_cycle and selected_cycle.get("collection_name"):
+        col_name = selected_cycle["collection_name"]
+        if col_name in existing_cols:
+            for b in database[col_name].find({}, {"products": 1, "costume": 1, "details": 1}):
+                prods = b.get("products")
+                if isinstance(prods, list) and prods:
+                    for p in prods:
+                        if isinstance(p, dict):
+                            _add(normalize_category_key(p.get("category")), p.get("dress"))
+                elif b.get("costume") and b.get("details"):
+                    _add(normalize_category_key(b.get("costume")), b.get("details"))
+
+    result = {ck: sorted(vals, key=lambda s: s.lower()) for ck, vals in buckets.items()}
+    _ALL_PRODUCTS_MAP_CACHE[cache_key] = {"ts": now, "data": result}
+    return result
 
 
 def get_cycle_catalog_for_category(database, selected_cycle, category, start_date=None, end_date=None, exclude_booking_id=None):
@@ -609,6 +868,13 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
     if not target_key:
         return []
 
+    cache_key = (_db_name(database), selected_cycle_id, target_key)
+    now = time.monotonic()
+    cached = _CATEGORY_CATALOG_CACHE.get(cache_key)
+    if cached and (now - cached["ts"]) < _CATEGORY_CATALOG_TTL_SECONDS:
+        return list(cached["data"])
+
+    existing_cols = _get_collection_names(database)
     seen_names = set()
     seen_variant_keys = set()
     items = []
@@ -632,7 +898,7 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
         })
 
     # 0. Persistent Product Master (explicitly added by staff per category)
-    if "Costume_Product_Master" in database.list_collection_names():
+    if "Costume_Product_Master" in existing_cols:
         for doc in database["Costume_Product_Master"].find(
             {"$or": [{"category_key": target_key}, {"category_key": {"$exists": False}}]}
         ):
@@ -640,7 +906,7 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
                 _add_item(doc.get("dress") or doc.get("name"), doc.get("description", ""))
 
     # 1. Cycle-scoped custom products if present
-    if "Fancy_Cycle_Products" in database.list_collection_names() and selected_cycle_id:
+    if "Fancy_Cycle_Products" in existing_cols and selected_cycle_id:
         for doc in database["Fancy_Cycle_Products"].find({"cycle_id": selected_cycle_id}):
             if category_tokens_match(doc.get("category"), category):
                 _add_item(doc.get("dress") or doc.get("name"))
@@ -665,7 +931,7 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
     # 4. Dresses entered in the currently selected cycle under this category
     if selected_cycle and selected_cycle.get("collection_name"):
         col_name = selected_cycle["collection_name"]
-        if col_name in database.list_collection_names():
+        if col_name in existing_cols:
             for b in database[col_name].find({}, {"products": 1, "costume": 1, "details": 1}):
                 prods = b.get("products")
                 if isinstance(prods, list) and prods:
@@ -676,7 +942,11 @@ def get_cycle_catalog_for_category(database, selected_cycle, category, start_dat
                     _add_item(b.get("details"))
 
     items.sort(key=lambda x: x["dress"].lower())
-    return items
+    _CATEGORY_CATALOG_CACHE[cache_key] = {"ts": now, "data": items}
+    return list(items)
+
+
+_KNOWN_MASTER_PRODUCTS = set()  # {(db_name, cat_key, dress_key)}
 
 
 def upsert_product_to_master(database, category, dress):
@@ -691,6 +961,14 @@ def upsert_product_to_master(database, category, dress):
         raise ValueError("Both category and product name are required.")
 
     dress_key = clean_dress.lower()
+    memo_key = (_db_name(database), cat_key, dress_key)
+    if memo_key in _KNOWN_MASTER_PRODUCTS:
+        return {
+            "category": clean_cat,
+            "dress": clean_dress,
+            "created": False,
+        }
+
     res = database["Costume_Product_Master"].update_one(
         {"category_key": cat_key, "dress_key": dress_key},
         {
@@ -704,7 +982,10 @@ def upsert_product_to_master(database, category, dress):
         },
         upsert=True,
     )
-    invalidate_product_catalog_cache()
+    _KNOWN_MASTER_PRODUCTS.add(memo_key)
+    if res.upserted_id:
+        # Only invalidate that category's entry — NEVER wipe historical booking frequencies
+        invalidate_product_catalog_cache(category=clean_cat, database=database, clear_history=False)
     return {
         "category": clean_cat,
         "dress": clean_dress,

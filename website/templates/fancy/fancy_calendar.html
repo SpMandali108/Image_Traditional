@@ -724,6 +724,7 @@ function submit(reload) {
 document.addEventListener('DOMContentLoaded', () => {
     const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
         initialView: 'dayGridMonth',
+        initialDate: {{ (selected_date or today) | tojson }},
         headerToolbar: {
             left: 'prev,next today',
             center: 'title',

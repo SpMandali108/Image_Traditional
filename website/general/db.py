@@ -282,4 +282,29 @@ try:
     sync_all_customers(db)
 except Exception as e:
     print(f"[DB INIT NOTICE] Customer unification: {e}", flush=True)
+
+
+def _ensure_performance_indexes(database):
+    """Creates non-blocking MongoDB indexes in the background for fast lookups."""
+    try:
+        database["Fancy_Customers"].create_index("mobile")
+        database["Fancy_Customers"].create_index("mobiles.number")
+        database["Navaratri_Customers"].create_index("mobile")
+        database["Costume_Product_Master"].create_index([("category_key", 1), ("dress_key", 1)])
+        database["Costume_Category_Master"].create_index("name")
+        database["School_Master"].create_index("name")
+        database["fancy_cycles"].create_index("status")
+        for cyc in database["fancy_cycles"].find({}, {"collection_name": 1}):
+            col_name = cyc.get("collection_name")
+            if col_name:
+                database[col_name].create_index([("timestamp", -1), ("_id", -1)])
+                database[col_name].create_index("mobile")
+                database[col_name].create_index("mobiles.number")
+                database[col_name].create_index("start_date")
+    except Exception as e:
+        print(f"[DB INDEX NOTICE] {e}", flush=True)
+
+
+import threading as _threading
+_threading.Thread(target=_ensure_performance_indexes, args=(db,), daemon=True).start()
 

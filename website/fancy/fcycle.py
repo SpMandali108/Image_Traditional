@@ -1,10 +1,16 @@
 from datetime import datetime
-from flask import session
+from flask import session, g, has_request_context
 from bson import ObjectId
 
 from website.general.db import db
 
 fancy_cycles = db["fancy_cycles"]
+
+
+def _clear_cycle_request_cache():
+    if has_request_context():
+        for key in ("_fancy_active_cycle", "_fancy_selected_cycle", "_fancy_all_cycles", "_fancy_cycles_by_id"):
+            g.pop(key, None)
 
 
 def format_cycle_date(date_value):
@@ -40,22 +46,38 @@ def format_cycle_date(date_value):
 
 def get_active_cycle():
     """
-    Returns active cycle
+    Returns active cycle (cached per request via flask.g).
     """
+    if has_request_context() and hasattr(g, "_fancy_active_cycle"):
+        return g._fancy_active_cycle
 
-    return fancy_cycles.find_one(
+    cycle = fancy_cycles.find_one(
         {"status": "active"}
     )
+    if has_request_context():
+        g._fancy_active_cycle = cycle
+    return cycle
 
 
 def get_cycle_by_id(cycle_id):
     """
-    Returns cycle by ObjectId
+    Returns cycle by ObjectId (cached per request via flask.g).
     """
+    cid = str(cycle_id)
+    if has_request_context():
+        cache = getattr(g, "_fancy_cycles_by_id", None)
+        if cache is None:
+            cache = {}
+            g._fancy_cycles_by_id = cache
+        if cid in cache:
+            return cache[cid]
 
-    return fancy_cycles.find_one(
+    cycle = fancy_cycles.find_one(
         {"_id": ObjectId(cycle_id)}
     )
+    if has_request_context():
+        g._fancy_cycles_by_id[cid] = cycle
+    return cycle
 
 
 def create_cycle(name, collection_name):
@@ -80,6 +102,7 @@ def create_cycle(name, collection_name):
     }
 
     result = fancy_cycles.insert_one(cycle)
+    _clear_cycle_request_cache()
 
     try:
         from website.general.customer_manager import sync_all_fancy_customers
@@ -114,6 +137,7 @@ def end_cycle(cycle_id=None):
             }
         }
     )
+    _clear_cycle_request_cache()
 
     return True
 
@@ -142,21 +166,27 @@ def reactivate_cycle(cycle_id):
             "$unset": {"end_date": "", "closed_at": ""}
         }
     )
+    _clear_cycle_request_cache()
     return True, f"Cycle '{target_cycle.get('name')}' successfully reactivated!"
 
 
 
 def get_all_cycles():
     """
-    Returns all cycles
+    Returns all cycles (cached per request via flask.g).
     """
+    if has_request_context() and hasattr(g, "_fancy_all_cycles"):
+        return g._fancy_all_cycles
 
-    return list(
+    cycles = list(
         fancy_cycles.find().sort(
             "created_at",
             -1
         )
     )
+    if has_request_context():
+        g._fancy_all_cycles = cycles
+    return cycles
 
 
 def set_selected_cycle(cycle_id):
@@ -165,26 +195,32 @@ def set_selected_cycle(cycle_id):
     """
 
     session["fancy_cycle_id"] = str(cycle_id)
+    _clear_cycle_request_cache()
 
 
 def get_selected_cycle():
     """
-    Returns selected cycle
+    Returns selected cycle (cached per request via flask.g).
     """
+    if has_request_context() and hasattr(g, "_fancy_selected_cycle"):
+        return g._fancy_selected_cycle
 
     cycle_id = session.get(
         "fancy_cycle_id"
     )
 
+    cycle = None
     if cycle_id:
         cycle = get_cycle_by_id(
             cycle_id
         )
 
-        if cycle:
-            return cycle
+    if not cycle:
+        cycle = get_active_cycle()
 
-    return get_active_cycle()
+    if has_request_context():
+        g._fancy_selected_cycle = cycle
+    return cycle
 
 
 def get_selected_cycle_id():
