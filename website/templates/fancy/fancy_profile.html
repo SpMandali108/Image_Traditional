@@ -573,7 +573,7 @@ max-width:95%;
 <input id="name">
 
 <p>Mobile</p>
-<input id="mobile">
+<input id="mobile" type="tel" maxlength="10" inputmode="numeric" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="10-digit mobile number">
 
 <p>Address</p>
 <input id="address">
