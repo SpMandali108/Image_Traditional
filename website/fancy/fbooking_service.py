@@ -66,6 +66,7 @@ STATIC_FOLDER_TO_CATEGORY = {
     "Bhagwan": "Bhagwan",
     "Birds": "Bird",
     "Cartoon": "Cartoon",
+    "Christmas": "Christmas",
     "Domestic_Animals": "Domestic Animal",
     "Flexi": "Flexi",
     "Freedom_Fighter": "Freedom Fighter",
