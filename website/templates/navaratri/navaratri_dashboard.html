@@ -667,7 +667,7 @@
       <div class="header-badge-tag">
         <i class="bi bi-stars"></i> Garba &amp; Traditional Costumes Intelligence
       </div>
-      <h1>Navaratri Performance Analytics</h1>
+      <h1 style="display:flex;align-items:center;gap:12px;"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="" style="width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.45));flex-shrink:0;"> Navaratri Performance Analytics</h1>
       <p>Cultural festival demand forecasting, customer ledgers &amp; multi-dimensional wardrobe turn analytics</p>
     </div>
 
@@ -727,7 +727,7 @@
       <div class="kpi-card kpi-bookings" onclick="openDrilldownModal('cycle', 'current')">
         <div class="kpi-label">
           <span>Total Contracts</span>
-          <i class="bi bi-journal-text text-info"></i>
+          <img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
         </div>
         <div class="kpi-value">{{ total_customers_trad }}</div>
         <div class="kpi-subtext">
@@ -739,7 +739,7 @@
       <div class="kpi-card kpi-revenue" onclick="openDrilldownModal('cycle', 'current')">
         <div class="kpi-label">
           <span>Gross Collection</span>
-          <i class="bi bi-cash-stack text-warning"></i>
+          <img src="{{ url_for('static', filename='Icons/profile/kpi_spent.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
         </div>
         <div class="kpi-value">₹{{ "{:,.0f}".format(total_collection_trad) }}</div>
         <div class="kpi-subtext">
@@ -751,7 +751,7 @@
       <div class="kpi-card kpi-given" onclick="openDrilldownModal('cycle', 'current')">
         <div class="kpi-label">
           <span>Advance Collected</span>
-          <i class="bi bi-check-circle-fill text-success"></i>
+          <img src="{{ url_for('static', filename='Icons/profile/kpi_avg.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
         </div>
         <div class="kpi-value">₹{{ "{:,.0f}".format(total_given_trad) }}</div>
         <div class="kpi-subtext">
@@ -763,7 +763,7 @@
       <div class="kpi-card kpi-remaining" onclick="openDrilldownModal('cycle', 'current')">
         <div class="kpi-label">
           <span>Outstanding Balance</span>
-          <i class="bi bi-exclamation-circle-fill text-danger"></i>
+          <img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
         </div>
         <div class="kpi-value" style="color:var(--neon-rose);">₹{{ "{:,.0f}".format(total_rem_trad) }}</div>
         <div class="kpi-subtext">
@@ -776,7 +776,7 @@
       <div class="kpi-card kpi-dress-avg" onclick="openDrilldownModal('cycle', 'current')">
         <div class="kpi-label">
           <span>Avg Bookings / Dress</span>
-          <i class="bi bi-arrow-repeat" style="color:var(--neon-cyan);"></i>
+          <img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
         </div>
         <div class="kpi-value" style="color:var(--neon-cyan);">{{ avg_booking_per_dress }}x</div>
         <div class="kpi-subtext">

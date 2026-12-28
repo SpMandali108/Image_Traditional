@@ -109,14 +109,21 @@ body {
 }
 
 .kpi-icon {
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
     border-radius: 10px;
     background: var(--gold-dim);
     border: 1.5px solid var(--gold-bd);
     display: grid;
     place-items: center;
-    font-size: 1.5rem;
+    padding: 7px;
+    flex-shrink: 0;
+}
+.kpi-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.4));
 }
 
 .kpi-val {
@@ -339,32 +346,32 @@ body {
     <div class="resolver-topbar">
         <div class="topbar-left">
             <a href="/admin" class="btn-back-portal">← Back to Admin Portal</a>
-            <h1 class="page-heading">Unified Address Resolver</h1>
+            <h1 class="page-heading" style="display:flex;align-items:center;gap:10px;"><img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="" style="width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.4));flex-shrink:0;"> Unified Address Resolver</h1>
         </div>
         <div style="display: flex; gap: 1rem; align-items: center;">
-            <a href="/navaratri-customers" class="btn-back-portal">🪔 Navaratri Customers</a>
-            <a href="/fancy-customers" class="btn-back-portal">🎭 Fancy Customers</a>
+            <a href="/navaratri-customers" class="btn-back-portal" style="display:inline-flex;align-items:center;gap:6px;"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="" style="width:18px;height:18px;object-fit:contain;"> Navaratri Customers</a>
+            <a href="/fancy-customers" class="btn-back-portal" style="display:inline-flex;align-items:center;gap:6px;"><img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt="" style="width:18px;height:18px;object-fit:contain;"> Fancy Customers</a>
         </div>
     </div>
 
     <!-- STATS -->
     <div class="resolver-stats-bar">
         <div class="kpi-card">
-            <div class="kpi-icon">📍</div>
+            <div class="kpi-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt=""></div>
             <div>
                 <div class="kpi-val" id="total-unmapped-val">{{ unmapped_customers|length }}</div>
                 <div class="kpi-lbl">Total Unmapped Queue</div>
             </div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-icon">🪔</div>
+            <div class="kpi-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt=""></div>
             <div>
                 <div class="kpi-val" id="nav-unmapped-val">{{ navaratri_count }}</div>
                 <div class="kpi-lbl">Navaratri Collection</div>
             </div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-icon">🎭</div>
+            <div class="kpi-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt=""></div>
             <div>
                 <div class="kpi-val" id="fancy-unmapped-val">{{ fancy_count }}</div>
                 <div class="kpi-lbl">Fancy Dress Rentals</div>

@@ -34,6 +34,7 @@ from .fbooking_service import (
     compute_booking_financials,
     build_legacy_summary_fields,
     hydrate_bookings_with_customers,
+    get_category_icon_filename,
     parse_booking_date_safe,
 )
 
@@ -2100,6 +2101,7 @@ def fancy_profile():
                             product_counter[dress.title()] += qty
                         clean_products.append({
                             "category": cat,
+                            "icon": get_category_icon_filename(cat),
                             "dress": dress,
                             "quantity": qty,
                             "unit_price": round(float(p.get("unit_price", 0) or 0), 2),
@@ -2118,6 +2120,7 @@ def fancy_profile():
                 if raw_det:
                     product_counter[raw_det.title()[:40]] += 1
             b["clean_products"] = clean_products
+            b["costume_icon"] = get_category_icon_filename(b.get("costume"))
 
             s_entry = season_map.setdefault(b["season"], {"season": b["season"], "count": 0, "total": 0.0, "items": 0})
             s_entry["count"] += 1
@@ -2224,7 +2227,7 @@ def fancy_profile():
         "all_references": refs_seen,
         "booking_notes": booking_notes[:6],
         "top_categories": [
-            {"name": cat, "count": cnt}
+            {"name": cat, "count": cnt, "icon": get_category_icon_filename(cat)}
             for cat, cnt in category_counter.most_common(6)
         ],
         "top_products": [

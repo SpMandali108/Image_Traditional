@@ -1,0 +1,253 @@
+{% extends "general/base.html" %}
+{% block title %}{{ panel_label }} Dashboard | Image Traditional{% endblock %}
+
+{% block robots %}
+<meta name="robots" content="noindex, nofollow" />
+{% endblock %}
+
+{% block content %}
+<div class="it-ws">
+
+  <!-- Compact Single-Row Page Header -->
+  <header class="it-ws-head">
+    <div class="it-ws-head-left">
+      <div class="it-ws-badge">
+        <svg class="it-svg" width="16" height="16" viewBox="0 0 24 24">{{ admin_shell.panel_svg|safe }}</svg>
+      </div>
+      <div>
+        <h1 class="it-ws-title">{{ panel_label }} Overview</h1>
+        <p class="it-ws-sub">{{ panel_data.subtitle }}</p>
+      </div>
+    </div>
+    <div class="it-ws-actions">
+      {% for qa in panel_data.quick_actions %}
+        <a href="{{ qa.href }}" class="it-btn {% if qa.variant == 'primary' %}it-btn-primary{% else %}it-btn-ghost{% endif %}">
+          {{ qa.label }}
+        </a>
+      {% endfor %}
+    </div>
+  </header>
+
+  <!-- Compact 4-Column Metric Strip -->
+  <section class="it-kpi-grid" aria-label="Key Metrics">
+    {% for kpi in panel_data.kpis %}
+      <a href="{{ kpi.href }}" class="it-kpi-card">
+        <div class="it-kpi-top">
+          <span class="it-kpi-lbl">{{ kpi.label }}</span>
+          <svg class="it-svg" width="14" height="14" viewBox="0 0 24 24">{{ kpi.svg|safe }}</svg>
+        </div>
+        <div class="it-kpi-val {% if kpi.tone != 'default' %}{{ kpi.tone }}{% endif %}">{{ kpi.value }}</div>
+        <div class="it-kpi-sub">{{ kpi.sub }}</div>
+      </a>
+    {% endfor %}
+  </section>
+
+  <!-- Main 2-Column Live Workspace (Zero redundant link directory — sidebar owns navigation) -->
+  <div class="it-ws-grid">
+
+    <!-- Left Column: Live Recent Bookings Table -->
+    <div>
+      <section class="it-panel-card">
+        <div class="it-panel-head">
+          <h2>
+            <svg class="it-svg" width="14" height="14" viewBox="0 0 24 24">{{ admin_shell.svg['clipboard']|safe }}</svg>
+            <span>Recent Bookings</span>
+          </h2>
+          <a href="{{ panel_data.bookings_url }}" class="it-panel-link">View all →</a>
+        </div>
+
+        {% if panel_data.recent_bookings %}
+          <div class="it-tbl-wrap">
+            {% if panel == 'fancy' %}
+              <table class="it-tbl">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Costume</th>
+                    <th>Date</th>
+                    <th class="num">Amount</th>
+                    <th class="act">Bill</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for b in panel_data.recent_bookings %}
+                    <tr>
+                      <td>
+                        <a href="{{ b.profile_url }}" class="it-tbl-link">{{ b.name }}</a>
+                        {% if b.mobile %}<div class="it-tbl-sub">{{ b.mobile }}</div>{% endif %}
+                      </td>
+                      <td class="it-tbl-muted">{{ b.items }}</td>
+                      <td class="it-tbl-num">{{ b.date }}</td>
+                      <td class="num it-tbl-gold">{{ b.amount }}</td>
+                      <td class="act">
+                        <a href="{{ b.bill_url }}" class="it-tbl-act">Bill</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% else %}
+              <table class="it-tbl">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Outfits</th>
+                    <th class="num">Total</th>
+                    <th class="num">Paid</th>
+                    <th class="num">Pending</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for b in panel_data.recent_bookings %}
+                    <tr>
+                      <td>
+                        <a href="{{ b.open_url }}" class="it-tbl-link">{{ b.name }}</a>
+                        {% if b.mobile %}<div class="it-tbl-sub">{{ b.mobile }}</div>{% endif %}
+                      </td>
+                      <td class="it-tbl-muted">{{ b.items }}</td>
+                      <td class="num">{{ b.total }}</td>
+                      <td class="num it-tbl-green">{{ b.paid }}</td>
+                      <td class="num {% if b.has_due %}it-tbl-rose{% else %}it-tbl-muted{% endif %}">{{ b.remaining }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="it-empty-feed" style="padding:28px 16px;">No bookings recorded in this cycle yet.</div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Right Column: Cycle Control + Recent Activity -->
+    <div>
+      <section class="it-panel-card">
+        <div class="it-panel-head">
+          <h2>
+            <svg class="it-svg" width="14" height="14" viewBox="0 0 24 24">{{ admin_shell.svg['calendar']|safe }}</svg>
+            <span>Cycle Control</span>
+          </h2>
+        </div>
+        <div class="it-panel-body">
+          <div class="it-cyc-meta">
+            <div class="it-cyc-box">
+              <div class="it-cyc-lbl">Selected</div>
+              <div class="it-cyc-val">
+                <span>{{ selected_cycle.name if selected_cycle else 'None' }}</span>
+                {% if selected_cycle %}
+                  {% if selected_cycle.status == 'active' %}
+                    <span class="it-cycle-pill is-active"><span class="it-cycle-dot"></span>Active</span>
+                  {% elif selected_cycle.edit_override %}
+                    <span class="it-cycle-pill is-override"><span class="it-cycle-dot"></span>Edit</span>
+                  {% else %}
+                    <span class="it-cycle-pill is-locked"><span class="it-cycle-dot"></span>Locked</span>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+            <div class="it-cyc-box">
+              <div class="it-cyc-lbl">Live Active</div>
+              <div class="it-cyc-val">{{ active_cycle.name if active_cycle else '—' }}</div>
+            </div>
+          </div>
+
+          <form method="POST" action="{{ cycle_action_prefix }}/select" class="it-form-row">
+            <select name="cycle_id" class="it-select" aria-label="Select cycle">
+              {% for cycle in cycles %}
+                <option value="{{ cycle._id }}" {% if selected_cycle and selected_cycle._id == cycle._id %}selected{% endif %}>
+                  {{ cycle.name }}{% if cycle.status == 'active' %} (Active){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="it-btn it-btn-primary">Switch</button>
+          </form>
+
+          {% if active_cycle %}
+            <hr class="it-divider">
+            <div class="it-form-label">End Active Cycle</div>
+            <form method="POST" action="{{ cycle_action_prefix }}/end" class="it-form-row">
+              <input type="hidden" name="cycle_id" value="{{ active_cycle._id }}">
+              <input type="password" name="password" placeholder="Admin password" class="it-input" required>
+              <button type="submit" class="it-btn it-btn-danger"
+                      onclick="return confirm('End active cycle \'{{ active_cycle.name }}\'?')">
+                End Cycle
+              </button>
+            </form>
+          {% endif %}
+
+          {% if selected_cycle and selected_cycle.status == 'closed' %}
+            <hr class="it-divider">
+            <div class="it-form-label">Reactivate Selected Cycle</div>
+            <form method="POST" action="{{ cycle_action_prefix }}/reactivate" class="it-form-row">
+              <input type="hidden" name="cycle_id" value="{{ selected_cycle._id }}">
+              <input type="password" name="password" placeholder="Admin password" class="it-input" required>
+              <button type="submit" class="it-btn it-btn-ghost">Reactivate</button>
+            </form>
+
+            {% if not selected_cycle.edit_override %}
+              <div class="it-form-label" style="margin-top:9px;">Temporary Edit Override</div>
+              <form method="POST" action="{{ cycle_action_prefix }}/unlock/{{ selected_cycle._id }}" class="it-form-row">
+                <input type="text" name="id" placeholder="Admin ID" class="it-input" required>
+                <input type="password" name="password" placeholder="Password" class="it-input" required>
+                <button type="submit" class="it-btn it-btn-ghost">Unlock</button>
+              </form>
+            {% endif %}
+          {% endif %}
+
+          {% if selected_cycle and selected_cycle.edit_override %}
+            <div style="margin-top:8px;">
+              <a href="{{ cycle_action_prefix }}/lock/{{ selected_cycle._id }}" class="it-btn it-btn-ghost" style="width:100%;">
+                Lock Cycle Again
+              </a>
+            </div>
+          {% endif %}
+
+          <hr class="it-divider">
+          <div class="it-form-label">Start New Cycle</div>
+          <form method="POST" action="{{ cycle_action_prefix }}/start" class="it-form-row">
+            <input type="text" name="name" placeholder="Name (e.g. 2026-2027)" class="it-input" required>
+            <input type="text" name="collection_name" placeholder="Collection" class="it-input" required>
+            <button type="submit" class="it-btn it-btn-primary">Start</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="it-panel-card">
+        <div class="it-panel-head">
+          <h2>
+            <svg class="it-svg" width="14" height="14" viewBox="0 0 24 24">{{ admin_shell.svg['activity']|safe }}</svg>
+            <span>Recent Activity</span>
+          </h2>
+          <a href="{{ panel_data.logs_url }}" class="it-panel-link">View all →</a>
+        </div>
+        <div class="it-panel-body" style="padding-top:4px;padding-bottom:8px;">
+          {% if panel_data.recent_logs %}
+            <div class="it-feed">
+              {% for log in panel_data.recent_logs %}
+                <div class="it-feed-row">
+                  <div class="it-feed-main">
+                    <div class="it-feed-top">
+                      <span class="it-feed-name">{{ log.name }}</span>
+                      <span class="it-act-pill {% if 'book' in log.action %}is-book{% elif 'edit' in log.action or 'update' in log.action %}is-edit{% elif 'delete' in log.action %}is-delete{% elif 'pay' in log.action or 'sale' in log.action %}is-payment{% endif %}">
+                        {{ log.action }}
+                      </span>
+                    </div>
+                    {% if log.details %}
+                      <div class="it-feed-desc">{{ log.details }}</div>
+                    {% endif %}
+                  </div>
+                  <div class="it-feed-when">{{ log.when }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="it-empty-feed">No activity recorded in this cycle yet.</div>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

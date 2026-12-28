@@ -25,7 +25,7 @@
                 {% endif %}
             </div>
         </div>
-        <h1 class="review-title">Admin Data Review & Test Quarantine</h1>
+        <h1 class="review-title" style="display:flex;align-items:center;gap:12px;"><img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="" style="width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.45));flex-shrink:0;"> Admin Data Review &amp; Test Quarantine</h1>
         <p class="review-subtitle">
             Inspect pre-existing suspicious and automated test records in the active database. Review full customer, booking, financial, and log relationships before taking any action.
         </p>
@@ -46,22 +46,27 @@
     <!-- Summary Stats Bar -->
     <div class="stats-grid">
         <div class="stat-card">
+            <img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
             <div class="stat-num">{{ stats.total_candidates }}</div>
             <div class="stat-label">Candidate Entities</div>
         </div>
         <div class="stat-card">
+            <img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
             <div class="stat-num">{{ stats.total_customers }}</div>
             <div class="stat-label">Linked Customers</div>
         </div>
         <div class="stat-card">
+            <img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
             <div class="stat-num">{{ stats.total_bookings }}</div>
             <div class="stat-label">Linked Bookings</div>
         </div>
         <div class="stat-card">
+            <img src="{{ url_for('static', filename='Icons/profile/sec_history.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
             <div class="stat-num">{{ stats.total_logs }}</div>
             <div class="stat-label">Linked Action Logs</div>
         </div>
         <div class="stat-card highlight">
+            <img src="{{ url_for('static', filename='Icons/profile/sec_preferences.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
             <div class="stat-num">{{ stats.total_retained }}</div>
             <div class="stat-label">Retained / Certified Genuine</div>
         </div>
@@ -69,7 +74,7 @@
 
     <!-- Instructions / Policy Notice -->
     <div class="policy-notice">
-        <div class="notice-icon">🛡️</div>
+        <div class="notice-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;"></div>
         <div class="notice-text">
             <strong>Data Isolation & Safety Policy:</strong>
             Records are never deleted automatically. Uncertain records and genuine owner/client contacts must be marked as <strong>Retained</strong>. For any confirmed synthetic test record, an immutable timestamped backup is automatically generated to <code>data/backups/</code> prior to deletion, and administrator password verification is strictly required.

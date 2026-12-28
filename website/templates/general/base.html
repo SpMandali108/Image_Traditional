@@ -83,9 +83,16 @@
   </style>
 
   {% block head %}{% endblock %}
+  {% if session.logged_in and admin_shell and admin_shell.show_shell %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='CSS/admin_shell.css') }}?v=6">
+  {% endif %}
 </head>
 
-<body>
+<body{% if session.logged_in and admin_shell and admin_shell.show_shell %} class="it-admin-shell"{% endif %}>
+
+{% if session.logged_in and admin_shell and admin_shell.show_shell %}
+  {% include "general/_admin_sidebar.html" %}
+{% endif %}
 
 <header class="main-header">
   <div class="header-content">

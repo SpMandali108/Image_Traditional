@@ -1470,7 +1470,7 @@ body {
     <div class="top-nav-bar">
         <div class="nav-title-group">
             <h1>
-                🏷️ Costume <span>Manager</span>
+                <img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="" style="width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.4));flex-shrink:0;vertical-align:middle;"> Costume <span>Manager</span>
                 <span class="header-badge">LIVE CATALOG</span>
             </h1>
             <p>Database-driven inventory, style groups, sizes &amp; rental availability for Kediya &amp; Choli</p>
@@ -1490,35 +1490,35 @@ body {
         <div class="stat-card">
             <div class="stat-header">
                 <span class="stat-label">Total Costumes</span>
-                <span class="stat-icon">🥋</span>
+                <span class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;"></span>
             </div>
             <span class="stat-value" id="statTotal">{{ total_count }}</span>
         </div>
         <div class="stat-card stat-choli">
             <div class="stat-header">
                 <span class="stat-label">Chaniya Choli (C)</span>
-                <span class="stat-icon">👗</span>
+                <span class="stat-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;"></span>
             </div>
             <span class="stat-value text-gold" id="statCholi">{{ choli_count }}</span>
         </div>
         <div class="stat-card stat-kediya">
             <div class="stat-header">
                 <span class="stat-label">Traditional Kediya (K)</span>
-                <span class="stat-icon">🕺</span>
+                <span class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_preferences.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;"></span>
             </div>
             <span class="stat-value text-gold" id="statKediya">{{ kediya_count }}</span>
         </div>
         <div class="stat-card stat-available">
             <div class="stat-header">
                 <span class="stat-label">Available for Rent</span>
-                <span class="stat-icon">🟢</span>
+                <span class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;"></span>
             </div>
             <span class="stat-value text-success" id="statAvailable">{{ available_count }}</span>
         </div>
         <div class="stat-card stat-sold">
             <div class="stat-header">
                 <span class="stat-label">Sold / Not for Rent</span>
-                <span class="stat-icon">🔴</span>
+                <span class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_spent.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;"></span>
             </div>
             <span class="stat-value text-danger" id="statSold">{{ sold_count }}</span>
         </div>

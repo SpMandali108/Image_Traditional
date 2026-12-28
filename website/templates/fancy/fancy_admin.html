@@ -73,12 +73,18 @@
 }
 
 .adm-brand-icon {
-    width: 32px; height: 32px;
+    width: 36px; height: 36px;
     background: var(--gold-bg);
     border: 1px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid; place-items: center;
-    font-size: 1rem;
+    padding: 5px;
+    flex-shrink: 0;
+}
+.adm-brand-icon img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
 }
 
 .adm-brand h1 {
@@ -298,19 +304,25 @@
 }
 
 .mod-icon {
-    width: 42px; height: 42px;
+    width: 46px; height: 46px;
     background: var(--gold-bg);
     border: 1px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid;
     place-items: center;
-    font-size: 1.25rem;
+    padding: 6px;
     flex-shrink: 0;
-    transition: background var(--t), border-color var(--t);
+    transition: background var(--t), border-color var(--t), transform var(--t);
+}
+.mod-icon img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.38));
 }
 .mod-card:hover .mod-icon {
-    background: rgba(212,175,55,.14);
+    background: rgba(212,175,55,.16);
     border-color: var(--gold-bd-h);
+    transform: scale(1.05);
 }
 
 .mod-text { flex: 1; min-width: 0; }
@@ -359,10 +371,10 @@
     <!-- NAV -->
     <nav class="adm-nav">
         <div class="adm-brand">
-            <div class="adm-brand-icon">🎭</div>
+            <div class="adm-brand-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt="Fancy Dress"></div>
             <h1>Fancy Dress <span>Admin</span></h1>
         </div>
-        <a href="/navaratri_admin" class="switch-btn">🪔 Switch to Navaratri</a>
+        <a href="/navaratri_admin" class="switch-btn"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="" style="width:18px;height:18px;object-fit:contain;"> Switch to Navaratri</a>
     </nav>
 
     <div class="adm-body">
@@ -464,7 +476,7 @@
         <div class="mod-grid">
 
             <a href="/fancy" class="mod-card">
-                <div class="mod-icon">🎭</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt="Fancy Bookings"></div>
                 <div class="mod-text">
                     <h3>Fancy Bookings</h3>
                     <p>Create bookings, assign costumes, track rentals</p>
@@ -473,7 +485,7 @@
             </a>
 
             <a href="/fancy_listing" class="mod-card">
-                <div class="mod-icon">📋</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_history.png') }}" alt="Bookings Listing"></div>
                 <div class="mod-text">
                     <h3>Bookings Listing</h3>
                     <p>Browse all records with filtering and search</p>
@@ -482,7 +494,7 @@
             </a>
 
             <a href="/fancy-customers" class="mod-card">
-                <div class="mod-icon">👥</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="Fancy Customers"></div>
                 <div class="mod-text">
                     <h3>Fancy Customers</h3>
                     <p>Manage customer information and details</p>
@@ -491,7 +503,7 @@
             </a>
 
             <a href="/address_manager" class="mod-card">
-                <div class="mod-icon">📍</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="Address Resolver"></div>
                 <div class="mod-text">
                     <h3>Address Resolver</h3>
                     <p>Unified geocoding for unmapped addresses</p>
@@ -500,7 +512,7 @@
             </a>
 
             <a href="/fancy_calendar" class="mod-card">
-                <div class="mod-icon">🗓️</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="Calendar View"></div>
                 <div class="mod-text">
                     <h3>Calendar View</h3>
                     <p>Track bookings and availability on a calendar</p>
@@ -509,7 +521,7 @@
             </a>
 
             <a href="/fancy_inventory" class="mod-card">
-                <div class="mod-icon">📦</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_inventory.png') }}" alt="Inventory"></div>
                 <div class="mod-text">
                     <h3>Inventory</h3>
                     <p>Manage stock — sizes, colours, categories</p>
@@ -518,7 +530,7 @@
             </a>
 
             <a href="/fancy_dashboard" class="mod-card">
-                <div class="mod-icon">📊</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_avg.png') }}" alt="Performance Dashboard"></div>
                 <div class="mod-text">
                     <h3>Performance Dashboard</h3>
                     <p>Revenue insights, booking statistics, and Excel reports</p>
@@ -527,7 +539,7 @@
             </a>
 
             <a href="/fancy_logs" class="mod-card">
-                <div class="mod-icon">📜</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="Action Logs"></div>
                 <div class="mod-text">
                     <h3>Action Logs</h3>
                     <p>Live synced activity trail for Fancy cycle</p>

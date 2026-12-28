@@ -78,7 +78,7 @@
             {% endif %}
             <div class="dashboard-divider">
                 <span class="d-line"></span>
-                <span class="d-icon">🪔</span>
+                <span class="d-icon" style="display:inline-flex;align-items:center;"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="Navaratri" style="width:24px;height:24px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(212,175,55,0.35));"></span>
                 <span class="d-line"></span>
             </div>
         </header>
@@ -90,7 +90,7 @@
             <div class="gateway-card" onclick="window.location.href='/fancy_admin'">
                 <div class="card-inner-frame">
                     <div class="gateway-icon-container">
-                        <span class="gateway-icon">🎭</span>
+                        <span class="gateway-icon" style="display:flex;align-items:center;justify-content:center;"><img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt="Fancy Dress" style="width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.45));"></span>
                         <div class="gateway-glow"></div>
                     </div>
                     <h3 class="gateway-heading">Fancy Dress Rentals</h3>
@@ -106,7 +106,7 @@
             <div class="gateway-card" onclick="window.location.href='/navaratri_admin'">
                 <div class="card-inner-frame">
                     <div class="gateway-icon-container">
-                        <span class="gateway-icon">🪔</span>
+                        <span class="gateway-icon" style="display:flex;align-items:center;justify-content:center;"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="Navaratri Collection" style="width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.45));"></span>
                         <div class="gateway-glow"></div>
                     </div>
                     <h3 class="gateway-heading">Navaratri Collection</h3>
@@ -124,8 +124,8 @@
         <div class="admin-data-audit-banner" style="margin-top: 24px; max-width: 860px; margin-left: auto; margin-right: auto; width: 100%;">
             <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 16px; padding: 20px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; backdrop-filter: blur(10px); flex-wrap: wrap;">
                 <div style="text-align: left; flex: 1; min-width: 240px;">
-                    <div style="display: inline-flex; align-items: center; gap: 6px; color: #d4af37; font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">
-                        <span>🛡️</span> <span>Database Isolation & Audit Review</span>
+                    <div style="display: inline-flex; align-items: center; gap: 8px; color: #d4af37; font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">
+                        <img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));"> <span>Database Isolation & Audit Review</span>
                     </div>
                     <p style="margin: 0; color: #94a3b8; font-size: 0.85rem; line-height: 1.4;">
                         Inspect flagged test records, examine full relational trees (customer, bookings, logs), export pre-cleanup backups, and safely manage retained data.
@@ -144,7 +144,7 @@
             <div class="admin-pwa-card-inner">
                 <div class="admin-app-badge" style="position: absolute; top: -12px; left: 24px; background: #b8961e; color: #050d1f; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 2px 10px; border-radius: 10px;">📱 Private Android App</div>
                 <div class="admin-pwa-content">
-                    <h3 class="admin-pwa-heading">Image Traditional Android App</h3>
+                    <h3 class="admin-pwa-heading" style="display:flex;align-items:center;gap:8px;"><img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="" style="width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));"> Image Traditional Android App</h3>
                     <p class="admin-pwa-subtext">Download the official private Android APK for fast 1-tap admin access directly from your phone or tablet.</p>
                 </div>
                 <div>

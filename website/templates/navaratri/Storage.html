@@ -76,12 +76,18 @@ body {
 }
 
 .adm-brand-icon {
-    width: 38px; height: 38px;
+    width: 42px; height: 42px;
     background: var(--gold-bg);
     border: 1px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid; place-items: center;
-    font-size: 1.2rem;
+    padding: 5px;
+    flex-shrink: 0;
+}
+.adm-brand-icon img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
 }
 
 .adm-brand h1 {
@@ -676,7 +682,7 @@ body {
   <!-- NAV -->
   <nav class="adm-nav">
       <div class="adm-brand">
-          <div class="adm-brand-icon">📦</div>
+          <div class="adm-brand-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_inventory.png') }}" alt="Storage"></div>
           <h1>Navaratri Storage Manager</h1>
       </div>
       <div class="top-actions">
@@ -692,28 +698,28 @@ body {
     <!-- SUMMARY METRICS -->
     <div class="stats-grid">
       <div class="stat-card">
-        <div class="stat-icon"><i class="bi bi-box-seam-fill"></i></div>
+        <div class="stat-icon" style="padding:7px;"><img src="{{ url_for('static', filename='Icons/admin/mod_inventory.png') }}" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div>
           <div class="stat-val">{{ stats.total_bags }}</div>
           <div class="stat-lbl">Storage Bags</div>
         </div>
       </div>
       <div class="stat-card">
-        <div class="stat-icon"><i class="bi bi-tags-fill"></i></div>
+        <div class="stat-icon" style="padding:7px;"><img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div>
           <div class="stat-val">{{ stats.total_stored_products }}</div>
           <div class="stat-lbl">Stored Products</div>
         </div>
       </div>
       <div class="stat-card">
-        <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+        <div class="stat-icon" style="padding:7px;"><img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div>
           <div class="stat-val">{{ stats.total_available_products }}</div>
           <div class="stat-lbl">Available to Pack</div>
         </div>
       </div>
       <div class="stat-card">
-        <div class="stat-icon"><i class="bi bi-inbox"></i></div>
+        <div class="stat-icon" style="padding:7px;"><img src="{{ url_for('static', filename='Icons/profile/sec_history.png') }}" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div>
           <div class="stat-val">{{ stats.empty_bags_count }}</div>
           <div class="stat-lbl">Empty Bags</div>
