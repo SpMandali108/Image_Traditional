@@ -37,14 +37,70 @@ from .general.db import (
 )
 from .general.security import login_rate_limiter, get_client_ip
 
+def _redirect_to_last_panel():
+    from .general.admin_shell import get_last_panel, get_panel_home_url
+    panel = get_last_panel()
+    target = get_panel_home_url(panel)
+    resp = redirect(target)
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
+    resp.headers['Pragma'] = 'no-cache'
+    return resp
+
+
 @auth.route('/admin')
 def admin():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
-    resp = make_response(render_template("general/admin.html"))
+    return _redirect_to_last_panel()
+
+
+@auth.route('/admin/home')
+def admin_home():
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+    return _redirect_to_last_panel()
+
+
+@auth.route('/admin/switch-panel/<panel>')
+def switch_panel(panel):
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+    from .general.admin_shell import set_last_panel, get_panel_home_url, VALID_PANELS
+    p = (panel or '').strip().lower()
+    if p not in VALID_PANELS:
+        p = 'fancy'
+    set_last_panel(p)
+    resp = redirect(get_panel_home_url(p))
     resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
     resp.headers['Pragma'] = 'no-cache'
     return resp
+
+
+@auth.route('/api/admin/sidebar-order', methods=['POST'])
+def api_save_sidebar_order():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    from .general.admin_shell import save_sidebar_order, VALID_PANELS
+    data = request.get_json(silent=True) or {}
+    panel = (data.get('panel') or '').strip().lower()
+    order = data.get('order')
+    if panel not in VALID_PANELS or not isinstance(order, dict):
+        return jsonify({"success": False, "error": "Invalid payload"}), 400
+    save_sidebar_order(panel, order)
+    return jsonify({"success": True, "panel": panel})
+
+
+@auth.route('/api/admin/sidebar-order/reset', methods=['POST'])
+def api_reset_sidebar_order():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    from .general.admin_shell import reset_sidebar_order, VALID_PANELS
+    data = request.get_json(silent=True) or {}
+    panel = (data.get('panel') or '').strip().lower()
+    if panel not in VALID_PANELS:
+        return jsonify({"success": False, "error": "Invalid panel"}), 400
+    reset_sidebar_order(panel)
+    return jsonify({"success": True, "panel": panel})
 
 
 @auth.route('/admin/data-review')
@@ -166,9 +222,9 @@ def admin_data_review_delete():
 
 @auth.route('/login', methods=['GET', 'POST'])
 def login():
-    # If already logged in, redirect directly to admin panel
+    # If already logged in, open directly to last used panel
     if session.get('logged_in'):
-        return redirect(url_for('auth.admin'))
+        return _redirect_to_last_panel()
 
     if request.method == 'POST':
         # Enforce brute-force rate limiting per client IP
@@ -194,7 +250,7 @@ def login():
             session.permanent = True
             session['logged_in'] = True
             flash("✅ Login successful!", "success")
-            return redirect(url_for('auth.admin'))
+            return _redirect_to_last_panel()
         else:
             flash("❌ Invalid credentials!", "error")
             resp = make_response(render_template('general/login.html'))

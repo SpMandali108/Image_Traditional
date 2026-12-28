@@ -783,7 +783,7 @@ body {
     <div class="dashboard-header">
         <div class="header-title-block">
             <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--neon-purple); font-weight: 700;">Fancy Dress Rentals</span>
-            <h1>BI Performance Dashboard</h1>
+            <h1 style="display:flex;align-items:center;gap:12px;"><img src="{{ url_for('static', filename='Icons/profile/kpi_avg.png') }}" alt="" style="width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.45));flex-shrink:0;"> BI Performance Dashboard</h1>
             <p>Cultural demand forecasting, velocity anomaly detection &amp; sales analytics</p>
         </div>
 
@@ -815,7 +815,7 @@ body {
         <div class="card-glass kpi-card kpi-bookings" onclick="openDrilldownModal('cycle', 'current')">
             <div class="kpi-label">
                 <span>Total Bookings</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                <img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
             </div>
             <div class="kpi-value">{{ total_bookings }}</div>
             <div class="kpi-subtext">
@@ -828,7 +828,7 @@ body {
         <div class="card-glass kpi-card kpi-revenue" onclick="openDrilldownModal('cycle', 'current')">
             <div class="kpi-label">
                 <span>Total Revenue</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <img src="{{ url_for('static', filename='Icons/profile/kpi_spent.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
             </div>
             <div class="kpi-value">₹{{ "{:,.2f}".format(total_revenue) }}</div>
             <div class="kpi-subtext">Gross contract value</div>
@@ -838,7 +838,7 @@ body {
         <div class="card-glass kpi-card kpi-avg" onclick="openDrilldownModal('cycle', 'current')">
             <div class="kpi-label">
                 <span>Avg. Revenue / Booking</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><line x1="12" y1="6" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="18"/></svg>
+                <img src="{{ url_for('static', filename='Icons/profile/kpi_avg.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
             </div>
             <div class="kpi-value">₹{{ "{:,.2f}".format(avg_revenue_per_booking) }}</div>
             <div class="kpi-subtext">Average spend per contract</div>
@@ -848,7 +848,7 @@ body {
         <div class="card-glass kpi-card kpi-activecust" onclick="openDrilldownModal('cycle', 'current')">
             <div class="kpi-label">
                 <span>Total Unique Customers</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;">
             </div>
             <div class="kpi-value">{{ unique_customers }}</div>
             <div class="kpi-subtext">Distinct clients served this cycle</div>

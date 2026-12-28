@@ -68,12 +68,18 @@
 }
 
 .adm-brand-icon {
-    width: 36px; height: 36px;
+    width: 40px; height: 40px;
     background: var(--gold-bg);
     border: 1px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid; place-items: center;
-    font-size: 1.15rem;
+    padding: 5px;
+    flex-shrink: 0;
+}
+.adm-brand-icon img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
 }
 
 .adm-brand h1 {
@@ -482,7 +488,7 @@
     <!-- NAV -->
     <nav class="adm-nav">
         <div class="adm-brand">
-            <div class="adm-brand-icon">🗺️</div>
+            <div class="adm-brand-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="Navaratri Customers"></div>
             <h1>Navaratri Customer Geographic Intelligence</h1>
         </div>
         <div class="top-actions" style="display: flex; gap: 1rem; align-items: center;">
@@ -492,7 +498,7 @@
             </a>
             {% else %}
             <a href="/address_manager" class="back-btn">
-                📍 Address Resolver
+                <img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="" style="width:16px;height:16px;object-fit:contain;"> Address Resolver
             </a>
             {% endif %}
             <a href="/navaratri_admin" class="back-btn">← Back to Navaratri Admin</a>

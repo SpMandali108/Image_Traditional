@@ -121,38 +121,20 @@ def robots():
 
 @general.route('/fancy_admin')
 def fancy_admin():
-
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
+    from website.general.admin_shell import set_last_panel, get_panel_home_url
+    set_last_panel('fancy')
+    return redirect(get_panel_home_url('fancy'))
 
-    cycles = get_all_cycles()
-
-    selected_cycle = get_selected_cycle()
-
-    active_cycle = get_active_cycle()
-
-    return render_template(
-        "fancy/fancy_admin.html",
-        cycles=cycles,
-        selected_cycle=selected_cycle,
-        active_cycle=active_cycle
-    )
 
 @general.route('/navaratri_admin')
 def navaratri_admin():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
-    
-    cycles = get_all_nav_cycles()
-    selected_cycle = get_selected_nav_cycle()
-    active_cycle = get_active_nav_cycle()
-    
-    return render_template(
-        "general/navaratri_admin.html",
-        cycles=cycles,
-        selected_cycle=selected_cycle,
-        active_cycle=active_cycle
-    )
+    from website.general.admin_shell import set_last_panel, get_panel_home_url
+    set_last_panel('navaratri')
+    return redirect(get_panel_home_url('navaratri'))
 
 
 @general.route('/catalogue/fancy/')

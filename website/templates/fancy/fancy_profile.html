@@ -232,19 +232,41 @@ body {
 }
 .fp-stat:hover { border-color: var(--gold-line); transform: translateY(-1px); }
 .fp-stat-ico {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.95rem;
     flex-shrink: 0;
-    background: rgba(201, 162, 39, 0.14);
-    color: var(--gold-lt);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(201, 162, 39, 0.08));
+    border: 1px solid rgba(201, 162, 39, 0.25);
+    padding: 5px;
 }
-.fp-stat-ico.blue { background: rgba(59, 130, 246, 0.14); color: #93c5fd; }
-.fp-stat-ico.green { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+.fp-stat-ico img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+.fp-sec-ico {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.fp-cat-ico {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 3px;
+}
 .fp-stat-lbl {
     font-family: 'Outfit', sans-serif;
     font-size: 0.69rem;
@@ -863,10 +885,10 @@ select.fp-in option { background: #0e192c; }
 </div>
 
 <div class="fp-body">
-    <!-- Compact KPI Strip -->
+    <!-- Compact KPI Strip with Custom Icons -->
     <div class="fp-stats">
         <div class="fp-stat">
-            <div class="fp-stat-ico"><i class="bi bi-calendar2-check"></i></div>
+            <div class="fp-stat-ico"><img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="Bookings"></div>
             <div style="min-width:0;">
                 <div class="fp-stat-lbl">Bookings</div>
                 <div class="fp-stat-val">{{ profile_stats.total_bookings }}</div>
@@ -874,7 +896,7 @@ select.fp-in option { background: #0e192c; }
             </div>
         </div>
         <div class="fp-stat">
-            <div class="fp-stat-ico"><i class="bi bi-currency-rupee"></i></div>
+            <div class="fp-stat-ico"><img src="{{ url_for('static', filename='Icons/profile/kpi_spent.png') }}" alt="Total Spent"></div>
             <div style="min-width:0;">
                 <div class="fp-stat-lbl">Total Spent</div>
                 <div class="fp-stat-val gold">&#8377;{{ "%.0f"|format(profile_stats.total_spent) }}</div>
@@ -882,7 +904,7 @@ select.fp-in option { background: #0e192c; }
             </div>
         </div>
         <div class="fp-stat">
-            <div class="fp-stat-ico green"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="fp-stat-ico"><img src="{{ url_for('static', filename='Icons/profile/kpi_avg.png') }}" alt="Avg Order"></div>
             <div style="min-width:0;">
                 <div class="fp-stat-lbl">Avg / Order</div>
                 <div class="fp-stat-val">&#8377;{{ "%.0f"|format(profile_stats.avg_order_value) }}</div>
@@ -890,7 +912,7 @@ select.fp-in option { background: #0e192c; }
             </div>
         </div>
         <div class="fp-stat">
-            <div class="fp-stat-ico blue"><i class="bi bi-bag-check"></i></div>
+            <div class="fp-stat-ico"><img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="Items Rented"></div>
             <div style="min-width:0;">
                 <div class="fp-stat-lbl">Items Rented</div>
                 <div class="fp-stat-val">{{ profile_stats.total_items_rented }}</div>
@@ -898,7 +920,7 @@ select.fp-in option { background: #0e192c; }
             </div>
         </div>
         <div class="fp-stat">
-            <div class="fp-stat-ico blue"><i class="bi bi-clock-history"></i></div>
+            <div class="fp-stat-ico"><img src="{{ url_for('static', filename='Icons/profile/kpi_activity.png') }}" alt="Last Activity"></div>
             <div style="min-width:0;">
                 <div class="fp-stat-lbl">Last Activity</div>
                 <div class="fp-stat-val" style="font-size:0.98rem;">{{ profile_stats.last_booking_display }}</div>
@@ -912,7 +934,7 @@ select.fp-in option { background: #0e192c; }
         <div class="fp-details-strip">
             <!-- Col 1: Contacts & Area -->
             <div class="fp-detail-col">
-                <div class="fp-col-lbl"><i class="bi bi-telephone"></i> Contacts &amp; Location</div>
+                <div class="fp-col-lbl"><img class="fp-sec-ico" src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt=""> Contacts &amp; Location</div>
                 {% if customer_mobiles %}
                     {% for m in customer_mobiles %}
                     <div class="fp-drow">
@@ -942,7 +964,7 @@ select.fp-in option { background: #0e192c; }
 
             <!-- Col 2: Background, School, Reference, Notes -->
             <div class="fp-detail-col">
-                <div class="fp-col-lbl"><i class="bi bi-person-lines-fill"></i> Customer Info &amp; Notes</div>
+                <div class="fp-col-lbl"><img class="fp-sec-ico" src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt=""> Customer Info &amp; Notes</div>
                 <div class="fp-kv">
                     <span>School(s):</span>
                     {% if profile_stats.all_schools %}{{ profile_stats.all_schools | join(', ') }}{% else %}<em style="color:var(--muted);">Not added</em>{% endif %}
@@ -984,12 +1006,15 @@ select.fp-in option { background: #0e192c; }
 
             <!-- Col 3: Preferences & Season Spend -->
             <div class="fp-detail-col">
-                <div class="fp-col-lbl"><i class="bi bi-stars"></i> Preferences &amp; Season Spend</div>
+                <div class="fp-col-lbl"><img class="fp-sec-ico" src="{{ url_for('static', filename='Icons/profile/sec_preferences.png') }}" alt=""> Preferences &amp; Season Spend</div>
                 <div class="fp-sub-lbl" style="margin-top:0;">Top Categories</div>
                 {% if profile_stats.top_categories %}
                 <div class="fp-cats" style="margin-top:2px;">
                     {% for tc in profile_stats.top_categories[:6] %}
-                    <span class="fp-cat-pill">{{ tc.name }}<b>&times;{{ tc.count }}</b></span>
+                    <span class="fp-cat-pill" style="display:inline-flex;align-items:center;">
+                        {% if tc.icon %}<img class="fp-cat-ico" src="{{ url_for('static', filename='Icons/' ~ tc.icon) }}" alt="">{% endif %}
+                        {{ tc.name }}<b>&times;{{ tc.count }}</b>
+                    </span>
                     {% endfor %}
                 </div>
                 {% else %}<div class="fp-kv"><span>—</span></div>{% endif %}
@@ -1023,7 +1048,7 @@ select.fp-in option { background: #0e192c; }
     <div class="fp-panel" style="margin-bottom:0;">
         <div class="fp-bar">
             <div class="fp-bar-title">
-                <i class="bi bi-clock-history"></i>
+                <img class="fp-sec-ico" src="{{ url_for('static', filename='Icons/profile/sec_history.png') }}" alt="" style="width:24px;height:24px;">
                 Booking History
                 <span class="fp-count" id="fpCount">{{ bookings|length }}</span>
             </div>
@@ -1077,7 +1102,7 @@ select.fp-in option { background: #0e192c; }
                             {% if fb.has_products %}
                                 {% for p in fb.clean_products %}
                                 <div class="fp-item">
-                                    {% if p.category %}<span class="cat">{{ p.category }}</span>{% endif %}
+                                    {% if p.category %}<span class="cat" style="display:inline-flex;align-items:center;vertical-align:middle;">{% if p.icon %}<img class="fp-cat-ico" style="width:13px;height:13px;" src="{{ url_for('static', filename='Icons/' ~ p.icon) }}" alt="">{% endif %}{{ p.category }}</span>{% endif %}
                                     <strong>{{ p.dress }}</strong>{% if p.quantity > 1 %} <span class="qty">&times;{{ p.quantity }}</span>{% endif %}
                                     {% if p.details %}<span class="det"> &middot; {{ p.details }}</span>{% endif %}
                                     {% if p.line_total > 0 %}<span class="det"> (&#8377;{{ "%.0f"|format(p.line_total) }})</span>{% endif %}
@@ -1085,7 +1110,7 @@ select.fp-in option { background: #0e192c; }
                                 {% endfor %}
                             {% else %}
                                 <div class="fp-item">
-                                    {% if fb.costume %}<span class="cat">{{ fb.costume }}</span>{% endif %}
+                                    {% if fb.costume %}<span class="cat" style="display:inline-flex;align-items:center;vertical-align:middle;">{% if fb.costume_icon %}<img class="fp-cat-ico" style="width:13px;height:13px;" src="{{ url_for('static', filename='Icons/' ~ fb.costume_icon) }}" alt="">{% endif %}{{ fb.costume }}</span>{% endif %}
                                     {{ fb.details or '—' }}
                                 </div>
                             {% endif %}

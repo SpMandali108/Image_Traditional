@@ -1,0 +1,423 @@
+{# Compact Enterprise Admin Sidebar + Topbar + Global Cycle Control Modal #}
+<div class="it-sb-backdrop" id="itSbBackdrop" aria-hidden="true"></div>
+
+<aside class="it-sidebar" id="itSidebar" aria-label="Admin Navigation">
+  <!-- Brand -->
+  <div class="it-sb-brand">
+    <a href="{{ admin_shell.home_url }}" class="it-sb-logo" title="Image Traditional Admin">
+      <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional">
+      <div style="min-width:0;">
+        <span class="it-sb-brand-name">Image Traditional</span>
+        <span class="it-sb-brand-tag">Admin</span>
+      </div>
+    </a>
+    <button type="button" class="it-sb-collapse-btn" id="itSbCollapseBtn" title="Collapse sidebar" aria-label="Toggle sidebar">
+      <span id="itSbCollapseGlyph">‹</span>
+    </button>
+  </div>
+
+  <!-- Segmented Panel Switcher (Fancy | Navaratri) -->
+  <div class="it-sb-switcher-wrap">
+    <div class="it-sb-switcher" role="navigation" aria-label="Switch Admin Panel">
+      <a href="/admin/switch-panel/fancy"
+         class="it-sw-opt {% if admin_shell.active_panel == 'fancy' %}is-active{% endif %}"
+         title="Switch to Fancy Dress">
+        <img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt="" class="it-nav-png it-sw-png">
+        <span class="it-sw-label">Fancy</span>
+      </a>
+      <a href="/admin/switch-panel/navaratri"
+         class="it-sw-opt {% if admin_shell.active_panel == 'navaratri' %}is-active{% endif %}"
+         title="Switch to Navaratri">
+        <img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="" class="it-nav-png it-sw-png">
+        <span class="it-sw-label">Navaratri</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Active Cycle Trigger inside Sidebar -->
+  <div class="it-sb-cycle-wrap">
+    <button type="button" class="it-sb-cycle-btn" data-it-open-cycle="1" title="Manage cycles">
+      <span class="it-cycle-dot {% if admin_shell.selected_cycle_status == 'active' %}dot-green{% elif admin_shell.selected_cycle_status == 'override' %}dot-amber{% else %}dot-muted{% endif %}"></span>
+      <span class="it-sb-cycle-text">
+        <span class="it-sb-cycle-lbl">Cycle</span>
+        <span class="it-sb-cycle-name">{{ admin_shell.selected_cycle_name or 'None' }}</span>
+      </span>
+      <svg class="it-svg it-sb-cycle-ico" width="13" height="13" viewBox="0 0 24 24">{{ admin_shell.svg['sliders']|safe }}</svg>
+    </button>
+  </div>
+
+  <!-- Navigation Links (Drag to reorder within each section) -->
+  <nav class="it-sb-nav" id="itSbNav" data-panel="{{ admin_shell.active_panel }}">
+    {% for sec in admin_shell.nav_sections %}
+      <div class="it-nav-section" data-sec-key="{{ sec.key }}">
+        <div class="it-nav-sec-label">{{ sec.label }}</div>
+        {% for item in sec['links'] %}
+          <a href="{{ item.href }}"
+             class="it-nav-item {% if item.active %}is-active{% endif %}"
+             title="{{ item.label }} (drag to reorder)"
+             draggable="true"
+             data-href="{{ item.href }}"
+             {% if item.external %}target="_blank" rel="noopener"{% endif %}>
+            <img src="{{ url_for('static', filename=item.icon) }}" alt="" class="it-nav-png" draggable="false">
+            <span class="it-nav-label">{{ item.label }}</span>
+            {% if item.external %}<span class="it-nav-ext">↗</span>{% endif %}
+            <span class="it-drag-grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </nav>
+
+  <!-- Sidebar Footer -->
+  <div class="it-sb-footer">
+    <button type="button"
+            class="it-sb-reset-btn"
+            id="itResetOrderBtn"
+            style="{% if not admin_shell.has_custom_order %}display:none;{% endif %}"
+            title="Reset sidebar icon order to default">
+      ↺ Reset icon order
+    </button>
+    {% if IS_TESTING %}
+      <div class="it-sb-env is-test" title="Testing Database: Image_Traditional_Test">
+        <span class="it-env-dot"></span><span class="it-sb-env-label">Testing DB</span>
+      </div>
+    {% else %}
+      <div class="it-sb-env is-prod" title="Production Database: Image_Traditional">
+        <span class="it-env-dot"></span><span class="it-sb-env-label">Production</span>
+      </div>
+    {% endif %}
+    <div class="it-sb-foot-row">
+      <a href="{{ url_for('views.download_apk') }}" class="it-sb-foot-btn" download title="Download Android APK">
+        <svg class="it-svg" width="13" height="13" viewBox="0 0 24 24">{{ admin_shell.svg['download']|safe }}</svg>
+        <span class="it-sb-foot-label">App</span>
+      </a>
+      <a href="{{ url_for('auth.logout') }}" class="it-sb-foot-btn is-logout" title="Logout">
+        <svg class="it-svg" width="13" height="13" viewBox="0 0 24 24">{{ admin_shell.svg['logout']|safe }}</svg>
+        <span class="it-sb-foot-label">Logout</span>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- Compact Sticky Top Command Bar (46px) -->
+<div class="it-topbar">
+  <div class="it-topbar-left">
+    <button type="button" class="it-mobile-menu-btn" id="itMobileMenuBtn" aria-label="Open menu">☰</button>
+    <div class="it-crumb">
+      <span class="it-crumb-current">
+        <img src="{{ url_for('static', filename=admin_shell.panel_icon) }}" alt="" class="it-nav-png it-crumb-png">
+        <span>{{ admin_shell.panel_title }}</span>
+      </span>
+      {% if admin_shell.selected_cycle_name %}
+        <button type="button" class="it-cycle-pill {% if admin_shell.selected_cycle_status == 'active' %}is-active{% elif admin_shell.selected_cycle_status == 'override' %}is-override{% else %}is-locked{% endif %}"
+                data-it-open-cycle="1" title="Manage cycles" style="cursor:pointer;">
+          <span class="it-cycle-dot"></span>{{ admin_shell.selected_cycle_name }}{% if admin_shell.selected_cycle_status == 'override' %} · Edit{% elif admin_shell.selected_cycle_status == 'locked' %} · Locked{% endif %}
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="it-topbar-right">
+    <a href="{{ admin_shell.switch_url }}" class="it-switch-pill" title="Switch to {{ admin_shell.other_label }}">
+      <img src="{{ url_for('static', filename=admin_shell.other_icon) }}" alt="" class="it-nav-png it-sw-png">
+      <span>Switch to {{ admin_shell.other_label }}</span>
+    </a>
+    <a href="{{ admin_shell.primary_cta_url }}" class="it-cta-pill">
+      <span>{{ admin_shell.primary_cta_label }}</span>
+    </a>
+  </div>
+</div>
+
+<!-- Global Cycle Control Modal -->
+<div class="it-modal-backdrop" id="itCycleModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="itCycleModalTitle">
+  <div class="it-modal-card">
+    <div class="it-modal-head">
+      <h2 id="itCycleModalTitle">
+        <svg class="it-svg" width="14" height="14" viewBox="0 0 24 24" style="color:var(--it-gold-lt);">{{ admin_shell.svg['sliders']|safe }}</svg>
+        <span>{{ admin_shell.panel_title }} Cycle Control</span>
+      </h2>
+      <button type="button" class="it-modal-close" id="itCycleModalClose" aria-label="Close">
+        <svg class="it-svg" width="15" height="15" viewBox="0 0 24 24">{{ admin_shell.svg['x']|safe }}</svg>
+      </button>
+    </div>
+
+    <div class="it-modal-body">
+      <div class="it-cyc-meta">
+        <div class="it-cyc-box">
+          <div class="it-cyc-lbl">Selected Cycle</div>
+          <div class="it-cyc-val">
+            <span>{{ admin_shell.selected_cycle.name if admin_shell.selected_cycle else 'None' }}</span>
+            {% if admin_shell.selected_cycle %}
+              {% if admin_shell.selected_cycle_status == 'active' %}
+                <span class="it-cycle-pill is-active"><span class="it-cycle-dot"></span>Active</span>
+              {% elif admin_shell.selected_cycle_status == 'override' %}
+                <span class="it-cycle-pill is-override"><span class="it-cycle-dot"></span>Edit</span>
+              {% else %}
+                <span class="it-cycle-pill is-locked"><span class="it-cycle-dot"></span>Locked</span>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        <div class="it-cyc-box">
+          <div class="it-cyc-lbl">Live Active</div>
+          <div class="it-cyc-val">{{ admin_shell.active_cycle.name if admin_shell.active_cycle else '—' }}</div>
+        </div>
+      </div>
+
+      <div class="it-form-label">Select Cycle</div>
+      <form method="POST" action="{{ admin_shell.cycle_action_prefix }}/select" class="it-form-row">
+        <select name="cycle_id" class="it-select" aria-label="Select cycle">
+          {% for cycle in admin_shell.cycles %}
+            <option value="{{ cycle._id }}" {% if admin_shell.selected_cycle and admin_shell.selected_cycle._id == cycle._id %}selected{% endif %}>
+              {{ cycle.name }}{% if cycle.status == 'active' %} (Active){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="it-btn it-btn-primary">Switch</button>
+      </form>
+
+      {% if admin_shell.active_cycle %}
+        <hr class="it-divider">
+        <div class="it-form-label">End Active Cycle</div>
+        <form method="POST" action="{{ admin_shell.cycle_action_prefix }}/end" class="it-form-row">
+          <input type="hidden" name="cycle_id" value="{{ admin_shell.active_cycle._id }}">
+          <input type="password" name="password" placeholder="Admin password" class="it-input" required>
+          <button type="submit" class="it-btn it-btn-danger"
+                  onclick="return confirm('End active cycle \'{{ admin_shell.active_cycle.name }}\'?')">
+            End Cycle
+          </button>
+        </form>
+      {% endif %}
+
+      {% if admin_shell.selected_cycle and admin_shell.selected_cycle.status == 'closed' %}
+        <hr class="it-divider">
+        <div class="it-form-label">Reactivate Selected Cycle</div>
+        <form method="POST" action="{{ admin_shell.cycle_action_prefix }}/reactivate" class="it-form-row">
+          <input type="hidden" name="cycle_id" value="{{ admin_shell.selected_cycle._id }}">
+          <input type="password" name="password" placeholder="Admin password" class="it-input" required>
+          <button type="submit" class="it-btn it-btn-ghost">Reactivate</button>
+        </form>
+
+        {% if not admin_shell.selected_cycle.edit_override %}
+          <div class="it-form-label" style="margin-top:9px;">Temporary Edit Override</div>
+          <form method="POST" action="{{ admin_shell.cycle_action_prefix }}/unlock/{{ admin_shell.selected_cycle._id }}" class="it-form-row">
+            <input type="text" name="id" placeholder="Admin ID" class="it-input" required>
+            <input type="password" name="password" placeholder="Password" class="it-input" required>
+            <button type="submit" class="it-btn it-btn-ghost">Unlock</button>
+          </form>
+        {% endif %}
+      {% endif %}
+
+      {% if admin_shell.selected_cycle and admin_shell.selected_cycle.edit_override %}
+        <div style="margin-top:8px;">
+          <a href="{{ admin_shell.cycle_action_prefix }}/lock/{{ admin_shell.selected_cycle._id }}" class="it-btn it-btn-ghost" style="width:100%;">
+            Lock Cycle Again
+          </a>
+        </div>
+      {% endif %}
+
+      <hr class="it-divider">
+      <div class="it-form-label">Start New Cycle</div>
+      <form method="POST" action="{{ admin_shell.cycle_action_prefix }}/start" class="it-form-row">
+        <input type="text" name="name" placeholder="Name (e.g. 2026-2027)" class="it-input" required>
+        <input type="text" name="collection_name" placeholder="Collection" class="it-input" required>
+        <button type="submit" class="it-btn it-btn-primary">Start</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'it_admin_sb_collapsed';
+  var body = document.body;
+  var collapseBtn = document.getElementById('itSbCollapseBtn');
+  var collapseGlyph = document.getElementById('itSbCollapseGlyph');
+  var mobileBtn = document.getElementById('itMobileMenuBtn');
+  var backdrop = document.getElementById('itSbBackdrop');
+  var cycleModal = document.getElementById('itCycleModal');
+  var cycleClose = document.getElementById('itCycleModalClose');
+
+  function applyCollapsed(flag) {
+    if (flag) {
+      body.classList.add('it-sb-collapsed');
+      if (collapseGlyph) collapseGlyph.textContent = '›';
+      if (collapseBtn) collapseBtn.title = 'Expand sidebar';
+    } else {
+      body.classList.remove('it-sb-collapsed');
+      if (collapseGlyph) collapseGlyph.textContent = '‹';
+      if (collapseBtn) collapseBtn.title = 'Collapse sidebar';
+    }
+  }
+
+  function openCycleModal() {
+    if (!cycleModal) return;
+    cycleModal.classList.add('is-open');
+    cycleModal.setAttribute('aria-hidden', 'false');
+    body.classList.remove('it-sb-mobile-open');
+  }
+
+  function closeCycleModal() {
+    if (!cycleModal) return;
+    cycleModal.classList.remove('is-open');
+    cycleModal.setAttribute('aria-hidden', 'true');
+  }
+
+  try {
+    if (window.innerWidth >= 1024 && localStorage.getItem(STORAGE_KEY) === '1') {
+      applyCollapsed(true);
+    }
+  } catch (e) {}
+
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', function () {
+      var next = !body.classList.contains('it-sb-collapsed');
+      applyCollapsed(next);
+      try { localStorage.setItem(STORAGE_KEY, next ? '1' : '0'); } catch (e) {}
+    });
+  }
+  if (mobileBtn) {
+    mobileBtn.addEventListener('click', function () { body.classList.toggle('it-sb-mobile-open'); });
+  }
+  if (backdrop) {
+    backdrop.addEventListener('click', function () { body.classList.remove('it-sb-mobile-open'); });
+  }
+  document.querySelectorAll('[data-it-open-cycle="1"]').forEach(function (btn) {
+    btn.addEventListener('click', openCycleModal);
+  });
+  if (cycleClose) cycleClose.addEventListener('click', closeCycleModal);
+  if (cycleModal) {
+    cycleModal.addEventListener('click', function (ev) {
+      if (ev.target === cycleModal) closeCycleModal();
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      body.classList.remove('it-sb-mobile-open');
+      closeCycleModal();
+    }
+  });
+
+  // ── Drag & Drop Reorder (persists per panel in MongoDB + localStorage) ──
+  var sbNav = document.getElementById('itSbNav');
+  var resetOrderBtn = document.getElementById('itResetOrderBtn');
+  if (sbNav) {
+    var activePanel = sbNav.getAttribute('data-panel') || 'fancy';
+    var dragEl = null;
+    var dragSec = null;
+    var movedDuringDrag = false;
+
+    function collectOrder() {
+      var out = {};
+      sbNav.querySelectorAll('.it-nav-section[data-sec-key]').forEach(function (sec) {
+        var key = sec.getAttribute('data-sec-key');
+        var hrefs = [];
+        sec.querySelectorAll('.it-nav-item[data-href]').forEach(function (el) {
+          hrefs.push(el.getAttribute('data-href'));
+        });
+        if (key && hrefs.length) out[key] = hrefs;
+      });
+      return out;
+    }
+
+    function clearDropHints() {
+      sbNav.querySelectorAll('.it-nav-item').forEach(function (el) {
+        el.classList.remove('is-drop-before', 'is-drop-after');
+      });
+    }
+
+    function persistOrder(orderObj) {
+      try {
+        localStorage.setItem('it_sb_order_' + activePanel, JSON.stringify(orderObj));
+      } catch (e) {}
+      if (resetOrderBtn) resetOrderBtn.style.display = 'block';
+      fetch('/api/admin/sidebar-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panel: activePanel, order: orderObj })
+      }).catch(function () {});
+    }
+
+    sbNav.addEventListener('dragstart', function (ev) {
+      var item = ev.target.closest('.it-nav-item');
+      if (!item) return;
+      dragEl = item;
+      dragSec = item.closest('.it-nav-section');
+      movedDuringDrag = false;
+      item.classList.add('is-dragging');
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        try { ev.dataTransfer.setData('text/plain', item.getAttribute('data-href') || ''); } catch (e) {}
+      }
+    });
+
+    sbNav.addEventListener('dragover', function (ev) {
+      if (!dragEl || !dragSec) return;
+      var target = ev.target.closest('.it-nav-item');
+      if (!target || target === dragEl) return;
+      if (target.closest('.it-nav-section') !== dragSec) return;
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+      clearDropHints();
+      var rect = target.getBoundingClientRect();
+      var after = ev.clientY > (rect.top + rect.height / 2);
+      target.classList.add(after ? 'is-drop-after' : 'is-drop-before');
+    });
+
+    sbNav.addEventListener('dragleave', function (ev) {
+      var target = ev.target.closest('.it-nav-item');
+      if (target) target.classList.remove('is-drop-before', 'is-drop-after');
+    });
+
+    sbNav.addEventListener('drop', function (ev) {
+      if (!dragEl || !dragSec) return;
+      var target = ev.target.closest('.it-nav-item');
+      if (!target || target === dragEl) return;
+      if (target.closest('.it-nav-section') !== dragSec) return;
+      ev.preventDefault();
+      var rect = target.getBoundingClientRect();
+      var after = ev.clientY > (rect.top + rect.height / 2);
+      if (after) {
+        dragSec.insertBefore(dragEl, target.nextSibling);
+      } else {
+        dragSec.insertBefore(dragEl, target);
+      }
+      movedDuringDrag = true;
+      clearDropHints();
+      persistOrder(collectOrder());
+    });
+
+    sbNav.addEventListener('dragend', function () {
+      if (dragEl) dragEl.classList.remove('is-dragging');
+      clearDropHints();
+      dragEl = null;
+      dragSec = null;
+      if (movedDuringDrag) {
+        setTimeout(function () { movedDuringDrag = false; }, 120);
+      }
+    });
+
+    sbNav.addEventListener('click', function (ev) {
+      if (movedDuringDrag) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+
+    if (resetOrderBtn) {
+      resetOrderBtn.addEventListener('click', function () {
+        try { localStorage.removeItem('it_sb_order_' + activePanel); } catch (e) {}
+        fetch('/api/admin/sidebar-order/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ panel: activePanel })
+        }).then(function () {
+          window.location.reload();
+        }).catch(function () {
+          window.location.reload();
+        });
+      });
+    }
+  }
+})();
+</script>

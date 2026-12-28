@@ -42,10 +42,20 @@ def create_app():
 
     @app.context_processor
     def inject_app_env():
-        return {
+        from flask import session as _session, request as _request
+        ctx = {
             'APP_ENV': APP_ENV,
             'IS_TESTING': (APP_ENV == 'testing')
         }
+        if _session.get('logged_in'):
+            try:
+                from .general.admin_shell import get_sidebar_context
+                ctx['admin_shell'] = get_sidebar_context(_request.path)
+            except Exception:
+                ctx['admin_shell'] = {'show_shell': False}
+        else:
+            ctx['admin_shell'] = {'show_shell': False}
+        return ctx
 
     @app.after_request
     def security_middleware(response):

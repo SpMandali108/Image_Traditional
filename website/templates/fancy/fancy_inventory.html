@@ -448,7 +448,7 @@
 
 <div class="inventory-container">
     <div class="page-header" id="top">
-        <h2>✨ Fancy Inventory Management ✨</h2>
+        <h2 style="display:flex;align-items:center;justify-content:center;gap:12px;"><img src="{{ url_for('static', filename='Icons/admin/mod_inventory.png') }}" alt="" style="width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.45));"> Fancy Inventory Management</h2>
     </div>
 
     <!-- SEARCH BAR -->
@@ -501,7 +501,7 @@
 
     <!-- INVENTORY LISTING -->
     <div class="inventory-header" id="inventory-list">
-        <h2>📦 Current Inventory</h2>
+        <h2 style="display:flex;align-items:center;gap:10px;"><img src="{{ url_for('static', filename='Icons/admin/mod_inventory.png') }}" alt="" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));"> Current Inventory</h2>
     </div>
 
     <div class="products-list" id="productsList">

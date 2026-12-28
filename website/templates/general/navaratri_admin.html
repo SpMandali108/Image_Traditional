@@ -73,12 +73,18 @@
 }
 
 .adm-brand-icon {
-    width: 36px; height: 36px;
+    width: 40px; height: 40px;
     background: var(--gold-bg);
     border: 1.5px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid; place-items: center;
-    font-size: 1.15rem;
+    padding: 5px;
+    flex-shrink: 0;
+}
+.adm-brand-icon img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
 }
 
 .adm-brand h1 {
@@ -345,19 +351,25 @@
 }
 
 .mod-icon {
-    width: 48px; height: 48px;
+    width: 50px; height: 50px;
     background: var(--gold-bg);
     border: 1.5px solid var(--gold-bd);
     border-radius: var(--r8);
     display: grid;
     place-items: center;
-    font-size: 1.4rem;
+    padding: 6px;
     flex-shrink: 0;
-    transition: background var(--t), border-color var(--t);
+    transition: background var(--t), border-color var(--t), transform var(--t);
+}
+.mod-icon img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.38));
 }
 .mod-card:hover .mod-icon {
     background: rgba(212,175,55,.2);
     border-color: var(--gold-lt);
+    transform: scale(1.05);
 }
 
 .mod-text { flex: 1; min-width: 0; }
@@ -415,10 +427,10 @@
     <!-- NAV -->
     <nav class="adm-nav">
         <div class="adm-brand">
-            <div class="adm-brand-icon">🪔</div>
+            <div class="adm-brand-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="Navaratri"></div>
             <h1>Navaratri <span>Admin</span></h1>
         </div>
-        <a href="/fancy_admin" class="switch-btn">🎭 Switch to Fancy Dress</a>
+        <a href="/fancy_admin" class="switch-btn"><img src="{{ url_for('static', filename='Icons/admin/mod_fancy.png') }}" alt="" style="width:18px;height:18px;object-fit:contain;"> Switch to Fancy Dress</a>
     </nav>
 
     <div class="adm-body">
@@ -522,7 +534,7 @@
 
             
             <a href="{{ url_for('navaratri.navaratri_booking') }}" class="mod-card">
-                <div class="mod-icon">👤</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt="Booking Manager"></div>
                 <div class="mod-text">
                     <h3>Booking Manager</h3>
                     <p>Unified space for all task of customers and bookings.</p>
@@ -531,7 +543,7 @@
             </a>
 
             <a href="/navaratri_products" class="mod-card">
-                <div class="mod-icon">🏷️</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="Costume Manager"></div>
                 <div class="mod-text">
                     <h3>Costume Manager</h3>
                     <p>Manage inventory, style groups, sizes &amp; rental availability</p>
@@ -540,7 +552,7 @@
             </a>
 
             <a href="/navaratri_sell" class="mod-card">
-                <div class="mod-icon">💸</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_spent.png') }}" alt="Sell Costume Form"></div>
                 <div class="mod-text">
                     <h3>Sell Costume Form</h3>
                     <p>Dedicated form to sell costumes &amp; set on_rent to false</p>
@@ -550,7 +562,7 @@
             
 
             <a href="/calendar" class="mod-card">
-                <div class="mod-icon">📅</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="Booking Calendar"></div>
                 <div class="mod-text">
                     <h3>Booking Calendar</h3>
                     <p>Track bookings and availability on a calendar</p>
@@ -559,7 +571,7 @@
             </a>
 
             <a href="/navaratri-customers" class="mod-card">
-                <div class="mod-icon">👥</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="Customer Database"></div>
                 <div class="mod-text">
                     <h3>Customer Database</h3>
                     <p>Directory of all-time Navaratri customers</p>
@@ -568,7 +580,7 @@
             </a>
 
             <a href="/address_manager" class="mod-card">
-                <div class="mod-icon">📍</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="Address Resolver"></div>
                 <div class="mod-text">
                     <h3>Address Resolver</h3>
                     <p>Unified geocoding for unmapped addresses</p>
@@ -577,7 +589,7 @@
             </a>
 
             <a href="/Storage" class="mod-card">
-                <div class="mod-icon">📦</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_inventory.png') }}" alt="Storage Manager"></div>
                 <div class="mod-text">
                     <h3>Storage Manager</h3>
                     <p>See and manage which products are stored where</p>
@@ -586,7 +598,7 @@
             </a>
 
             <a href="/navaratri_dashboard" class="mod-card">
-                <div class="mod-icon">📊</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_avg.png') }}" alt="Analytics Dashboard"></div>
                 <div class="mod-text">
                     <h3>Analytics Dashboard</h3>
                     <p>Performance metrics, booking trends and insights</p>
@@ -595,7 +607,7 @@
             </a>
 
             <a href="/navaratri_logs" class="mod-card">
-                <div class="mod-icon">📜</div>
+                <div class="mod-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_history.png') }}" alt="Action Logs"></div>
                 <div class="mod-text">
                     <h3>Action Logs</h3>
                     <p>Track booking, editing, deletion, payment, and downloads</p>

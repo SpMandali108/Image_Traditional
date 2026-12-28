@@ -506,7 +506,7 @@ body {
     <!-- Top Nav Header -->
     <div class="top-nav-bar">
         <div class="nav-title-group">
-            <h1>🪔 Add Navaratri <span>Products</span></h1>
+            <h1><img src="{{ url_for('static', filename='Icons/admin/mod_navaratri.png') }}" alt="" style="width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));flex-shrink:0;"> Add Navaratri <span>Products</span></h1>
             <p>Database-driven inventory management for Individual and Group costumes</p>
         </div>
         <div class="nav-actions">
@@ -522,10 +522,10 @@ body {
     <!-- Tab Navigation Switcher -->
     <div class="tab-switcher-wrapper">
         <button type="button" class="tab-btn active" id="tabBtnIndividual" onclick="switchTab('individual')">
-            <span>👗</span> Individual Products (Bulk Upload)
+            <img src="{{ url_for('static', filename='Icons/profile/kpi_items.png') }}" alt="" style="width:20px;height:20px;object-fit:contain;"> Individual Products (Bulk Upload)
         </button>
         <button type="button" class="tab-btn" id="tabBtnGroup" onclick="switchTab('group')">
-            <span>👥</span> Product Groups (Costume Groups)
+            <img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="" style="width:20px;height:20px;object-fit:contain;"> Product Groups (Costume Groups)
         </button>
     </div>
 

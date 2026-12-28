@@ -83,9 +83,14 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
-    color: var(--light-gold);
+    padding: 8px;
     flex-shrink: 0;
+}
+.page-hd-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.4));
 }
 
 .page-eyebrow {
@@ -686,7 +691,7 @@ body {
     <div class="page-hd">
         <div class="page-hd-left">
             <div class="page-hd-icon">
-                <i class="fa-solid fa-calendar-days"></i>
+                <img src="{{ url_for('static', filename='Icons/profile/kpi_bookings.png') }}" alt="Booking Calendar">
             </div>
             <div>
                 <div class="page-eyebrow">Image Traditional &mdash; Rental Management</div>

@@ -87,6 +87,43 @@ STATIC_FOLDER_TO_CATEGORY = {
 }
 
 
+CATEGORY_ICON_FILES = {
+    "bhagwan": "bhagwan.png",
+    "mataji": "mataji.png",
+    "profession": "Proffesion.png",
+    "freedom fighter": "Freedom Fighter.png",
+    "regional": "Regional.png",
+    "wild animal": "Wild Animal.png",
+    "domestic animal": "Domestic Animal.png",
+    "water animal": "Water Animal.png",
+    "insects": "Insect.png",
+    "bird": "Bird.png",
+    "fruit": "Fruit.png",
+    "vegetables": "Vegetable.png",
+    "haloween": "Halloween.png",
+    "christmas": "Christmas.png",
+    "cartoon": "Cartoon.png",
+    "super hero": "Superhero.png",
+    "international": "International.png",
+    "flexi": "Flex.png",
+    "nature": "Nature.png",
+    "tiranga": "Tiranga.png",
+    "other": "Other.png",
+}
+
+
+def get_category_icon_filename(cat_name):
+    """Returns the exact static/Icons filename for a Fancy category, or '' if none."""
+    key = normalize_category_key(cat_name)
+    if key in CATEGORY_ICON_FILES:
+        return CATEGORY_ICON_FILES[key]
+    for part in str(cat_name or "").split(","):
+        pkey = normalize_category_key(part)
+        if pkey in CATEGORY_ICON_FILES:
+            return CATEGORY_ICON_FILES[pkey]
+    return ""
+
+
 def normalize_category_key(cat_name):
     """Normalizes category names across Costume_Category_Master, Fancy_Inventory, and static folders."""
     if not cat_name:
