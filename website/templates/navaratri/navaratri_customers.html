@@ -352,6 +352,10 @@
           <i class="bi bi-geo-alt-fill"></i> {{ gs.unmapped }} unmapped
         </a>
       {% endif %}
+      <a href="/navaratri_dashboard#customers-localities" class="nc-btn" style="border-color:rgba(212,175,55,0.45);color:#fde68a;background:rgba(212,175,55,0.1);"
+         title="View full locality spend, repeat rate, trends, segments &amp; top customers">
+        <i class="bi bi-graph-up-arrow"></i> Deep Analytics →
+      </a>
       <a href="/navaratri_booking" class="nc-btn nc-btn-gold">Booking Manager</a>
     </div>
   </header>
@@ -485,6 +489,7 @@
             <th>Customer</th>
             <th>Mobile</th>
             <th>Address &amp; Locality</th>
+            <th>Spend / Bkgs</th>
             <th>Geo Precision &amp; Coords</th>
             <th>Last Active</th>
             <th style="text-align:right;width:140px;">Actions</th>
@@ -518,6 +523,15 @@
                     {% if g and g.pincode %} · {{ g.pincode }}{% endif %}
                   </div>
                 </td>
+                <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">
+                  {% set st = cust.stats if cust.stats else None %}
+                  {% if st and st.bookings > 0 %}
+                    <div style="font-size:0.78rem;font-weight:800;color:#f3d77b;">₹{{ "{:,.0f}".format(st.spend) }}</div>
+                    <div style="font-size:0.66rem;color:var(--nc-muted);">{{ st.bookings }} bkg{% if st.bookings != 1 %}s{% endif %} · avg ₹{{ "{:,.0f}".format(st.avg_spend) }}</div>
+                  {% else %}
+                    <span style="font-size:0.68rem;color:var(--nc-faint);">—</span>
+                  {% endif %}
+                </td>
                 <td class="geo-cell">
                   {% if g and g.lat is not none %}
                     <span class="nc-geo-pill nc-geo-{{ prec }}" onclick="focusNavPin('{{ cust._id|string }}', {{ g.lat }}, {{ g.lng }})" title="Source: {{ g.source or 'geo' }} — click to zoom">
@@ -540,10 +554,10 @@
               </tr>
             {% endfor %}
           {% else %}
-            <tr><td colspan="7" class="nc-empty">No customer records found matching your query.</td></tr>
+            <tr><td colspan="8" class="nc-empty">No customer records found matching your query.</td></tr>
           {% endif %}
           <tr id="nav-no-results" style="display:none;">
-            <td colspan="7" class="nc-empty">No customers match your filter. <button type="button" class="nc-btn" style="margin-left:8px;" onclick="clearMapFilter()">Clear</button></td>
+            <td colspan="8" class="nc-empty">No customers match your filter. <button type="button" class="nc-btn" style="margin-left:8px;" onclick="clearMapFilter()">Clear</button></td>
           </tr>
         </tbody>
       </table>
@@ -846,6 +860,12 @@
 
     navCustomerPins.forEach(addOrUpdateNavPin);
     resetNavMapView();
+    // Auto-filter when arriving from Dashboard locality link (?area=...)
+    var initNavArea = new URLSearchParams(window.location.search).get('area');
+    if (initNavArea) {
+      var navHit = mapData.find(function(x) { return (x.area || '').toLowerCase() === initNavArea.toLowerCase(); });
+      if (navHit) filterByArea(navHit.area, navHit.lat, navHit.lng);
+    }
     setTimeout(function() { if (navMap) navMap.invalidateSize(); }, 250);
     window.addEventListener('resize', function() { if (navMap) navMap.invalidateSize(); });
   });

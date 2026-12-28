@@ -20,26 +20,26 @@
 <style>
 /* ── Design Tokens & System ──────────────────────────────────── */
 :root {
-    --bg-dark:          #080b11;
-    --panel-bg:         rgba(17, 24, 39, 0.7);
-    --panel-border:     rgba(255, 255, 255, 0.08);
-    --panel-border-glow: rgba(139, 92, 246, 0.35);
+    --bg-dark:          #070b14;
+    --panel-bg:         #0d1424;
+    --panel-border:     rgba(148, 163, 184, 0.14);
+    --panel-border-glow: rgba(212, 175, 55, 0.45);
     
     /* Neon gradients & status colors */
-    --neon-blue:        #3b82f6;
-    --neon-purple:      #8b5cf6;
-    --neon-pink:        #ec4899;
-    --neon-emerald:     #10b981;
-    --neon-amber:       #f59e0b;
-    --neon-rose:        #f43f5e;
-    --neon-cyan:        #06b6d4;
+    --neon-blue:        #38bdf8;
+    --neon-purple:      #d4af37;
+    --neon-pink:        #fb923c;
+    --neon-emerald:     #34d399;
+    --neon-amber:       #f3d77b;
+    --neon-rose:        #fb7185;
+    --neon-cyan:        #38bdf8;
     
-    --text-primary:     #f3f4f6;
-    --text-secondary:   #9ca3af;
-    --text-muted:       #6b7280;
+    --text-primary:     #f8fafc;
+    --text-secondary:   #94a3b8;
+    --text-muted:       #64748b;
     
     --shadow-card:      0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    --shadow-hover:     0 12px 40px 0 rgba(139, 92, 246, 0.15);
+    --shadow-hover:     0 12px 36px 0 rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(212, 175, 55, 0.25);
     --radius-lg:        16px;
     --radius-md:        10px;
     --radius-sm:        6px;
@@ -110,8 +110,8 @@ body {
 }
 
 .cycle-select {
-    background: rgba(139, 92, 246, 0.15);
-    border: 1px solid rgba(139, 92, 246, 0.4);
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.4);
     padding: 0.55rem 1.25rem;
     border-radius: 30px;
     color: var(--neon-purple);
@@ -150,8 +150,8 @@ body {
 }
 
 .btn-refresh-ai {
-    background: rgba(139, 92, 246, 0.15);
-    border: 1px solid rgba(139, 92, 246, 0.4);
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.4);
     color: var(--neon-purple);
     padding: 0.55rem 1rem;
     border-radius: var(--radius-md);
@@ -165,7 +165,7 @@ body {
 }
 
 .btn-refresh-ai:hover {
-    background: rgba(139, 92, 246, 0.3);
+    background: rgba(212, 175, 55, 0.3);
     color: white;
 }
 
@@ -181,26 +181,17 @@ body {
     position: relative;
     overflow: hidden;
     cursor: pointer;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .kpi-card:hover {
     transform: translateY(-3px);
     border-color: var(--panel-border-glow);
-    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.15);
 }
-
-.kpi-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 3px;
-    background: var(--neon-purple);
-}
-
-.kpi-card.kpi-bookings::before { background: var(--neon-blue); }
-.kpi-card.kpi-revenue::before { background: var(--neon-emerald); }
-.kpi-card.kpi-avg::before { background: var(--neon-purple); }
-.kpi-card.kpi-activecust::before { background: var(--neon-amber); }
 
 .kpi-label {
     font-size: 0.72rem;
@@ -210,6 +201,8 @@ body {
     color: var(--text-secondary);
     margin-bottom: 0.75rem;
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
     justify-content: space-between;
     align-items: center;
 }
@@ -219,7 +212,9 @@ body {
     font-weight: 800;
     letter-spacing: -0.03em;
     color: white;
-    line-height: 1;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .kpi-subtext {
@@ -227,6 +222,8 @@ body {
     color: var(--text-muted);
     margin-top: 0.5rem;
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
     justify-content: space-between;
     align-items: center;
 }
@@ -256,6 +253,7 @@ body {
     text-align: left;
     position: relative;
     overflow: hidden;
+    min-width: 0;
     cursor: pointer;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
@@ -263,15 +261,8 @@ body {
 .performer-card:hover {
     transform: translateY(-3px);
     border-color: var(--panel-border-glow);
-    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.15);
 }
-
-.performer-card.perf-cat-rentals { border-left: 4px solid var(--neon-blue); }
-.performer-card.perf-cat-rev { border-left: 4px solid var(--neon-emerald); }
-.performer-card.perf-prod-rentals { border-left: 4px solid var(--neon-purple); }
-.performer-card.perf-prod-rev { border-left: 4px solid var(--neon-pink); }
-.performer-card.perf-school { border-left: 4px solid var(--neon-cyan); }
-.performer-card.perf-cust { border-left: 4px solid var(--neon-amber); }
 
 .performer-title {
     font-size: 0.68rem;
@@ -286,10 +277,11 @@ body {
     font-size: 1.05rem;
     font-weight: 800;
     color: white;
-    margin-bottom: 0.25rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    margin-bottom: 0.3rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .performer-badge {
@@ -298,52 +290,70 @@ body {
     font-size: 0.72rem;
     border-radius: 10px;
     font-weight: 700;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
-.performer-badge.blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+.performer-badge.blue { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
 .performer-badge.emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-.performer-badge.purple { background: rgba(139, 92, 246, 0.15); color: #a78bfa; }
-.performer-badge.pink { background: rgba(236, 72, 153, 0.15); color: #f472b6; }
-.performer-badge.cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
-.performer-badge.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.performer-badge.purple { background: rgba(212, 175, 55, 0.15); color: #f3d77b; }
+.performer-badge.pink { background: rgba(251, 146, 60, 0.15); color: #fdba74; }
+.performer-badge.cyan { background: rgba(6, 182, 212, 0.15); color: #7dd3fc; }
+.performer-badge.amber { background: rgba(245, 158, 11, 0.15); color: #fde68a; }
 
 /* ── Interactive Tabs ────────────────────────────────────────── */
 .tabs-navigation {
-    display: flex;
-    gap: 0.5rem;
-    background: rgba(255, 255, 255, 0.03);
-    padding: 0.4rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+    background: #0d1424;
+    padding: 0.35rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--panel-border);
-    margin-bottom: 2rem;
-    overflow-x: auto;
+    margin-bottom: 1.5rem;
 }
 
 .tab-btn {
     background: transparent;
     border: none;
     color: var(--text-secondary);
-    padding: 0.75rem 1.5rem;
+    padding: 0.62rem 0.75rem;
     border-radius: var(--radius-sm);
-    font-weight: 600;
-    font-size: 0.9rem;
+    font-weight: 700;
+    font-size: 0.82rem;
     cursor: pointer;
     transition: all 0.2s ease;
     white-space: nowrap;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.tabs-navigation .tab-btn {
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
 }
 
 .tab-btn:hover {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(212, 175, 55, 0.08);
 }
 
 .tab-btn.active {
-    color: white;
+    color: #070b14;
     background: var(--neon-purple);
-    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.28);
+}
+
+@media (max-width: 980px) {
+    .tabs-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+    .tabs-navigation { grid-template-columns: 1fr; }
 }
 
 /* ── Advanced Graph Mode Switcher Pills & KPI Cards ─────────── */
@@ -370,8 +380,8 @@ body {
 
 .adv-mode-pill.active {
     color: white;
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(59, 130, 246, 0.8));
-    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.9), rgba(56, 189, 248, 0.8));
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.4);
 }
 
 .adv-kpi-card {
@@ -496,7 +506,7 @@ body {
 }
 
 .custom-table tbody tr:hover {
-    background: rgba(139, 92, 246, 0.06);
+    background: rgba(212, 175, 55, 0.06);
 }
 
 .custom-table tbody tr:last-child td {
@@ -520,14 +530,14 @@ body {
     color: var(--text-secondary);
 }
 
-.rank-1 .rank-circle { background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid #fbbf24; }
+.rank-1 .rank-circle { background: rgba(245, 158, 11, 0.25); color: #fde68a; border: 1px solid #fde68a; }
 .rank-2 .rank-circle { background: rgba(226, 232, 240, 0.15); color: #e2e8f0; border: 1px solid #e2e8f0; }
-.rank-3 .rank-circle { background: rgba(180, 83, 9, 0.15); color: #f59e0b; border: 1px solid #b45309; }
+.rank-3 .rank-circle { background: rgba(180, 83, 9, 0.15); color: #f3d77b; border: 1px solid #a16207; }
 
 /* ── AI Insights Component ───────────────────────────────────── */
 .ai-insights-container {
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.05), rgba(59, 130, 246, 0.03));
-    border: 1px solid rgba(139, 92, 246, 0.25);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.05), rgba(56, 189, 248, 0.03));
+    border: 1px solid rgba(212, 175, 55, 0.25);
     border-radius: var(--radius-lg);
     padding: 1.75rem;
     margin-bottom: 2rem;
@@ -549,10 +559,10 @@ body {
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--neon-purple);
-    background: rgba(139, 92, 246, 0.12);
+    background: rgba(212, 175, 55, 0.12);
     padding: 0.35rem 0.8rem;
     border-radius: 20px;
-    border: 1px solid rgba(139, 92, 246, 0.3);
+    border: 1px solid rgba(212, 175, 55, 0.3);
 }
 
 .ai-exec-summary {
@@ -570,15 +580,11 @@ body {
 }
 
 .ai-card-item {
-    background: rgba(17, 24, 39, 0.6);
+    background: rgba(13, 20, 36, 0.6);
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-md);
     padding: 1.25rem;
 }
-
-.ai-card-item.trend { border-left: 4px solid var(--neon-blue); }
-.ai-card-item.opportunity { border-left: 4px solid var(--neon-emerald); }
-.ai-card-item.risk { border-left: 4px solid var(--neon-rose); }
 
 .ai-card-title {
     font-size: 0.72rem;
@@ -668,7 +674,7 @@ body {
 }
 
 .modal-content {
-    background: #0d121c;
+    background: #09101f;
     border: 1px solid var(--panel-border-glow);
     border-radius: var(--radius-lg);
     width: 100%;
@@ -687,9 +693,9 @@ body {
 }
 
 .month-selector-dropdown {
-    background: #111827;
+    background: #0d1424;
     color: #e2e8f0;
-    border: 1px solid rgba(139, 92, 246, 0.4);
+    border: 1px solid rgba(212, 175, 55, 0.4);
     padding: 0.4rem 0.8rem;
     border-radius: var(--radius-sm);
     font-size: 0.82rem;
@@ -701,7 +707,7 @@ body {
 
 .month-selector-dropdown:hover, .month-selector-dropdown:focus {
     border-color: var(--neon-purple);
-    box-shadow: 0 0 10px rgba(139, 92, 246, 0.3);
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
 }
 
 .month-category-grid {
@@ -755,7 +761,7 @@ body {
 }
 
 .countdown-badge.upcoming {
-    background: rgba(59, 130, 246, 0.15);
+    background: rgba(56, 189, 248, 0.15);
     color: var(--neon-blue);
 }
 
@@ -791,7 +797,7 @@ body {
             <!-- Dynamic Cycle Dropdown Selector -->
             <select onchange="window.location.href='/fancy_dashboard?cycle_id=' + this.value" class="cycle-select">
                 {% for c in all_cycles %}
-                <option value="{{ c._id }}" {% if selected_cycle and selected_cycle._id|string == c._id|string %}selected{% endif %} style="background: #111827; color: white;">
+                <option value="{{ c._id }}" {% if selected_cycle and selected_cycle._id|string == c._id|string %}selected{% endif %} style="background: #0d1424; color: white;">
                     Cycle: {{ c.name }} ({{ c.status.upper() }})
                 </option>
                 {% endfor %}
@@ -800,6 +806,10 @@ body {
             <button onclick="refreshAiInsights()" class="btn-refresh-ai">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                 Refresh AI
+            </button>
+
+            <button type="button" onclick="switchTab('localities'); document.getElementById('pane-localities').scrollIntoView({behavior:'smooth', block:'start'});" class="btn-refresh-ai" style="border-color:rgba(212,175,55,0.45);color:#fde68a;background:rgba(212,175,55,0.12);">
+                Customers &amp; Localities →
             </button>
 
             <a href="{{ url_for('fancy.download_dashboard_excel') }}" class="btn-excel">
@@ -913,16 +923,21 @@ body {
     <!-- ── Tab Navigation ── -->
     <div class="tabs-navigation">
         <button class="tab-btn active" onclick="switchTab('business')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            Revenue, Products &amp; Institutional Analytics
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Revenue &amp; Products</span>
         </button>
         <button class="tab-btn" onclick="switchTab('overview')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
-            Rental Velocity, Spikes &amp; Cultural Forecast
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            <span>Velocity &amp; Forecast</span>
         </button>
         <button class="tab-btn" onclick="switchTab('advanced')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/><circle cx="19" cy="9" r="2"/><circle cx="14" cy="14" r="2"/></svg>
-            Advanced Graphs &amp; Statistical Models
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/><circle cx="19" cy="9" r="2"/><circle cx="14" cy="14" r="2"/></svg>
+            <span>Advanced Graphs</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('localities')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Customers &amp; Localities</span>
+            {% if insights and insights.localities %}<span style="font-size:0.66rem;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(7,11,20,0.28);color:inherit;border:1px solid currentColor;opacity:0.85;">{{ insights.localities|length }}</span>{% endif %}
         </button>
     </div>
 
@@ -1312,7 +1327,7 @@ body {
     <div id="pane-advanced" class="tab-pane">
 
         <!-- Header Banner -->
-        <div class="card-glass" style="margin-bottom: 1.5rem; padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-left: 4px solid var(--neon-purple);">
+        <div class="card-glass" style="margin-bottom: 1.5rem; padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; ">
             <div>
                 <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem;">
                     <span class="performer-badge purple" style="font-size: 0.75rem; letter-spacing: 0.05em;">🔬 ECONOMETRIC &amp; STATISTICAL INTELLIGENCE</span>
@@ -1332,7 +1347,7 @@ body {
         <!-- 4 High-Impact Statistical KPI Badges -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
             <!-- 1. Volatility Envelope -->
-            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; border-left: 4px solid var(--neon-cyan);">
+            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; ">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <div class="performer-title">Daily Volatility (σ &amp; CV%)</div>
                     <span class="performer-badge cyan">Stochasticity</span>
@@ -1350,7 +1365,7 @@ body {
             </div>
 
             <!-- 2. Pareto 80/20 Index -->
-            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; border-left: 4px solid var(--neon-pink);">
+            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; ">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <div class="performer-title">Pareto 80/20 Concentration</div>
                     <span class="performer-badge pink">Lorenz Curve</span>
@@ -1367,7 +1382,7 @@ body {
             </div>
 
             <!-- 3. Peak Surge Multiplier -->
-            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; border-left: 4px solid var(--neon-amber);">
+            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; ">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <div class="performer-title">Peak Surge Multiplier</div>
                     <span class="performer-badge amber">Surge Factor</span>
@@ -1384,7 +1399,7 @@ body {
             </div>
 
             <!-- 4. Weekend Clustering Ratio -->
-            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; border-left: 4px solid var(--neon-emerald);">
+            <div class="card-glass adv-kpi-card" style="padding: 1.2rem; ">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <div class="performer-title">Temporal Clustering (Fri–Sun)</div>
                     <span class="performer-badge emerald">Cyclicality</span>
@@ -1402,7 +1417,7 @@ body {
         </div>
 
         <!-- ── THE ONE BIG GRAPH (INTERACTIVE MASTER STOCHASTIC CHART) ── -->
-        <div class="card-glass" style="margin-bottom: 2rem; padding: 1.75rem; border: 1px solid rgba(139, 92, 246, 0.25); box-shadow: 0 16px 48px rgba(0,0,0,0.5);">
+        <div class="card-glass" style="margin-bottom: 2rem; padding: 1.75rem; border: 1px solid rgba(212, 175, 55, 0.25); box-shadow: 0 16px 48px rgba(0,0,0,0.5);">
             
             <!-- Graph Top Controls Bar -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
@@ -1437,7 +1452,7 @@ body {
             </div>
 
             <!-- Explanatory Mathematical / Intuition Banner -->
-            <div id="advModeBanner" style="background: rgba(139, 92, 246, 0.08); border-left: 3px solid var(--neon-purple); padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.25rem; display: flex; align-items: flex-start; gap: 0.75rem;">
+            <div id="advModeBanner" style="background: rgba(212, 175, 55, 0.08); padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.25rem; display: flex; align-items: flex-start; gap: 0.75rem;">
                 <div style="color: var(--neon-purple); font-size: 1.1rem; line-height: 1;">💡</div>
                 <div style="font-size: 0.8rem; line-height: 1.45; color: var(--text-primary);" id="advModeBannerText">
                     <strong>Stochastic Volatility Envelope:</strong> Evaluates daily gross revenue against a 7-day Simple Moving Average (SMA₇) surrounded by a 95% confidence corridor (±1.96σ). Outliers piercing the upper band represent high-conviction demand anomalies driven by cultural festivals.
@@ -1470,7 +1485,7 @@ body {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem;">
                 
                 <!-- Takeaway 1 -->
-                <div class="card-glass" style="padding: 1.25rem; border-left: 3px solid var(--neon-blue);">
+                <div class="card-glass" style="padding: 1.25rem; ">
                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.1rem;">📉</span>
                         <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: white;">Time-Series Stochasticity &amp; Volatility</h4>
@@ -1481,7 +1496,7 @@ body {
                 </div>
 
                 <!-- Takeaway 2 -->
-                <div class="card-glass" style="padding: 1.25rem; border-left: 3px solid var(--neon-pink);">
+                <div class="card-glass" style="padding: 1.25rem; ">
                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.1rem;">🎯</span>
                         <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: white;">Pareto Concentration &amp; Inventory Depth</h4>
@@ -1492,7 +1507,7 @@ body {
                 </div>
 
                 <!-- Takeaway 3 -->
-                <div class="card-glass" style="padding: 1.25rem; border-left: 3px solid var(--neon-emerald);">
+                <div class="card-glass" style="padding: 1.25rem; ">
                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.1rem;">🚀</span>
                         <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: white;">Category Elasticity &amp; Star Clusters</h4>
@@ -1503,7 +1518,7 @@ body {
                 </div>
 
                 <!-- Takeaway 4 -->
-                <div class="card-glass" style="padding: 1.25rem; border-left: 3px solid var(--neon-amber);">
+                <div class="card-glass" style="padding: 1.25rem; ">
                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.1rem;">⏱️</span>
                         <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: white;">Temporal Variance &amp; Operational Logistics</h4>
@@ -1516,6 +1531,15 @@ body {
             </div>
         </div>
 
+    </div>
+
+    <!-- ── TAB PANE 4: CUSTOMERS & LOCALITIES INTELLIGENCE ── -->
+    <div id="pane-localities" class="tab-pane">
+        {% set ci_system = 'fancy' %}
+        {% set ci_filter_fn = '' %}
+        {% set ci_customers_url = '/fancy-customers' %}
+        {% set ci_profile_url = '/fancy_profile?mobile=' %}
+        {% include "general/_customer_insights.html" %}
     </div>
 
 <!-- ── UNIVERSAL DRILLDOWN MODAL DIALOG ── -->
@@ -1556,7 +1580,7 @@ body {
                 </div>
 
                 <!-- Modal AI Grounded Takeaways -->
-                <div id="modalAiCard" style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+                <div id="modalAiCard" style="background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
                     <span id="modalAiBadgeTitle" style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--neon-purple); display: block; margin-bottom: 0.5rem;">
                         ✨ Gemini Business Takeaways
                     </span>
@@ -1604,7 +1628,7 @@ body {
                 </div>
 
                 <!-- Dedicated Monthly AI & Strategic Insights Card -->
-                <div id="monthModalAiCard" style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+                <div id="monthModalAiCard" style="background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                         <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--neon-purple);">
                             ✨ Monthly Strategic Intelligence &amp; Takeaways
@@ -1737,7 +1761,7 @@ body {
                     <!-- Bookings Table with Sticky Header -->
                     <div class="table-wrapper" style="max-height: 400px; overflow-y: auto;">
                         <table class="custom-table" id="monthAllBookingsTable">
-                            <thead style="position: sticky; top: 0; background: #0d121c; z-index: 2;">
+                            <thead style="position: sticky; top: 0; background: #09101f; z-index: 2;">
                                 <tr>
                                     <th style="width: 110px;">Date</th>
                                     <th>Customer</th>
@@ -1925,7 +1949,7 @@ body {
                     <!-- Bookings Table with Sticky Header -->
                     <div class="table-wrapper" style="max-height: 400px; overflow-y: auto;">
                         <table class="custom-table" id="schoolAllBookingsTable">
-                            <thead style="position: sticky; top: 0; background: #0d121c; z-index: 2;">
+                            <thead style="position: sticky; top: 0; background: #09101f; z-index: 2;">
                                 <tr>
                                     <th style="width: 110px;">Date</th>
                                     <th>Customer / Student</th>
@@ -2011,6 +2035,13 @@ function switchTab(tabId) {
         }
     }
 }
+
+// Auto-open Customers & Localities tab from deep links (e.g. /fancy_dashboard#customers-localities)
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.location.hash === '#customers-localities' || window.location.hash === '#localities' || window.location.hash === '#pane-localities') {
+        switchTab('localities');
+    }
+});
 
 // ── Client Side Table Filter ──
 function filterTable(inputId, tableId) {
@@ -2548,14 +2579,14 @@ function renderMonthDedicatedView(data, aiInsights) {
     document.getElementById("monthCategoryCountBadge").innerText = `${catPieData.length} Categories`;
 
     const categoryPalette = [
-        'rgba(139, 92, 246, 0.9)',
-        'rgba(59, 130, 246, 0.9)',
+        'rgba(212, 175, 55, 0.9)',
+        'rgba(56, 189, 248, 0.9)',
         'rgba(16, 185, 129, 0.9)',
         'rgba(245, 158, 11, 0.9)',
-        'rgba(236, 72, 153, 0.9)',
+        'rgba(251, 146, 60, 0.9)',
         'rgba(6, 180, 212, 0.9)',
         'rgba(244, 63, 94, 0.9)',
-        'rgba(168, 85, 247, 0.9)',
+        'rgba(212, 175, 55, 0.9)',
         'rgba(34, 197, 94, 0.9)',
         'rgba(251, 146, 60, 0.9)',
         'rgba(14, 165, 233, 0.9)',
@@ -2578,7 +2609,7 @@ function renderMonthDedicatedView(data, aiInsights) {
                 data: pieRevenues.length > 0 ? pieRevenues : [0],
                 backgroundColor: bgColors,
                 borderWidth: 2,
-                borderColor: '#0d121c'
+                borderColor: '#09101f'
             }]
         },
         options: {
@@ -2601,7 +2632,7 @@ function renderMonthDedicatedView(data, aiInsights) {
                 legend: {
                     position: 'right',
                     labels: {
-                        color: '#9ca3af',
+                        color: '#94a3b8',
                         font: { size: 10, weight: 600 },
                         boxWidth: 10,
                         padding: 6
@@ -2752,7 +2783,7 @@ function filterMonthBookings() {
                 <div style="font-size: 0.72rem; color: var(--neon-blue);">${escapeHtml(b.mobile || '-')}</div>
             </td>
             <td>${schoolBadge}</td>
-            <td><span class="badge-category" style="background: rgba(139, 92, 246, 0.15); color: var(--neon-purple); padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer;" title="Click to view ${escapeHtml(b.primary_category)} drilldown" onclick="event.stopPropagation(); openDrilldownModal('category', '${escapeHtml(b.primary_category).replace(/'/g, "\\'")}')">${escapeHtml(b.primary_category)} 🔍</span></td>
+            <td><span class="badge-category" style="background: rgba(212, 175, 55, 0.15); color: var(--neon-purple); padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer;" title="Click to view ${escapeHtml(b.primary_category)} drilldown" onclick="event.stopPropagation(); openDrilldownModal('category', '${escapeHtml(b.primary_category).replace(/'/g, "\\'")}')">${escapeHtml(b.primary_category)} 🔍</span></td>
             <td>
                 <div style="color: #f1f5f9; font-weight: 600;">${escapeHtml(b.product_display || b.costume)}</div>
                 ${b.details && b.details !== b.costume && b.details !== b.product_display ? `<div style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(b.details)}</div>` : ''}
@@ -2913,13 +2944,13 @@ function renderSchoolDedicatedView(data, aiInsights) {
 
     const categoryPalette = [
         'rgba(6, 180, 212, 0.9)',
-        'rgba(139, 92, 246, 0.9)',
+        'rgba(212, 175, 55, 0.9)',
         'rgba(16, 185, 129, 0.9)',
         'rgba(245, 158, 11, 0.9)',
-        'rgba(236, 72, 153, 0.9)',
-        'rgba(59, 130, 246, 0.9)',
+        'rgba(251, 146, 60, 0.9)',
+        'rgba(56, 189, 248, 0.9)',
         'rgba(244, 63, 94, 0.9)',
-        'rgba(168, 85, 247, 0.9)',
+        'rgba(212, 175, 55, 0.9)',
         'rgba(34, 197, 94, 0.9)',
         'rgba(251, 146, 60, 0.9)',
         'rgba(14, 165, 233, 0.9)',
@@ -2942,7 +2973,7 @@ function renderSchoolDedicatedView(data, aiInsights) {
                 data: pieRevenues.length > 0 ? pieRevenues : [0],
                 backgroundColor: bgColors,
                 borderWidth: 2,
-                borderColor: '#0d121c'
+                borderColor: '#09101f'
             }]
         },
         options: {
@@ -2965,7 +2996,7 @@ function renderSchoolDedicatedView(data, aiInsights) {
                 legend: {
                     position: 'right',
                     labels: {
-                        color: '#9ca3af',
+                        color: '#94a3b8',
                         font: { size: 10, weight: 600 },
                         boxWidth: 10,
                         padding: 6
@@ -3184,7 +3215,7 @@ function openEventModal(eventId) {
     alertEl.style.display = "block";
     if (deficit > 0) {
         alertEl.innerHTML = `
-            <div style="background: rgba(244,63,94,0.06); border-left: 4px solid var(--neon-rose); padding: 1rem; border-radius: var(--radius-md);">
+            <div style="background: rgba(244,63,94,0.06); padding: 1rem; border-radius: var(--radius-md);">
                 <span style="font-size: 0.75rem; font-weight: 800; color: var(--neon-rose); text-transform: uppercase;">⚠️ PROJECTED SUPPLY GAP</span>
                 <div style="font-weight: 800; font-size: 1.05rem; margin-top: 0.25rem;">Deficit of ${deficit} costumes in "${category}"</div>
                 <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.4rem; line-height: 1.4;">
@@ -3194,7 +3225,7 @@ function openEventModal(eventId) {
         `;
     } else {
         alertEl.innerHTML = `
-            <div style="background: rgba(16,185,129,0.06); border-left: 4px solid var(--neon-emerald); padding: 1rem; border-radius: var(--radius-md);">
+            <div style="background: rgba(16,185,129,0.06); padding: 1rem; border-radius: var(--radius-md);">
                 <span style="font-size: 0.75rem; font-weight: 800; color: var(--neon-emerald); text-transform: uppercase;">✅ STOCK ADEQUATE</span>
                 <div style="font-weight: 800; font-size: 1.05rem; margin-top: 0.25rem;">Inventory fully covers historical peak demand (${totalStock} available).</div>
             </div>
@@ -3248,7 +3279,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const velocityCounts = dailyVelocityData.map(item => item.count);
     
     // Distinct point colors for anomaly spikes
-    const pointBackgroundColors = dailyVelocityData.map(item => item.is_spike ? '#f43f5e' : '#8b5cf6');
+    const pointBackgroundColors = dailyVelocityData.map(item => item.is_spike ? '#f43f5e' : '#d4af37');
     const pointRadii = dailyVelocityData.map(item => item.is_spike ? 6 : 3);
 
     new Chart(document.getElementById('timelineChart').getContext('2d'), {
@@ -3258,8 +3289,8 @@ document.addEventListener("DOMContentLoaded", function() {
             datasets: [{
                 label: 'Bookings Volume',
                 data: velocityCounts.length > 0 ? velocityCounts : [0],
-                borderColor: '#8b5cf6',
-                backgroundColor: 'rgba(139, 92, 246, 0.08)',
+                borderColor: '#d4af37',
+                backgroundColor: 'rgba(212, 175, 55, 0.08)',
                 fill: true,
                 tension: 0.35,
                 borderWidth: 3,
@@ -3302,11 +3333,11 @@ document.addEventListener("DOMContentLoaded", function() {
             scales: {
                 x: {
                     grid: { color: 'rgba(255, 255, 255, 0.04)' },
-                    ticks: { color: '#9ca3af', font: { size: 10 } }
+                    ticks: { color: '#94a3b8', font: { size: 10 } }
                 },
                 y: {
                     grid: { color: 'rgba(255, 255, 255, 0.04)' },
-                    ticks: { color: '#9ca3af', precision: 0 }
+                    ticks: { color: '#94a3b8', precision: 0 }
                 }
             }
         }
@@ -3324,7 +3355,7 @@ document.addEventListener("DOMContentLoaded", function() {
             datasets: [{
                 label: 'Revenue (₹)',
                 data: productRevenues.length > 0 ? productRevenues : [0],
-                backgroundColor: 'rgba(236, 72, 153, 0.85)', // Neon Pink
+                backgroundColor: 'rgba(251, 146, 60, 0.85)', // Neon Pink
                 borderRadius: 6,
                 borderWidth: 0
             }]
@@ -3355,11 +3386,11 @@ document.addEventListener("DOMContentLoaded", function() {
             scales: {
                 x: {
                     grid: { color: 'rgba(255, 255, 255, 0.04)' },
-                    ticks: { color: '#9ca3af' }
+                    ticks: { color: '#94a3b8' }
                 },
                 y: {
                     grid: { display: false },
-                    ticks: { color: '#9ca3af' }
+                    ticks: { color: '#94a3b8' }
                 }
             }
         }
@@ -3377,10 +3408,10 @@ document.addEventListener("DOMContentLoaded", function() {
             datasets: [{
                 data: categoryRevenues.length > 0 ? categoryRevenues : [0],
                 backgroundColor: [
-                    'rgba(139, 92, 246, 0.85)',
-                    'rgba(59, 130, 246, 0.85)',
+                    'rgba(212, 175, 55, 0.85)',
+                    'rgba(56, 189, 248, 0.85)',
                     'rgba(16, 185, 129, 0.85)',
-                    'rgba(236, 72, 153, 0.85)',
+                    'rgba(251, 146, 60, 0.85)',
                     'rgba(245, 158, 11, 0.85)',
                     'rgba(6, 180, 212, 0.85)',
                     'rgba(244, 63, 94, 0.85)',
@@ -3405,7 +3436,7 @@ document.addEventListener("DOMContentLoaded", function() {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: '#9ca3af', font: { size: 9 }, boxWidth: 10, padding: 8 }
+                    labels: { color: '#94a3b8', font: { size: 9 }, boxWidth: 10, padding: 8 }
                 },
                 tooltip: {
                     callbacks: {
@@ -3436,7 +3467,7 @@ document.addEventListener("DOMContentLoaded", function() {
             datasets: [{
                 label: 'Pickups by Day',
                 data: dayCounts.length > 0 ? dayCounts : [0],
-                backgroundColor: 'rgba(139, 92, 246, 0.85)',
+                backgroundColor: 'rgba(212, 175, 55, 0.85)',
                 borderRadius: 6,
                 borderWidth: 0
             }]
@@ -3465,8 +3496,8 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             },
             scales: {
-                x: { grid: { display: false }, ticks: { color: '#9ca3af' } },
-                y: { grid: { color: 'rgba(255, 255, 255, 0.04)' }, ticks: { color: '#9ca3af', precision: 0 } }
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                y: { grid: { color: 'rgba(255, 255, 255, 0.04)' }, ticks: { color: '#94a3b8', precision: 0 } }
             }
         }
     });
@@ -3516,8 +3547,8 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             },
             scales: {
-                x: { grid: { display: false }, ticks: { color: '#9ca3af' } },
-                y: { grid: { color: 'rgba(255, 255, 255, 0.04)' }, ticks: { color: '#9ca3af' } }
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                y: { grid: { color: 'rgba(255, 255, 255, 0.04)' }, ticks: { color: '#94a3b8' } }
             }
         }
     });
@@ -3571,11 +3602,11 @@ document.addEventListener("DOMContentLoaded", function() {
             if (bannerTextEl) bannerTextEl.innerHTML = '<strong>Stochastic Volatility Envelope:</strong> Evaluates daily gross revenue against a 7-day Simple Moving Average (SMA₇) enveloped by a 95% confidence corridor (&plusmn;1.96&sigma;). Outliers piercing the upper band represent high-conviction demand anomalies driven by cultural festivals.';
             if (legendItemsEl) {
                 legendItemsEl.innerHTML = `
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:2px;background:rgba(59,130,246,0.5);"></span> Daily Revenue</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#06b6d4;"></span> 7-Day SMA</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:2px;border-top:2px dashed #ec4899;"></span> +1.96&sigma; Upper Band</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:2px;border-top:2px dashed #8b5cf6;"></span> -1.96&sigma; Lower Band</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#f59e0b;"></span> Daily Bookings (Right Axis)</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:2px;background:rgba(56, 189, 248,0.5);"></span> Daily Revenue</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#38bdf8;"></span> 7-Day SMA</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:2px;border-top:2px dashed #fb923c;"></span> +1.96&sigma; Upper Band</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:2px;border-top:2px dashed #d4af37;"></span> -1.96&sigma; Lower Band</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#f3d77b;"></span> Daily Bookings (Right Axis)</span>
                 `;
             }
 
@@ -3596,8 +3627,8 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: 'Daily Revenue',
                             type: 'bar',
                             data: revenues,
-                            backgroundColor: 'rgba(59, 130, 246, 0.45)',
-                            borderColor: 'rgba(59, 130, 246, 0.9)',
+                            backgroundColor: 'rgba(56, 189, 248, 0.45)',
+                            borderColor: 'rgba(56, 189, 248, 0.9)',
                             borderWidth: 1,
                             borderRadius: 4,
                             yAxisID: 'y',
@@ -3607,7 +3638,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: '7-Day SMA',
                             type: 'line',
                             data: smaRevs,
-                            borderColor: '#06b6d4',
+                            borderColor: '#38bdf8',
                             borderWidth: 3,
                             pointRadius: 0,
                             pointHoverRadius: 6,
@@ -3619,7 +3650,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: 'Upper Band (+1.96σ)',
                             type: 'line',
                             data: upperBands,
-                            borderColor: 'rgba(236, 72, 153, 0.85)',
+                            borderColor: 'rgba(251, 146, 60, 0.85)',
                             borderWidth: 1.5,
                             borderDash: [5, 5],
                             pointRadius: 0,
@@ -3631,12 +3662,12 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: 'Lower Band (-1.96σ)',
                             type: 'line',
                             data: lowerBands,
-                            borderColor: 'rgba(139, 92, 246, 0.85)',
+                            borderColor: 'rgba(212, 175, 55, 0.85)',
                             borderWidth: 1.5,
                             borderDash: [5, 5],
                             pointRadius: 0,
                             fill: '-1',
-                            backgroundColor: 'rgba(139, 92, 246, 0.08)',
+                            backgroundColor: 'rgba(212, 175, 55, 0.08)',
                             yAxisID: 'y',
                             order: 5
                         },
@@ -3644,7 +3675,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: 'Daily Bookings Count',
                             type: 'line',
                             data: bookingsCounts,
-                            borderColor: '#f59e0b',
+                            borderColor: '#f3d77b',
                             backgroundColor: 'rgba(245, 158, 11, 0.1)',
                             borderWidth: 2,
                             pointRadius: 3,
@@ -3663,7 +3694,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         legend: { display: false },
                         tooltip: {
                             backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                            borderColor: 'rgba(139, 92, 246, 0.4)',
+                            borderColor: 'rgba(212, 175, 55, 0.4)',
                             borderWidth: 1,
                             padding: 12,
                             callbacks: {
@@ -3681,14 +3712,14 @@ document.addEventListener("DOMContentLoaded", function() {
                     scales: {
                         x: {
                             grid: { display: false },
-                            ticks: { color: '#9ca3af', maxRotation: 45, minRotation: 0, font: { size: 11 } }
+                            ticks: { color: '#94a3b8', maxRotation: 45, minRotation: 0, font: { size: 11 } }
                         },
                         y: {
                             type: 'linear',
                             position: 'left',
                             grid: { color: 'rgba(255, 255, 255, 0.05)' },
                             ticks: {
-                                color: '#9ca3af',
+                                color: '#94a3b8',
                                 callback: val => '₹' + val.toLocaleString()
                             }
                         },
@@ -3697,7 +3728,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             position: 'right',
                             grid: { display: false },
                             ticks: {
-                                color: '#f59e0b',
+                                color: '#f3d77b',
                                 precision: 0
                             }
                         }
@@ -3713,9 +3744,9 @@ document.addEventListener("DOMContentLoaded", function() {
             if (legendItemsEl) {
                 legendItemsEl.innerHTML = `
                     <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#10b981;"></span> Star Category</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;"></span> Volume Anchor</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#a855f7;"></span> Premium Niche</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></span> Long-Tail</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#38bdf8;"></span> Volume Anchor</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#d4af37;"></span> Premium Niche</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:50%;background:#f3d77b;"></span> Long-Tail</span>
                     <span style="color:var(--neon-cyan);margin-left:auto;">💡 Click any bubble to view full drilldown analysis</span>
                 `;
             }
@@ -3724,9 +3755,9 @@ document.addEventListener("DOMContentLoaded", function() {
             
             const quadrantColors = {
                 'Star': { bg: 'rgba(16, 185, 129, 0.75)', border: '#10b981' },
-                'Volume': { bg: 'rgba(59, 130, 246, 0.75)', border: '#3b82f6' },
-                'Premium': { bg: 'rgba(168, 85, 247, 0.75)', border: '#a855f7' },
-                'Selective': { bg: 'rgba(245, 158, 11, 0.75)', border: '#f59e0b' }
+                'Volume': { bg: 'rgba(56, 189, 248, 0.75)', border: '#38bdf8' },
+                'Premium': { bg: 'rgba(212, 175, 55, 0.75)', border: '#d4af37' },
+                'Selective': { bg: 'rgba(245, 158, 11, 0.75)', border: '#f3d77b' }
             };
 
             const groupedByTag = {};
@@ -3795,11 +3826,11 @@ document.addEventListener("DOMContentLoaded", function() {
                     plugins: {
                         legend: {
                             position: 'top',
-                            labels: { color: '#9ca3af', font: { size: 11 }, boxWidth: 12, padding: 12 }
+                            labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12, padding: 12 }
                         },
                         tooltip: {
                             backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                            borderColor: 'rgba(139, 92, 246, 0.4)',
+                            borderColor: 'rgba(212, 175, 55, 0.4)',
                             borderWidth: 1,
                             padding: 12,
                             callbacks: {
@@ -3817,15 +3848,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     },
                     scales: {
                         x: {
-                            title: { display: true, text: 'Total Units Rented in Cycle', color: '#9ca3af', font: { size: 12, weight: 'bold' } },
+                            title: { display: true, text: 'Total Units Rented in Cycle', color: '#94a3b8', font: { size: 12, weight: 'bold' } },
                             grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                            ticks: { color: '#9ca3af' }
+                            ticks: { color: '#94a3b8' }
                         },
                         y: {
-                            title: { display: true, text: 'Gross Revenue Generated (₹)', color: '#9ca3af', font: { size: 12, weight: 'bold' } },
+                            title: { display: true, text: 'Gross Revenue Generated (₹)', color: '#94a3b8', font: { size: 12, weight: 'bold' } },
                             grid: { color: 'rgba(255, 255, 255, 0.05)' },
                             ticks: {
-                                color: '#9ca3af',
+                                color: '#94a3b8',
                                 callback: val => '₹' + val.toLocaleString()
                             }
                         }
@@ -3841,7 +3872,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if (legendItemsEl) {
                 legendItemsEl.innerHTML = `
                     <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:2px;background:#10b981;"></span> Costume Revenue (₹)</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#ec4899;"></span> Cumulative Revenue % (Right Axis)</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#fb923c;"></span> Cumulative Revenue % (Right Axis)</span>
                     <span style="color:var(--neon-cyan);margin-left:auto;">💡 Click any costume bar to view individual product drilldown</span>
                 `;
             }
@@ -3870,10 +3901,10 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: 'Cumulative Share (%)',
                             type: 'line',
                             data: cumPcts,
-                            borderColor: '#ec4899',
-                            backgroundColor: 'rgba(236, 72, 153, 0.15)',
+                            borderColor: '#fb923c',
+                            backgroundColor: 'rgba(251, 146, 60, 0.15)',
                             borderWidth: 3,
-                            pointBackgroundColor: '#ec4899',
+                            pointBackgroundColor: '#fb923c',
                             pointRadius: 3,
                             pointHoverRadius: 6,
                             tension: 0.25,
@@ -3901,7 +3932,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         legend: { display: false },
                         tooltip: {
                             backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                            borderColor: 'rgba(139, 92, 246, 0.4)',
+                            borderColor: 'rgba(212, 175, 55, 0.4)',
                             borderWidth: 1,
                             padding: 12,
                             callbacks: {
@@ -3919,7 +3950,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         x: {
                             grid: { display: false },
                             ticks: {
-                                color: '#9ca3af',
+                                color: '#94a3b8',
                                 maxRotation: 45,
                                 minRotation: 35,
                                 font: { size: 10 }
@@ -3930,7 +3961,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             position: 'left',
                             grid: { color: 'rgba(255, 255, 255, 0.05)' },
                             ticks: {
-                                color: '#9ca3af',
+                                color: '#94a3b8',
                                 callback: val => '₹' + val.toLocaleString()
                             }
                         },
@@ -3941,7 +3972,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             max: 100,
                             grid: { display: false },
                             ticks: {
-                                color: '#ec4899',
+                                color: '#fb923c',
                                 callback: val => val + '%'
                             }
                         }
@@ -3956,9 +3987,9 @@ document.addEventListener("DOMContentLoaded", function() {
             if (bannerTextEl) bannerTextEl.innerHTML = '<strong>Econometric Weekly Variance:</strong> Quantifies intra-week revenue volatility across Monday through Sunday. Compares Mean Revenue per booking against standard deviation (&sigma;) and contract pickup volume, isolating high-intensity operational days.';
             if (legendItemsEl) {
                 legendItemsEl.innerHTML = `
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:2px;background:#8b5cf6;"></span> Mean Revenue / Booking (₹)</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:2px;background:#d4af37;"></span> Mean Revenue / Booking (₹)</span>
                     <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:3px;background:#f43f5e;"></span> Standard Deviation &sigma; (₹)</span>
-                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:2px;border-top:2px dashed #f59e0b;"></span> Contract Pickups (Right Axis)</span>
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:14px;height:2px;border-top:2px dashed #f3d77b;"></span> Contract Pickups (Right Axis)</span>
                     <span style="color:var(--neon-cyan);margin-left:auto;">💡 Click any day bar to view dedicated day drilldown modal</span>
                 `;
             }
@@ -3977,8 +4008,8 @@ document.addEventListener("DOMContentLoaded", function() {
                         {
                             label: 'Mean Revenue / Booking (₹)',
                             data: meanRevs,
-                            backgroundColor: 'rgba(139, 92, 246, 0.75)',
-                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(212, 175, 55, 0.75)',
+                            borderColor: '#d4af37',
                             borderWidth: 1,
                             borderRadius: 6,
                             yAxisID: 'y',
@@ -4002,11 +4033,11 @@ document.addEventListener("DOMContentLoaded", function() {
                             label: 'Total Pickups (Bookings)',
                             type: 'line',
                             data: bookings,
-                            borderColor: '#f59e0b',
+                            borderColor: '#f3d77b',
                             backgroundColor: 'transparent',
                             borderWidth: 2,
                             borderDash: [4, 3],
-                            pointBackgroundColor: '#f59e0b',
+                            pointBackgroundColor: '#f3d77b',
                             pointRadius: 4,
                             pointHoverRadius: 7,
                             tension: 0.2,
@@ -4034,7 +4065,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         legend: { display: false },
                         tooltip: {
                             backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                            borderColor: 'rgba(139, 92, 246, 0.4)',
+                            borderColor: 'rgba(212, 175, 55, 0.4)',
                             borderWidth: 1,
                             padding: 12,
                             callbacks: {
@@ -4054,14 +4085,14 @@ document.addEventListener("DOMContentLoaded", function() {
                     scales: {
                         x: {
                             grid: { display: false },
-                            ticks: { color: '#9ca3af', font: { weight: 'bold' } }
+                            ticks: { color: '#94a3b8', font: { weight: 'bold' } }
                         },
                         y: {
                             type: 'linear',
                             position: 'left',
                             grid: { color: 'rgba(255, 255, 255, 0.05)' },
                             ticks: {
-                                color: '#9ca3af',
+                                color: '#94a3b8',
                                 callback: val => '₹' + val.toLocaleString()
                             }
                         },
@@ -4070,7 +4101,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             position: 'right',
                             grid: { display: false },
                             ticks: {
-                                color: '#f59e0b',
+                                color: '#f3d77b',
                                 precision: 0
                             }
                         }

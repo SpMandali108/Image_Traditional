@@ -715,6 +715,10 @@
     <button type="button" class="tab-btn" data-tab="tab-timeline">
       <i class="bi bi-calendar3"></i> Festival Nights &amp; Income
     </button>
+    <button type="button" class="tab-btn" data-tab="tab-localities">
+      <i class="bi bi-geo-alt-fill"></i> Customers &amp; Localities
+      {% if insights and insights.localities %}<span class="badge-counter">{{ insights.localities|length }}</span>{% endif %}
+    </button>
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
@@ -1455,6 +1459,17 @@
     </div>
   </div>
 
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- TAB 7: CUSTOMERS & LOCALITIES INTELLIGENCE -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div id="tab-localities" class="tab-content">
+    {% set ci_system = 'navaratri' %}
+    {% set ci_filter_fn = '' %}
+    {% set ci_customers_url = '/navaratri-customers' %}
+    {% set ci_profile_url = '/navaratri_booking?mobile=' %}
+    {% include "general/_customer_insights.html" %}
+  </div>
+
 </div>
 
 <!-- ═════════════════════════════════════════════════════════ -->
@@ -1499,6 +1514,12 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.getElementById(target).classList.add('active');
   });
 });
+
+// Auto-open Customers & Localities tab from deep links (e.g. /navaratri_dashboard#customers-localities)
+if (window.location.hash === '#customers-localities' || window.location.hash === '#tab-localities') {
+  const locTabBtn = document.querySelector('.tab-btn[data-tab="tab-localities"]');
+  if (locTabBtn) locTabBtn.click();
+}
 
 // ─────────────────────────────────────────────────────────────
 // UNIVERSAL DRILLDOWN MODAL LOGIC
