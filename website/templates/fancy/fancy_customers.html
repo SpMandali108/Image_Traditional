@@ -1,1400 +1,999 @@
 {% extends "general/base.html" %}
 
-{% block title %}Fancy Customers Directory | Image Traditional{% endblock %}
+{% block title %}Fancy Customers & AI Geo Intelligence | Image Traditional{% endblock %}
 
 {% block head %}
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  if (typeof L === 'undefined') {
+    document.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">');
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
+  }
+</script>
 {% endblock %}
 
-{% block logo_link %}
-<a href="/fancy_admin" class="logo">
-    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional Logo">
-    <span class="logo-text">Image Traditional</span>
-</a>
-{% endblock %}
 {% block robots %}
 <meta name="robots" content="noindex, nofollow" />
 {% endblock %}
 
 {% block content %}
+{% set gs = geo_stats if geo_stats else {'exact': 0, 'area': 0, 'city': 0, 'unmapped': unmapped_count or 0, 'total_mapped': total_with_addr or 0, 'coverage_pct': 0} %}
 <style>
-  /* ══════════════════════════════════════════
-     TOKEN LAYER — inherits base.css variables
-     ══════════════════════════════════════════ */
-  :root {
-    --gold-dim:    rgba(212, 175, 55, 0.10);
-    --gold-ring:   rgba(212, 175, 55, 0.25);
-    --gold-glow:   rgba(212, 175, 55, 0.15);
-    --red:         #ef4444;
-    --red-dim:     rgba(239, 68, 68, 0.12);
-    --red-ring:    rgba(239, 68, 68, 0.30);
-    --radius-card: 12px;
-    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.45);
-    --ease:        0.18s ease;
+  .cm-page {
+    --cm-bg: #070b14;
+    --cm-surface: #0e1525;
+    --cm-card: #10182a;
+    --cm-card-h: #141f35;
+    --cm-input: #080d18;
+    --cm-border: rgba(148, 163, 184, 0.12);
+    --cm-border-s: rgba(148, 163, 184, 0.22);
+    --cm-gold: #d4af37;
+    --cm-gold-lt: #e8c963;
+    --cm-gold-dim: rgba(212, 175, 55, 0.11);
+    --cm-gold-bd: rgba(212, 175, 55, 0.3);
+    --cm-text: #f1f5f9;
+    --cm-sub: #cbd5e1;
+    --cm-muted: #7c8ea6;
+    --cm-faint: #5b6d85;
+    --cm-green: #34d399;
+    --cm-green-bg: rgba(16, 185, 129, 0.14);
+    --cm-green-bd: rgba(16, 185, 129, 0.34);
+    --cm-rose: #fb7185;
+    --cm-rose-bg: rgba(244, 63, 94, 0.12);
+    --cm-rose-bd: rgba(244, 63, 94, 0.32);
+    --cm-blue: #38bdf8;
+    --cm-blue-bg: rgba(56, 189, 248, 0.12);
+    --cm-blue-bd: rgba(56, 189, 248, 0.32);
+
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px 20px 44px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--cm-text);
   }
 
-  body {
-    background-color: var(--bg);
-    color: var(--text);
-    font-family: 'Segoe UI', system-ui, sans-serif;
+  .cm-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--cm-border);
+  }
+  .cm-head-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cm-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: #f8fafc; margin: 0; }
+  .cm-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 22px; padding: 0 9px; border-radius: 999px;
+    font-size: 0.68rem; font-weight: 600;
+    background: rgba(148,163,184,0.1); border: 1px solid var(--cm-border);
+    color: var(--cm-sub); text-decoration: none;
+  }
+  .cm-pill-gold { background: var(--cm-gold-dim); border-color: var(--cm-gold-bd); color: var(--cm-gold-lt); }
+  .cm-pill-warn { background: var(--cm-rose-bg); border-color: var(--cm-rose-bd); color: #fda4af; }
+  .cm-head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .cm-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 11px; border-radius: 6px;
+    font-size: 0.74rem; font-weight: 600; font-family: inherit;
+    border: 1px solid var(--cm-border-s); background: rgba(255,255,255,0.03);
+    color: var(--cm-sub); text-decoration: none; cursor: pointer;
+    transition: all 0.12s ease; white-space: nowrap;
+  }
+  .cm-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .cm-btn:disabled { opacity: 0.55; cursor: wait; }
+  .cm-btn-gold { background: var(--cm-gold); border-color: var(--cm-gold); color: #070b14; font-weight: 700; }
+  .cm-btn-gold:hover { background: var(--cm-gold-lt); color: #070b14; }
+  .cm-btn-ai { background: var(--cm-blue-bg); border-color: var(--cm-blue-bd); color: #7dd3fc; }
+  .cm-btn-ai:hover { background: rgba(56,189,248,0.22); color: #fff; }
+
+  /* ── Compact Precision KPI Strip ── */
+  .cm-kpis {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .cm-kpi {
+    background: var(--cm-card); border: 1px solid var(--cm-border);
+    border-radius: 9px; padding: 10px 13px;
+  }
+  .cm-kpi-lbl {
+    font-size: 0.63rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--cm-muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .cm-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .cm-dot-exact { background: #10b981; }
+  .cm-dot-area { background: #d4af37; }
+  .cm-dot-city { background: #64748b; }
+  .cm-dot-none { background: #f43f5e; }
+  .cm-kpi-val {
+    font-size: 1.28rem; font-weight: 700; color: #f8fafc;
+    font-variant-numeric: tabular-nums; margin-top: 2px; line-height: 1.2;
+  }
+  .cm-kpi-val.gold { color: var(--cm-gold-lt); }
+  .cm-kpi-val.green { color: var(--cm-green); }
+  .cm-kpi-val.rose { color: var(--cm-rose); }
+  .cm-kpi-sub { font-size: 0.66rem; color: var(--cm-faint); margin-top: 2px; }
+
+  /* ── Map Card ── */
+  .cm-map-card {
+    background: var(--cm-card); border: 1px solid var(--cm-border);
+    border-radius: 10px; overflow: hidden; margin-bottom: 14px;
+  }
+  .cm-map-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    padding: 8px 13px; background: var(--cm-surface);
+    border-bottom: 1px solid var(--cm-border);
+  }
+  .cm-map-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; font-weight: 700; color: #f8fafc; margin: 0;
+  }
+  .cm-map-title i { color: var(--cm-gold-lt); }
+  .cm-legend {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 0.67rem; color: var(--cm-muted); margin-left: 6px;
+  }
+  .cm-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .cm-map-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cm-toggle {
+    display: inline-flex; padding: 2px; border-radius: 6px;
+    background: var(--cm-input); border: 1px solid var(--cm-border);
+  }
+  .cm-toggle button {
+    border: none; background: transparent; color: var(--cm-muted);
+    font-size: 0.67rem; font-weight: 600; padding: 3px 8px;
+    border-radius: 4px; cursor: pointer; font-family: inherit;
+  }
+  .cm-toggle button.active { background: var(--cm-gold-dim); color: var(--cm-gold-lt); }
+
+  .cm-map-grid {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+    min-height: 410px;
+  }
+  .cm-map-canvas-wrap { position: relative; min-height: 410px; background: #0b1220; }
+  #fancy-customer-map { width: 100%; height: 410px; z-index: 1; background: #0b1220; }
+  #fancy-customer-map.cm-dark-tiles .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(92%) saturate(68%);
+  }
+  .cm-map-fallback {
+    display: none; position: absolute; inset: 0; z-index: 5;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 20px; color: var(--cm-muted); font-size: 0.82rem;
+    background: rgba(8, 13, 24, 0.92);
   }
 
-  /* ── Gold accent bar ── */
-  .accent-bar {
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--gold), #f4d35e, var(--gold), transparent);
-    border-radius: 2px;
-    margin-bottom: 28px;
-    opacity: 0.85;
+  .cm-loc-panel {
+    border-left: 1px solid var(--cm-border);
+    background: rgba(8, 13, 24, 0.55);
+    display: flex; flex-direction: column; max-height: 410px;
+  }
+  .cm-loc-head {
+    padding: 8px 12px; border-bottom: 1px solid var(--cm-border);
+    font-size: 0.63rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--cm-faint);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .cm-loc-list {
+    flex: 1; overflow-y: auto; padding: 6px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cm-loc-list::-webkit-scrollbar { width: 4px; }
+  .cm-loc-list::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 4px; }
+  .cm-loc-item {
+    width: 100%; text-align: left; font-family: inherit;
+    background: transparent; border: 1px solid transparent;
+    border-radius: 7px; padding: 7px 9px; cursor: pointer;
+    transition: all 0.12s ease; color: var(--cm-text);
+  }
+  .cm-loc-item:hover { background: rgba(255,255,255,0.04); border-color: var(--cm-border); }
+  .cm-loc-item.is-selected { background: var(--cm-gold-dim); border-color: var(--cm-gold-bd); }
+  .cm-loc-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cm-loc-name { font-size: 0.77rem; font-weight: 600; color: #f1f5f9; }
+  .cm-loc-cnt {
+    font-size: 0.66rem; font-weight: 700; color: var(--cm-gold-lt);
+    font-variant-numeric: tabular-nums;
+    background: rgba(212,175,55,0.1); padding: 1px 6px; border-radius: 999px;
+  }
+  .cm-loc-bar {
+    height: 3px; border-radius: 999px; background: rgba(148,163,184,0.12);
+    margin-top: 5px; overflow: hidden;
+  }
+  .cm-loc-fill { height: 100%; background: var(--cm-gold); border-radius: 999px; }
+  .cm-loc-pct { font-size: 0.63rem; color: var(--cm-faint); margin-top: 3px; }
+  .cm-loc-empty { padding: 28px 14px; text-align: center; color: var(--cm-muted); font-size: 0.77rem; }
+
+  .cm-page .leaflet-popup-content-wrapper {
+    background: #0f172a; color: #f8fafc;
+    border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  }
+  .cm-page .leaflet-popup-tip { background: #0f172a; }
+  .cm-page .leaflet-control-zoom a {
+    background: #0f172a; color: #e2e8f0; border-color: rgba(148,163,184,0.22);
+  }
+  .cm-page .leaflet-control-zoom a:hover { background: #1e293b; color: #f3d068; }
+
+  /* ── Search & Filter Toolbar ── */
+  .cm-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    background: var(--cm-card); border: 1px solid var(--cm-border);
+    border-radius: 9px; padding: 8px 10px; margin-bottom: 12px;
+  }
+  .cm-search-form { flex: 1; min-width: 220px; margin: 0; }
+  .cm-search-wrap { position: relative; }
+  .cm-search-wrap i {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--cm-faint); font-size: 0.8rem; pointer-events: none;
+  }
+  .cm-search-input {
+    width: 100%; height: 34px; padding: 0 60px 0 32px;
+    background: var(--cm-input); border: 1px solid var(--cm-border-s);
+    border-radius: 7px; color: #f8fafc; font-size: 0.8rem; font-family: inherit; outline: none;
+  }
+  .cm-search-input::placeholder { color: var(--cm-faint); }
+  .cm-search-input:focus { border-color: var(--cm-gold); }
+  .cm-kbd {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 0.62rem; font-weight: 600; color: var(--cm-faint);
+    border: 1px solid var(--cm-border); border-radius: 4px; padding: 1px 5px; pointer-events: none;
+  }
+  .cm-prec-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .cm-chip {
+    height: 26px; padding: 0 8px; border-radius: 6px;
+    border: 1px solid var(--cm-border); background: transparent;
+    color: var(--cm-muted); font-size: 0.69rem; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .cm-chip:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .cm-chip.active { background: var(--cm-gold-dim); border-color: var(--cm-gold-bd); color: var(--cm-gold-lt); }
+
+  .cm-filter-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 12px; margin-bottom: 10px; border-radius: 8px;
+    background: var(--cm-gold-dim); border: 1px solid var(--cm-gold-bd);
+    color: var(--cm-gold-lt); font-size: 0.78rem;
+  }
+  .cm-filter-banner.show { display: flex; }
+
+  /* ── Table ── */
+  .cm-table-card {
+    background: var(--cm-card); border: 1px solid var(--cm-border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .cm-table-wrap { overflow-x: auto; max-height: 620px; overflow-y: auto; }
+  .cm-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+  .cm-table th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--cm-surface); color: var(--cm-faint);
+    font-size: 0.63rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 9px 11px;
+    border-bottom: 1px solid var(--cm-border); white-space: nowrap; text-align: left;
+  }
+  .cm-table td {
+    padding: 8px 11px; border-bottom: 1px solid rgba(148,163,184,0.07);
+    vertical-align: middle; color: var(--cm-sub);
+  }
+  .cm-table tbody tr { cursor: pointer; transition: background 0.1s; }
+  .cm-table tbody tr:hover td { background: var(--cm-card-h); }
+  .cm-table tbody tr:last-child td { border-bottom: none; }
+
+  .cm-user { display: flex; align-items: center; gap: 8px; }
+  .cm-av {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: grid; place-items: center; font-size: 0.69rem; font-weight: 700;
+    flex-shrink: 0; border: 1px solid var(--cm-gold-bd);
+    background: var(--cm-gold-dim); color: var(--cm-gold-lt);
+  }
+  .cm-name { font-weight: 600; color: #f8fafc; line-height: 1.2; }
+  .cm-mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.73rem; color: #e2e8f0; }
+
+  .cm-geo-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 2px 6px; border-radius: 4px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .cm-geo-exact { background: var(--cm-green-bg); border-color: var(--cm-green-bd); color: #34d399; }
+  .cm-geo-area { background: var(--cm-gold-dim); border-color: var(--cm-gold-bd); color: #e8c963; }
+  .cm-geo-city { background: rgba(148,163,184,0.12); border-color: var(--cm-border-s); color: #cbd5e1; }
+  .cm-geo-unmapped { background: var(--cm-rose-bg); border-color: var(--cm-rose-bd); color: #fda4af; }
+  .cm-coord-txt {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.66rem; color: var(--cm-faint); margin-top: 2px;
+    display: block; white-space: nowrap;
+  }
+  .cm-badge-extra {
+    font-size: 0.6rem; font-weight: 700; color: var(--cm-gold-lt);
+    background: rgba(255,255,255,0.05); border: 1px solid var(--cm-border);
+    padding: 0 4px; border-radius: 4px; margin-left: 3px;
+  }
+  .cm-ico-btn {
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px solid var(--cm-border); background: transparent;
+    color: var(--cm-muted); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 0.7rem; transition: all 0.12s;
+  }
+  .cm-ico-btn:hover { background: rgba(255,255,255,0.08); color: #fff; border-color: var(--cm-border-s); }
+  .cm-ico-btn.ai:hover { background: var(--cm-blue-bg); color: #7dd3fc; border-color: var(--cm-blue-bd); }
+  .cm-ico-btn.gold:hover { background: var(--cm-gold-dim); color: var(--cm-gold-lt); border-color: var(--cm-gold-bd); }
+  .cm-ico-btn:disabled { opacity: 0.5; cursor: wait; }
+
+  .cm-mobile-list { display: none; flex-direction: column; gap: 8px; }
+  .cm-m-card { background: var(--cm-card); border: 1px solid var(--cm-border); border-radius: 9px; padding: 11px 12px; }
+  .cm-empty { padding: 36px 16px; text-align: center; color: var(--cm-muted); font-size: 0.82rem; }
+
+  /* ── Edit Modal ── */
+  .cm-modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 1250;
+    background: rgba(2, 6, 14, 0.72); backdrop-filter: blur(3px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .cm-modal-bg.show { display: flex; }
+  .cm-modal {
+    width: 100%; max-width: 460px; background: #0d1424;
+    border: 1px solid var(--cm-border-s); border-radius: 12px;
+    overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .cm-modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: #10192c; border-bottom: 1px solid var(--cm-border);
+  }
+  .cm-modal-head h5 { margin: 0; font-size: 0.88rem; font-weight: 700; color: #f8fafc; }
+  .cm-modal-close { border: none; background: transparent; color: var(--cm-muted); font-size: 1.3rem; cursor: pointer; }
+  .cm-modal-body { padding: 16px; max-height: 80vh; overflow-y: auto; }
+  .cm-field-lbl {
+    display: block; font-size: 0.65rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--cm-muted); margin-bottom: 4px;
+  }
+  .cm-field {
+    width: 100%; background: var(--cm-input); border: 1px solid var(--cm-border-s);
+    border-radius: 7px; color: #f8fafc; padding: 8px 10px; font-size: 0.82rem;
+    font-family: inherit; outline: none; margin-bottom: 11px;
+  }
+  .cm-field:focus { border-color: var(--cm-gold); }
+  .cm-danger-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 14px; padding: 10px 12px; border-radius: 8px;
+    background: var(--cm-rose-bg); border: 1px solid var(--cm-rose-bd);
+    font-size: 0.74rem; color: #fda4af;
+  }
+  .cm-btn-danger {
+    border: 1px solid var(--cm-rose-bd); background: rgba(244,63,94,0.2);
+    color: #fff; font-size: 0.72rem; font-weight: 700; padding: 6px 10px;
+    border-radius: 6px; cursor: pointer;
   }
 
-  /* ── Page header ── */
-  .page-eyebrow {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 5px;
+  .cm-toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 1300;
+    background: #10192c; border: 1px solid var(--cm-gold-bd); color: #f8fafc;
+    padding: 9px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.18s ease;
+    max-width: 340px;
   }
+  .cm-toast.show { opacity: 1; transform: translateY(0); }
 
-  .page-title {
-    font-size: 1.55rem;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 4px;
+  @media (max-width: 1060px) {
+    .cm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cm-map-grid { grid-template-columns: 1fr; }
+    .cm-loc-panel { border-left: none; border-top: 1px solid var(--cm-border); max-height: 220px; }
   }
-
-  .page-subtitle {
-    font-size: 0.84rem;
-    color: var(--muted);
-    margin: 0;
+  @media (max-width: 720px) {
+    .cm-page { padding: 12px 12px 36px; }
+    .cm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cm-desktop-only { display: none; }
+    .cm-mobile-list { display: flex; }
   }
-
-  /* ── Pill badges ── */
-  .pill-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 13px;
-    border-radius: 20px;
-    font-size: 0.74rem;
-    font-weight: 600;
-    background: var(--navy);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    letter-spacing: 0.04em;
-  }
-
-  .pill-count span { color: var(--gold); }
-
-  .pill-filter {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 13px;
-    border-radius: 20px;
-    font-size: 0.74rem;
-    font-weight: 600;
-    background: var(--gold-dim);
-    border: 1px solid var(--gold-ring);
-    color: var(--gold);
-  }
-
-  /* ── Density toggle button ── */
-  .btn-density {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    border-radius: 8px;
-    padding: 6px 11px;
-    cursor: pointer;
-    transition: border-color var(--ease), color var(--ease);
-    font-size: 0.85rem;
-  }
-
-  .btn-density:hover { border-color: var(--gold); color: var(--gold); }
-
-  /* ── Divider ── */
-  .section-hr {
-    border: none;
-    border-top: 1px solid var(--border);
-    margin: 6px 0 24px;
-  }
-
-  /* ══ KPI STAT CARDS ══ */
-  .stat-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    padding: 18px 20px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    box-shadow: var(--shadow-card);
-    transition: border-color var(--ease), transform var(--ease), box-shadow var(--ease);
-  }
-
-  .stat-card:hover {
-    border-color: var(--gold);
-    transform: translateY(-2px);
-    box-shadow: 0 0 0 1px var(--gold-ring), var(--shadow-card);
-  }
-
-  .stat-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    background: rgba(212, 175, 55, 0.08);
-    border: 1px solid rgba(212, 175, 55, 0.25);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px;
-    flex-shrink: 0;
-  }
-  .stat-icon img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
-  }
-
-  .stat-label {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-
-  .stat-value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--text);
-    line-height: 1;
-  }
-
-  /* ══ SEARCH BAR ══ */
-  .sticky-controls {
-    position: sticky;
-    top: 58px;
-    z-index: 90;
-    background: var(--bg);
-    padding: 10px 0 14px;
-  }
-
-  .search-wrapper { position: relative; }
-
-  .search-icon {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--muted);
-    font-size: 0.84rem;
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  .search-field {
-    width: 100%;
-    height: 48px;
-    padding: 0 110px 0 44px;
-    background: var(--surface) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 10px !important;
-    color: #ffffff !important;
-    caret-color: #ffffff !important;
-    font-size: 0.9rem;
-    transition: border-color var(--ease), box-shadow var(--ease);
-  }
-
-  .search-field::placeholder { color: rgba(255,255,255,0.45) !important; opacity: 1 !important; }
-
-  .search-field:focus {
-    outline: none !important;
-    border-color: var(--gold) !important;
-    box-shadow: 0 0 0 3px var(--gold-glow) !important;
-  }
-
-  .search-shortcut {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    font-size: 0.67rem;
-    font-weight: 600;
-    padding: 3px 7px;
-    border-radius: 5px;
-    pointer-events: none;
-  }
-
-  .search-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 10px;
-    font-size: 0.81rem;
-    color: var(--muted);
-  }
-
-  .search-meta strong { color: var(--text); }
-
-  .btn-clear {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    border-radius: 20px;
-    padding: 4px 13px;
-    font-size: 0.77rem;
-    text-decoration: none;
-    cursor: pointer;
-    transition: border-color var(--ease), color var(--ease);
-  }
-
-  .btn-clear:hover { border-color: var(--gold); color: var(--gold); }
-
-  /* ══ TABLE PANEL ══ */
-  .table-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-  }
-
-  /* Nuclear Bootstrap reset */
-  .crm-table,
-  .crm-table > :not(caption) > * > * {
-    background-color: transparent !important;
-    color: var(--text) !important;
-    box-shadow: none !important;
-    --bs-table-bg: transparent;
-    --bs-table-striped-bg: transparent;
-    --bs-table-hover-bg: transparent;
-    --bs-table-active-bg: transparent;
-    --bs-table-border-color: transparent;
-  }
-
-  .crm-table thead tr {
-    background-color: var(--navy) !important;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .crm-table thead th {
-    padding: 12px 18px;
-    font-size: 0.69rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.11em;
-    color: var(--gold) !important;
-    border: none !important;
-    background-color: var(--navy) !important;
-  }
-
-  .crm-table tbody tr,
-  .crm-table tbody tr:nth-of-type(odd),
-  .crm-table tbody tr:nth-of-type(even) {
-    background-color: var(--surface) !important;
-    border-bottom: 1px solid var(--border) !important;
-    cursor: pointer;
-    transition: background-color var(--ease);
-  }
-
-  .crm-table tbody tr:last-child { border-bottom: none !important; }
-
-  .crm-table tbody tr:hover,
-  .crm-table tbody tr:nth-of-type(odd):hover,
-  .crm-table tbody tr:nth-of-type(even):hover {
-    background-color: var(--gold-dim) !important;
-  }
-
-  .crm-table td {
-    padding: 14px 18px;
-    vertical-align: middle;
-    color: var(--text) !important;
-    border: none !important;
-    font-size: 0.88rem;
-    background-color: transparent !important;
-  }
-
-  .table-compact .crm-table td { padding: 9px 18px !important; }
-
-  /* ── Avatars ── */
-  .av {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 0.82rem;
-    flex-shrink: 0;
-  }
-
-  .av-1 { background: rgba(212,175,55,0.14); color: var(--gold);  border: 1px solid rgba(212,175,55,0.35); }
-  .av-2 { background: rgba(96,165,250,0.14); color: #93c5fd;      border: 1px solid rgba(96,165,250,0.35); }
-  .av-3 { background: rgba(52,211,153,0.14); color: #6ee7b7;      border: 1px solid rgba(52,211,153,0.35); }
-  .av-4 { background: rgba(167,139,250,0.14); color: #c4b5fd;     border: 1px solid rgba(167,139,250,0.35); }
-  .av-5 { background: rgba(244,114,182,0.14); color: #f9a8d4;     border: 1px solid rgba(244,114,182,0.35); }
-
-  .cust-name { font-weight: 600; color: var(--text); font-size: 0.9rem; line-height: 1.2; }
-  .cust-id   { font-size: 0.7rem; color: var(--muted); font-family: 'Courier New', monospace; margin-top: 2px; }
-
-  /* ── Row buttons ── */
-  .btn-copy-inline {
-    background: none; border: none; padding: 0 0 0 6px;
-    color: var(--muted); cursor: pointer;
-    transition: color var(--ease); line-height: 1;
-  }
-  .btn-copy-inline:hover { color: var(--gold); }
-
-  .btn-row {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    border-radius: 7px;
-    padding: 5px 9px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: border-color var(--ease), color var(--ease), background var(--ease);
-  }
-  .btn-row:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
-
-  .btn-row-gold {
-    background: var(--gold-dim);
-    border: 1px solid var(--gold-ring);
-    color: var(--gold);
-    border-radius: 7px;
-    padding: 5px 11px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: background var(--ease), border-color var(--ease);
-  }
-  .btn-row-gold:hover { background: rgba(212,175,55,0.22); border-color: var(--gold); color: #f4d35e; }
-
-  /* ── Truncate ── */
-  .truncate-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  /* ══ EMPTY STATE ══ */
-  .empty-state { padding: 56px 24px; text-align: center; }
-  .empty-state-icon { font-size: 2.6rem; color: var(--border); margin-bottom: 14px; }
-  .empty-state h5 { color: var(--text); font-weight: 700; margin-bottom: 8px; }
-  .empty-state p  { color: var(--muted); font-size: 0.84rem; max-width: 300px; margin: 0 auto 18px; }
-
-  .btn-reset {
-    background: var(--gold-dim);
-    border: 1px solid var(--gold-ring);
-    color: var(--gold);
-    padding: 7px 20px;
-    border-radius: 20px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background var(--ease);
-  }
-  .btn-reset:hover { background: rgba(212,175,55,0.22); color: #f4d35e; }
-
-  /* ══ MOBILE CARDS ══ */
-  @media (max-width: 767.98px) {
-    .mobile-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-card);
-      padding: 16px;
-      margin-bottom: 10px;
-      cursor: pointer;
-      transition: border-color var(--ease);
-    }
-    .mobile-card:hover { border-color: var(--gold); }
-
-    .mob-label {
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--muted);
-      font-weight: 600;
-      margin-bottom: 3px;
-    }
-
-    .mob-value { font-size: 0.87rem; color: var(--text); }
-
-    .mob-number-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.87rem;
-      color: var(--text);
-    }
-
-    .btn-mob-copy {
-      background: none; border: none;
-      color: var(--gold); font-size: 0.76rem;
-      cursor: pointer; padding: 0;
-    }
-
-    .mob-divider {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 12px 0;
-    }
-
-    .btn-mob-view {
-      display: block; width: 100%; text-align: center;
-      background: var(--gold-dim);
-      border: 1px solid var(--gold-ring);
-      color: var(--gold);
-      border-radius: 8px; padding: 9px;
-      font-size: 0.83rem; font-weight: 600;
-      text-decoration: none;
-      transition: background var(--ease);
-    }
-    .btn-mob-view:hover { background: rgba(212,175,55,0.2); color: #f4d35e; }
-  }
-
-  /* ══ SKELETON LOADER ══ */
-  @keyframes shimmer {
-    0%   { opacity: 0.5; }
-    50%  { opacity: 0.22; }
-    100% { opacity: 0.5; }
-  }
-  .skel {
-    background: var(--border);
-    border-radius: 6px;
-    animation: shimmer 1.6s ease-in-out infinite;
-  }
-
-  /* ══ MODAL OVERLAY ══ */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 15, 25, 0.78);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    z-index: 1100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.22s ease, visibility 0.22s;
-  }
-
-  .modal-overlay.show { opacity: 1; visibility: visible; }
-
-  .modal-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-    width: 620px;
-    max-width: 100%;
-    max-height: 92vh;
-    overflow-y: auto;
-    transform: scale(0.96) translateY(10px);
-    transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-  }
-
-  .modal-overlay.show .modal-card { transform: scale(1) translateY(0); }
-
-  .modal-accent { height: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-dark)); }
-
-  .modal-header-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 18px 24px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .modal-title-text {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-  }
-
-  .btn-modal-close {
-    background: none; border: none;
-    color: var(--muted); font-size: 1.6rem;
-    line-height: 1; cursor: pointer;
-    padding: 0; transition: color var(--ease);
-  }
-  .btn-modal-close:hover { color: var(--gold); }
-
-  /* Modal avatar banner */
-  .modal-avatar-banner {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 22px;
-  }
-
-  .modal-av {
-    width: 52px; height: 52px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 1.1rem;
-    flex-shrink: 0;
-  }
-
-  /* Form controls */
-  .field-label {
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    margin-bottom: 6px;
-    display: block;
-  }
-
-  .form-field {
-    width: 100%;
-    background: var(--bg) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px;
-    color: #ffffff !important;
-    caret-color: #ffffff !important;
-    padding: 10px 14px;
-    font-size: 0.9rem;
-    transition: border-color var(--ease), box-shadow var(--ease);
-    resize: vertical;
-  }
-
-  .form-field::placeholder { color: rgba(255,255,255,0.4) !important; opacity: 1 !important; }
-
-  .form-field:focus {
-    outline: none !important;
-    border-color: var(--gold) !important;
-    box-shadow: 0 0 0 3px var(--gold-glow) !important;
-  }
-
-  /* Modal action buttons */
-  .btn-gold {
-    background: var(--gold) !important;
-    border: 1px solid var(--gold) !important;
-    color: var(--navy) !important;
-    font-weight: 700;
-    padding: 9px 22px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.88rem;
-    transition: background var(--ease), box-shadow var(--ease);
-  }
-  .btn-gold:hover {
-    background: var(--gold-dark) !important;
-    border-color: var(--gold-dark) !important;
-    box-shadow: 0 0 0 3px var(--gold-ring) !important;
-  }
-
-  .btn-ghost {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 9px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.88rem;
-    transition: border-color var(--ease), color var(--ease), background var(--ease);
-  }
-  .btn-ghost:hover { border-color: var(--text); color: var(--text); background: var(--bg); }
-
-  .btn-danger {
-    background: var(--red-dim);
-    border: 1px solid rgba(239,68,68,0.35);
-    color: var(--red);
-    padding: 9px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.88rem;
-    transition: background var(--ease), border-color var(--ease);
-  }
-  .btn-danger:hover { background: rgba(239,68,68,0.22); border-color: var(--red); }
-
-  /* Danger zone strip inside modal */
-  .danger-strip {
-    background: var(--red-dim);
-    border: 1px solid rgba(239,68,68,0.25);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-top: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .danger-strip p {
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin: 3px 0 0;
-  }
-
-  /* ══ TOAST ══ */
-  .crm-toast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: var(--surface);
-    border: 1px solid var(--gold);
-    border-radius: 10px;
-    padding: 12px 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text);
-    font-size: 0.87rem;
-    font-weight: 500;
-    box-shadow: 0 8px 28px rgba(0,0,0,0.55);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(8px);
-    transition: opacity 0.2s ease, visibility 0.2s, transform 0.2s ease;
-    z-index: 9999;
-  }
-  .crm-toast.show { opacity: 1; visibility: visible; transform: translateY(0); }
 </style>
 
-{# ══ Jinja2 telemetry ══ #}
-{% set total_count   = customers|length %}
-{% set uniq_schools  = namespace(list=[]) %}
-{% set uniq_mobiles  = namespace(list=[]) %}
-{% set upd_count     = namespace(n=0) %}
-{% for c in customers %}
-  {% if c.school  and c.school  != '-' and c.school  not in uniq_schools.list  %}{% set uniq_schools.list  = uniq_schools.list  + [c.school]  %}{% endif %}
-  {% if c.mobile  and c.mobile  != '-' and c.mobile  not in uniq_mobiles.list  %}{% set uniq_mobiles.list  = uniq_mobiles.list  + [c.mobile]  %}{% endif %}
-  {% if c.updated_at %}{% set upd_count.n = upd_count.n + 1 %}{% endif %}
-{% endfor %}
+<div class="cm-page">
 
-{# ══════════════════════════════════════════ PAGE ══ #}
-<div class="container-fluid px-3 px-md-4">
-
-  <div class="accent-bar"></div>
-
-  {# ── Header ── #}
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start mb-4">
-    <div class="mb-3 mb-md-0">
-      <p class="page-eyebrow"><i class="fas fa-address-book me-1"></i> Customer Registry</p>
-      <h1 class="page-title" style="display:flex;align-items:center;gap:10px;"><img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="" style="width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.4));flex-shrink:0;"> Fancy Customers Directory</h1>
-      <p class="page-subtitle">Browse records, school costume associations, and payment histories.</p>
+  <!-- Header -->
+  <header class="cm-head">
+    <div class="cm-head-left">
+      <h1 class="cm-title">Fancy Customers</h1>
+      <span class="cm-pill cm-pill-gold">{{ total_count }} total</span>
+      <span class="cm-pill">{{ gs.coverage_pct }}% mapped</span>
     </div>
-    <div class="d-flex align-items-center gap-2 flex-shrink-0 mt-1">
-      {% if unmapped_count and unmapped_count > 0 %}
-      <a href="/address_manager" class="pill-count" style="background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; text-decoration: none;">
-        ⚠️ Address Resolver ({{ unmapped_count }})
-      </a>
-      {% else %}
-      <a href="/address_manager" class="pill-count" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-        <img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="" style="width:16px;height:16px;object-fit:contain;"> Address Resolver
-      </a>
-      {% endif %}
-      <span class="pill-count"><span>{{ total_count }}</span> Records</span>
-      {% if search %}<span class="pill-filter"><i class="fas fa-filter"></i> Filter Active</span>{% endif %}
-      <button id="density-toggle" onclick="toggleDensity()" class="btn-density" title="Toggle compact view">
-        <i class="fas fa-compress-alt" id="density-icon"></i>
+    <div class="cm-head-actions">
+      <button type="button" class="cm-btn cm-btn-ai" id="btnBatchGeo" onclick="runBatchAiGeocode()"
+              title="Use AI + OpenStreetMap to locate exact street coordinates (fallback to area)">
+        <i class="fas fa-crosshairs"></i> AI Locate All
       </button>
-    </div>
-  </div>
-
-  <hr class="section-hr">
-
-  <div id="main-content-area">
-
-    {# ── KPI Strip ── #}
-    <div class="row g-3 mb-4">
-      <div class="col-6 col-md-3">
-        <div class="stat-card">
-          <div class="stat-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt=""></div>
-          <div><div class="stat-label">Total Records</div><div class="stat-value">{{ total_count }}</div></div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-card">
-          <div class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_info.png') }}" alt=""></div>
-          <div><div class="stat-label">Schools</div><div class="stat-value">{{ uniq_schools.list|length }}</div></div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-card">
-          <div class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt=""></div>
-          <div><div class="stat-label">Top Area</div><div class="stat-value" style="font-size:1.05rem;">{{ top_areas[0].area if top_areas else 'N/A' }}</div></div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-card">
-          <div class="stat-icon"><img src="{{ url_for('static', filename='Icons/profile/kpi_activity.png') }}" alt=""></div>
-          <div><div class="stat-label">Updated Ledger</div><div class="stat-value">{{ upd_count.n }}</div></div>
-        </div>
-      </div>
-    </div>
-
-    {# ── Interactive Customer Map Widget ── #}
-    {% if map_localities %}
-    <div class="stat-card p-3 mb-4 d-block">
-      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <h6 class="m-0 fw-bold text-white"><i class="fas fa-map-marked-alt text-warning me-2"></i>Ahmedabad Customer Concentration Map</h6>
-        <span class="text-muted" style="font-size:0.78rem;">Click any locality circle or sidebar badge to filter table below</span>
-      </div>
-      <div class="row g-3">
-        <div class="col-12 col-lg-8">
-          <div id="fancy-customer-map" style="height: 380px; width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #0a1628;"></div>
-        </div>
-        <div class="col-12 col-lg-4">
-          <div style="max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
-            {% for area_item in map_localities %}
-              <div class="p-2 rounded" style="background:var(--bg); border:1px solid var(--border); cursor:pointer;" onclick="filterFancyArea('{{ area_item.area }}', {{ area_item.lat }}, {{ area_item.lng }})">
-                <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.85rem;">
-                  <span class="fw-semibold text-white">📍 {{ area_item.area }}</span>
-                  <span class="badge bg-dark text-warning border border-secondary">{{ area_item.count }} customers</span>
-                </div>
-                <div style="font-size:0.75rem; color:var(--muted);">
-                  {{ area_item.percentage }}% of mapped customer base
-                </div>
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
-    </div>
-    {% endif %}
-
-    {# ── Map Filter Status Banner ── #}
-    <div id="active-fancy-map-filter-banner" class="alert alert-warning d-flex align-items-center justify-content-between mb-3 py-2 px-3" style="display:none !important; background:var(--gold-dim); border-color:var(--gold-ring); color:var(--gold);">
-      <span><i class="fas fa-filter me-2"></i> Filtering directory by locality: <strong id="fancy-filter-locality-name"></strong></span>
-      <button class="btn btn-sm btn-outline-warning text-gold border-warning py-1 px-2" onclick="clearFancyMapFilter()">Clear Map Filter</button>
-    </div>
-
-    {# ── Search ── #}
-    <div class="sticky-controls mb-4">
-      <form method="GET" action="{{ url_for('fancy.fancy_customers') }}" id="search-form">
-        <div class="search-wrapper">
-          <i class="fas fa-search search-icon"></i>
-          <input
-            id="search-input"
-            type="text"
-            class="form-control search-field"
-            name="search"
-            placeholder="Search by name, mobile, school, address…"
-            value="{{ search }}"
-            autocomplete="off"
-          >
-          <span class="search-shortcut d-none d-md-inline-block">Ctrl K</span>
-        </div>
-      </form>
-      {% if search %}
-        <div class="search-meta">
-          <span>Found <strong>{{ total_count }}</strong> results for "<span style="color:var(--gold)">{{ search }}</span>"</span>
-          <a href="{{ url_for('fancy.fancy_customers') }}" class="btn-clear"><i class="fas fa-times me-1"></i>Clear</a>
-        </div>
+      {% if gs.unmapped > 0 %}
+        <a href="/address_manager" class="cm-pill cm-pill-warn" style="height:30px;border-radius:6px;padding:0 10px;">
+          <i class="fas fa-map-pin"></i> {{ gs.unmapped }} unmapped
+        </a>
       {% endif %}
-      <div id="live-search-meta" class="search-meta" style="display:none"></div>
+      <a href="/fancy" class="cm-btn cm-btn-gold">+ New Booking</a>
     </div>
+  </header>
 
-    {# ── Desktop Table ── #}
-    <div class="d-none d-md-block table-panel mb-4" id="table-wrapper">
-      <div class="table-responsive">
-        <table id="customers-table" class="table crm-table mb-0">
-          <thead>
-            <tr>
-              <th style="width:46px">#</th>
-              <th>Customer</th>
-              <th>Mobile</th>
-              <th>School</th>
-              <th style="max-width:260px">Address</th>
-              <th>Updated</th>
-              <th class="text-end" style="width:100px">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="desktop-tbody">
-            {% for customer in customers %}
-              {% set np = customer.name.split() if customer.name else [] %}
-              {% set initials = (np[0][0]+np[1][0])|upper if np|length>=2 else (np[0][0]|upper if np|length==1 else 'C') %}
-              {% set ai = (customer.name|length % 5)+1 if customer.name else 1 %}
+  <!-- 5-Card Precision Geo KPI Strip -->
+  <section class="cm-kpis">
+    <div class="cm-kpi">
+      <div class="cm-kpi-lbl">Total Customers</div>
+      <div class="cm-kpi-val">{{ total_count }}</div>
+      <div class="cm-kpi-sub">Master profiles</div>
+    </div>
+    <div class="cm-kpi">
+      <div class="cm-kpi-lbl"><span class="cm-dot cm-dot-exact"></span> Exact Pins</div>
+      <div class="cm-kpi-val green" id="kpi-exact">{{ gs.exact }}</div>
+      <div class="cm-kpi-sub">Street / landmark level</div>
+    </div>
+    <div class="cm-kpi">
+      <div class="cm-kpi-lbl"><span class="cm-dot cm-dot-area"></span> Area Mapped</div>
+      <div class="cm-kpi-val gold" id="kpi-area">{{ gs.area }}</div>
+      <div class="cm-kpi-sub">{% if top_areas %}Top: {{ top_areas[0].area }}{% else %}Locality center{% endif %}</div>
+    </div>
+    <div class="cm-kpi">
+      <div class="cm-kpi-lbl"><span class="cm-dot cm-dot-city"></span> City Fallback</div>
+      <div class="cm-kpi-val" id="kpi-city">{{ gs.city }}</div>
+      <div class="cm-kpi-sub">Needs exact street</div>
+    </div>
+    <div class="cm-kpi">
+      <div class="cm-kpi-lbl"><span class="cm-dot cm-dot-none"></span> Unmapped</div>
+      <div class="cm-kpi-val {% if gs.unmapped > 0 %}rose{% else %}green{% endif %}" id="kpi-unmapped">{{ gs.unmapped }}</div>
+      <div class="cm-kpi-sub">No coordinates yet</div>
+    </div>
+  </section>
 
-              <tr class="customer-row"
-                  data-id="{{ customer._id|string }}"
-                  data-name="{{ customer.name|e }}"
-                  data-mobile="{{ customer.mobile|e }}"
-                  data-school="{{ customer.school|e }}"
-                  data-address="{{ customer.address|e }}"
-                  data-locality="{{ (customer.mapped_locality or customer.locality or '')|e }}"
-                  onclick="window.location='{{ url_for('fancy.fancy_profile', mobile=customer.mobile or '') }}';">
-                <td style="color:var(--muted);font-size:0.78rem">{{ loop.index }}</td>
-                <td>
-                  <div class="d-flex align-items-center gap-3">
-                    <div class="av av-{{ ai }}">{{ initials }}</div>
-                    <div>
-                      <div class="cust-name">{{ customer.name or '-' }}</div>
-                      <div class="cust-id">{{ customer._id|string|truncate(14,True,'') }}</div>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <div class="d-flex align-items-center">
-                    <span>{{ customer.mobile or '-' }}</span>
-                    {% if customer.mobiles and customer.mobiles|length > 1 %}
-                      <span class="badge bg-dark text-warning border border-secondary ms-1" title="{{ customer.mobiles|map(attribute='number')|join(', ') }}">+{{ customer.mobiles|length - 1 }}</span>
-                    {% endif %}
-                    {% if customer.mobile %}
-                      <button onclick="event.stopPropagation();copyText('{{ customer.mobile }}',this)"
-                              class="btn-copy-inline" title="Copy"><i class="far fa-copy"></i></button>
-                    {% endif %}
-                  </div>
-                </td>
-                <td style="color:var(--muted)">{{ customer.school or '-' }}</td>
-                <td>
-                  <div class="cust-addr-text" title="{{ customer.address }}">
-                    {{ customer.address or '-' }}
-                    {% if customer.addresses and customer.addresses|length > 1 %}
-                      <span class="badge bg-dark text-warning border border-secondary ms-1">+{{ customer.addresses|length - 1 }}</span>
-                    {% endif %}
-                  </div>
-                  {% if customer.locality %}
-                  <div style="font-size:.76rem; color:var(--gold-light); margin-top:2px;">📍 {{ customer.locality }}</div>
-                  {% elif customer.mapped_locality %}
-                  <div style="font-size:.76rem; color:var(--gold-light); margin-top:2px;">📍 {{ customer.mapped_locality }}</div>
-                  {% endif %}
-                </td>
-                <td style="color:var(--muted);font-size:0.8rem">
-                  {% if customer.updated_at %}{{ customer.updated_at.strftime('%d-%m-%Y') }}{% else %}—{% endif %}
-                </td>
-                <td class="text-end" onclick="event.stopPropagation()">
-                  <div class="d-flex gap-2 justify-content-end">
-                    <button onclick="copyText('{{ customer.mobile }}',this)" class="btn-row" title="Copy"><i class="fas fa-copy"></i></button>
-                    <button onclick="openModal(this.closest('tr'))" class="btn-row-gold" title="Edit"><i class="fas fa-user-edit"></i></button>
-                  </div>
-                </td>
-              </tr>
-            {% else %}
-              <tr id="desktop-empty-row">
-                <td colspan="7">
-                  <div class="empty-state">
-                    <div class="empty-state-icon"><i class="fas fa-user-slash"></i></div>
-                    <h5>No Customers Found</h5>
-                    <p>No records match your current filter. Clear the search to view all customers.</p>
-                    {% if search %}<a href="{{ url_for('fancy.fancy_customers') }}" class="btn-reset"><i class="fas fa-sync me-1"></i>Reset Directory</a>{% endif %}
-                  </div>
-                </td>
-              </tr>
+  <!-- Dual-Layer OpenStreetMap Intelligence Card -->
+  <section class="cm-map-card">
+    <div class="cm-map-head">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+        <h2 class="cm-map-title"><i class="fas fa-satellite-dish"></i><span>Precision Customer Map</span></h2>
+        <div class="cm-legend">
+          <span><i class="cm-dot cm-dot-exact"></i>Exact Pin</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">Area Density:
+            <em style="font-style:normal;font-size:0.6rem;color:#94a3b8;">Low</em>
+            <i style="display:inline-block;width:44px;height:6px;border-radius:999px;background:linear-gradient(90deg,#38bdf8 0%,#eab308 38%,#f97316 70%,#ef4444 100%);"></i>
+            <em style="font-style:normal;font-size:0.6rem;color:#94a3b8;">High</em>
+          </span>
+        </div>
+      </div>
+      <div class="cm-map-tools">
+        <div class="cm-toggle" role="group" aria-label="Layer mode">
+          <button type="button" id="layerBothBtn" class="active" onclick="setLayerMode('both')">Both</button>
+          <button type="button" id="layerPinsBtn" onclick="setLayerMode('pins')">Pins</button>
+          <button type="button" id="layerAreasBtn" onclick="setLayerMode('areas')">Areas</button>
+        </div>
+        <button type="button" class="cm-btn" style="height:24px;font-size:0.67rem;padding:0 8px;" onclick="resetFancyMapView()">Reset</button>
+        <div class="cm-toggle" role="group" aria-label="Map theme">
+          <button type="button" id="fancyMapDarkBtn" class="active" onclick="setFancyMapTheme('dark')">Dark</button>
+          <button type="button" id="fancyMapLightBtn" onclick="setFancyMapTheme('light')">Light</button>
+        </div>
+      </div>
+    </div>
+    <div class="cm-map-grid">
+      <div class="cm-map-canvas-wrap">
+        <div id="fancy-customer-map" class="cm-dark-tiles"></div>
+        <div id="fancy-map-fallback" class="cm-map-fallback">Map library could not load. Please check internet connection.</div>
+      </div>
+      <div class="cm-loc-panel">
+        <div class="cm-loc-head">
+          <span>Localities</span>
+          <span>{{ map_localities|length }} areas · {{ customer_pins|length }} pins</span>
+        </div>
+        <div class="cm-loc-list" id="fancy-loc-list">
+          {% if map_localities %}
+            {% for area_item in map_localities %}
+              <button type="button" class="cm-loc-item"
+                      data-area="{{ area_item.area|e }}"
+                      data-lat="{{ area_item.lat }}"
+                      data-lng="{{ area_item.lng }}">
+                <div class="cm-loc-row">
+                  <span class="cm-loc-name">{{ area_item.area }}</span>
+                  <span class="cm-loc-cnt">{{ area_item.count }}</span>
+                </div>
+                <div class="cm-loc-bar"><div class="cm-loc-fill" style="width:{{ area_item.percentage }}%;"></div></div>
+                <div class="cm-loc-pct">{{ area_item.percentage }}% of mapped customers</div>
+              </button>
             {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      {# JS-injected empty state for live filter #}
-      <div id="desktop-no-results" class="empty-state" style="display:none">
-        <div class="empty-state-icon"><i class="fas fa-search"></i></div>
-        <h5>No Matching Customers</h5>
-        <p>No records match your search. Try different keywords.</p>
-        <button onclick="clearSearch()" class="btn-reset"><i class="fas fa-times me-1"></i>Clear Search</button>
-      </div>
-    </div>
-
-    {# ── Mobile Cards ── #}
-    <div class="d-block d-md-none" id="mobile-list">
-      {% for customer in customers %}
-        {% set np = customer.name.split() if customer.name else [] %}
-        {% set initials = (np[0][0]+np[1][0])|upper if np|length>=2 else (np[0][0]|upper if np|length==1 else 'C') %}
-        {% set ai = (customer.name|length % 5)+1 if customer.name else 1 %}
-
-        <div class="mobile-card customer-row"
-             data-id="{{ customer._id|string }}"
-             data-name="{{ customer.name|e }}"
-             data-mobile="{{ customer.mobile|e }}"
-             data-school="{{ customer.school|e }}"
-             data-address="{{ customer.address|e }}"
-             data-locality="{{ (customer.mapped_locality or customer.locality or '')|e }}"
-             onclick="window.location='{{ url_for('fancy.fancy_profile', mobile=customer.mobile or '') }}';">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="d-flex align-items-center gap-3">
-              <div class="av av-{{ ai }}">{{ initials }}</div>
-              <div>
-                <div class="cust-name">{{ customer.name or '-' }}</div>
-                <div style="font-size:0.69rem;color:var(--muted)">#{{ loop.index }}</div>
-              </div>
+          {% else %}
+            <div class="cm-loc-empty">
+              No mapped coordinates yet.<br>
+              <button type="button" class="cm-btn cm-btn-ai" style="margin-top:10px;" onclick="runBatchAiGeocode()">Run AI Locate</button>
             </div>
-            <span style="font-size:0.7rem;color:var(--muted)">
-              {% if customer.updated_at %}{{ customer.updated_at.strftime('%d-%m-%Y') }}{% else %}—{% endif %}
-            </span>
-          </div>
-
-          <div class="mb-2">
-            <div class="mob-label">Mobile</div>
-            <div class="mob-number-box" onclick="event.stopPropagation()">
-              <span>{{ customer.mobile or '-' }}</span>
-              {% if customer.mobile %}
-                <button onclick="copyText('{{ customer.mobile }}',this)" class="btn-mob-copy"><i class="far fa-copy me-1"></i>Copy</button>
-              {% endif %}
-            </div>
-          </div>
-          <div class="mb-2">
-            <div class="mob-label">School</div>
-            <div class="mob-value">{{ customer.school or '-' }}</div>
-          </div>
-          <div class="mb-3">
-            <div class="mob-label">Address</div>
-            <div class="mob-value truncate-2" style="color:var(--muted)">{{ customer.address or '-' }}</div>
-          </div>
-
-          <hr class="mob-divider">
-          <button onclick="event.stopPropagation();openModal(this.closest('.mobile-card'))" class="btn-mob-view">
-            <i class="fas fa-user-edit me-1"></i> Edit Profile
-          </button>
-        </div>
-      {% else %}
-        <div class="table-panel">
-          <div class="empty-state">
-            <div class="empty-state-icon"><i class="fas fa-search"></i></div>
-            <h5>No Matching Customers</h5>
-            <p>Adjust search terms or clear filters to find records.</p>
-            {% if search %}<a href="{{ url_for('fancy.fancy_customers') }}" class="btn-reset">Clear Search</a>{% endif %}
-          </div>
-        </div>
-      {% endfor %}
-
-      <div id="mobile-no-results" class="table-panel" style="display:none">
-        <div class="empty-state">
-          <div class="empty-state-icon"><i class="fas fa-search"></i></div>
-          <h5>No Matching Customers</h5>
-          <p>Try different keywords.</p>
-          <button onclick="clearSearch()" class="btn-reset"><i class="fas fa-times me-1"></i>Clear</button>
+          {% endif %}
         </div>
       </div>
     </div>
+  </section>
 
-  </div>{# /main-content-area #}
+  <!-- Active Filter Banner -->
+  <div id="active-fancy-map-filter-banner" class="cm-filter-banner">
+    <span><i class="fas fa-filter me-1"></i> Filtered by locality: <strong id="fancy-filter-locality-name"></strong></span>
+    <button type="button" class="cm-btn" style="height:24px;font-size:0.68rem;" onclick="clearFancyMapFilter()">Clear Filter</button>
+  </div>
 
-  {# ── Skeleton Loader ── #}
-  <div id="skeleton-loader" class="d-none">
-    <div class="row g-3 mb-4">
-      {% for i in range(4) %}
-        <div class="col-6 col-md-3">
-          <div class="stat-card">
-            <div class="skel" style="width:46px;height:46px;border-radius:10px;flex-shrink:0"></div>
-            <div class="flex-grow-1">
-              <div class="skel mb-2" style="height:10px;width:55%"></div>
-              <div class="skel" style="height:20px;width:38%"></div>
-            </div>
-          </div>
-        </div>
-      {% endfor %}
+  <!-- Search + Precision Chips Toolbar -->
+  <div class="cm-toolbar">
+    <form method="GET" action="{{ url_for('fancy.fancy_customers') }}" id="search-form" class="cm-search-form">
+      <div class="cm-search-wrap">
+        <i class="fas fa-search"></i>
+        <input id="search-input" type="text" class="cm-search-input" name="search"
+               placeholder="Search name, mobile, school, locality, pincode, address…"
+               value="{{ search }}" autocomplete="off">
+        <span class="cm-kbd">Ctrl K</span>
+      </div>
+    </form>
+    <div class="cm-prec-chips">
+      <button type="button" class="cm-chip active" data-prec="all" onclick="setPrecFilter('all', this)">All</button>
+      <button type="button" class="cm-chip" data-prec="exact" onclick="setPrecFilter('exact', this)">Exact</button>
+      <button type="button" class="cm-chip" data-prec="area" onclick="setPrecFilter('area', this)">Area</button>
+      <button type="button" class="cm-chip" data-prec="city" onclick="setPrecFilter('city', this)">City</button>
+      <button type="button" class="cm-chip" data-prec="unmapped" onclick="setPrecFilter('unmapped', this)">Unmapped</button>
     </div>
-    <div class="skel mb-4" style="height:48px;border-radius:10px"></div>
-    <div class="table-panel p-4">
-      {% for i in range(6) %}
-        <div class="d-flex align-items-center gap-3 mb-3">
-          <div class="skel" style="width:38px;height:38px;border-radius:50%;flex-shrink:0"></div>
-          <div class="flex-grow-1">
-            <div class="skel mb-2" style="height:12px;width:44%"></div>
-            <div class="skel" style="height:8px;width:27%"></div>
-          </div>
-          <div class="skel" style="height:12px;width:76px"></div>
-        </div>
-      {% endfor %}
+    <div id="live-search-meta" style="font-size:0.72rem;color:var(--cm-muted);white-space:nowrap;">
+      <strong style="color:#f8fafc;">{{ customers|length }}</strong> shown
     </div>
   </div>
 
-</div>{# /container-fluid #}
-
-{# ══════════════════════════════════════════
-   INLINE EDIT MODAL
-   ══════════════════════════════════════════ #}
-<div id="edit-modal" class="modal-overlay" onclick="closeModal()">
-  <div class="modal-card" onclick="event.stopPropagation()">
-    <div class="modal-accent"></div>
-
-    {# Modal header #}
-    <div class="modal-header-bar">
-      <h5 class="modal-title-text"><i class="fas fa-user-edit" style="color:var(--gold)"></i> Edit Customer Profile</h5>
-      <button class="btn-modal-close" onclick="closeModal()" aria-label="Close">&times;</button>
+  <!-- Desktop Table -->
+  <div class="cm-table-card cm-desktop-only">
+    <div class="cm-table-wrap">
+      <table class="cm-table" id="customers-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>Customer</th>
+            <th>Mobile</th>
+            <th>Address &amp; School</th>
+            <th>Geo Precision &amp; Coords</th>
+            <th>Updated</th>
+            <th style="text-align:right;width:110px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="desktop-tbody">
+          {% for customer in customers %}
+            {% set g = customer.geo if customer.geo else customer.area_geo %}
+            {% set prec = (g.precision if g and g.precision else 'unmapped')|lower %}
+            {% set np = customer.name.split() if customer.name else [] %}
+            {% set initials = (np[0][0]+np[1][0])|upper if np|length>=2 else (np[0][0]|upper if np|length==1 else 'C') %}
+            <tr class="customer-row"
+                id="row-{{ customer._id|string }}"
+                data-id="{{ customer._id|string }}"
+                data-name="{{ customer.name|e }}"
+                data-mobile="{{ customer.mobile|e }}"
+                data-school="{{ customer.school|e }}"
+                data-address="{{ customer.address|e }}"
+                data-locality="{{ (customer.mapped_locality or customer.locality or '')|e }}"
+                data-prec="{{ prec }}"
+                data-lat="{{ g.lat if g and g.lat is not none else '' }}"
+                data-lng="{{ g.lng if g and g.lng is not none else '' }}"
+                onclick="window.location='{{ url_for('fancy.fancy_profile', mobile=customer.mobile or '') }}';">
+              <td style="color:var(--cm-faint);font-size:0.7rem;font-variant-numeric:tabular-nums;">{{ loop.index }}</td>
+              <td>
+                <div class="cm-user">
+                  <div class="cm-av">{{ initials }}</div>
+                  <div class="cm-name">{{ customer.name or '—' }}</div>
+                </div>
+              </td>
+              <td>
+                <span class="cm-mono">{{ customer.mobile or '—' }}</span>
+                {% if customer.mobiles and customer.mobiles|length > 1 %}
+                  <span class="cm-badge-extra">+{{ customer.mobiles|length - 1 }}</span>
+                {% endif %}
+              </td>
+              <td style="max-width:300px;">
+                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ customer.address }}">{{ customer.address or '—' }}</div>
+                <div style="font-size:0.69rem;color:var(--cm-muted);margin-top:2px;">
+                  {% if customer.mapped_locality or customer.locality %}<strong style="color:var(--cm-gold-lt);">{{ customer.mapped_locality or customer.locality }}</strong>{% endif %}
+                  {% if g and g.pincode %} · {{ g.pincode }}{% endif %}
+                  {% if customer.school %} · {{ customer.school }}{% endif %}
+                </div>
+              </td>
+              <td onclick="event.stopPropagation()" class="geo-cell">
+                {% if g and g.lat is not none %}
+                  <span class="cm-geo-pill cm-geo-{{ prec }}" onclick="focusCustomerPin('{{ customer._id|string }}', {{ g.lat }}, {{ g.lng }})" title="Source: {{ g.source or 'geo' }} — click to zoom">
+                    <span class="cm-dot cm-dot-{{ prec }}"></span>{{ prec }}
+                  </span>
+                  <span class="cm-coord-txt">{{ "%.4f"|format(g.lat) }}, {{ "%.4f"|format(g.lng) }}</span>
+                {% else %}
+                  <span class="cm-geo-pill cm-geo-unmapped"><span class="cm-dot cm-dot-none"></span>unmapped</span>
+                {% endif %}
+              </td>
+              <td class="cm-mono" style="color:var(--cm-muted);font-size:0.71rem;">
+                {% if customer.updated_at %}{{ customer.updated_at.strftime('%d-%m-%Y') }}{% else %}—{% endif %}
+              </td>
+              <td style="text-align:right;white-space:nowrap;" onclick="event.stopPropagation()">
+                <button type="button" class="cm-ico-btn ai" onclick="locateOneCustomer('{{ customer._id|string }}', this)" title="AI Locate exact coordinates"><i class="fas fa-crosshairs"></i></button>
+                <button type="button" class="cm-ico-btn" onclick="copyText('{{ customer.mobile }}', this)" title="Copy mobile"><i class="far fa-copy"></i></button>
+                <button type="button" class="cm-ico-btn gold" onclick="openModal(this.closest('tr'))" title="Edit customer"><i class="fas fa-pen"></i></button>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="cm-empty">No customer records found.</td></tr>
+          {% endfor %}
+          <tr id="desktop-no-results" style="display:none;">
+            <td colspan="7" class="cm-empty">No customers match your filter. <button type="button" class="cm-btn" style="margin-left:8px;" onclick="clearSearch()">Clear</button></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
+  </div>
 
-    <div class="p-4">
-
-      {# Avatar banner #}
-      <div class="modal-avatar-banner">
-        <div class="modal-av av av-1" id="modal-av">C</div>
-        <div>
-          <div style="font-weight:600;color:var(--text)" id="modal-banner-name">Customer Name</div>
-          <div style="font-size:0.75rem;color:var(--muted);margin-top:3px">
-            ID: <code style="color:var(--gold);font-size:0.75rem" id="modal-banner-id">—</code>
-          </div>
+  <!-- Mobile Cards -->
+  <div class="cm-mobile-list" id="mobile-list">
+    {% for customer in customers %}
+      {% set g = customer.geo if customer.geo else customer.area_geo %}
+      {% set prec = (g.precision if g and g.precision else 'unmapped')|lower %}
+      <div class="cm-m-card mobile-card"
+           data-locality="{{ (customer.mapped_locality or customer.locality or '')|e }}"
+           data-prec="{{ prec }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <a href="{{ url_for('fancy.fancy_profile', mobile=customer.mobile or '') }}" class="cm-name" style="text-decoration:none;">{{ customer.name or '—' }}</a>
+          <span class="cm-geo-pill cm-geo-{{ prec }}">{{ prec }}</span>
         </div>
+        <div class="cm-mono" style="margin-top:3px;color:var(--cm-muted);">{{ customer.mobile or '—' }}{% if g and g.lat is not none %} · {{ "%.4f"|format(g.lat) }}, {{ "%.4f"|format(g.lng) }}{% endif %}</div>
+        {% if customer.address %}<div style="font-size:0.74rem;color:var(--cm-muted);margin-top:4px;">{{ customer.address }}</div>{% endif %}
       </div>
+    {% endfor %}
+  </div>
+</div>
 
-      {# Edit form #}
+<!-- Inline Edit Modal -->
+<div id="edit-modal" class="cm-modal-bg" onclick="closeModal()">
+  <div class="cm-modal" onclick="event.stopPropagation()">
+    <div class="cm-modal-head">
+      <h5><i class="fas fa-user-edit me-2" style="color:var(--cm-gold-lt);"></i>Edit Customer</h5>
+      <button type="button" class="cm-modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="cm-modal-body">
       <form id="edit-form" method="POST" action="">
-        <div class="mb-3">
-          <label class="field-label">Customer Name</label>
-          <input type="text" id="f-name" name="name" class="form-field" placeholder="Full name" required>
-        </div>
-        <div class="mb-3">
-          <label class="field-label">Mobile Number</label>
-          <input type="text" id="f-mobile" name="mobile" class="form-field"
-                 placeholder="10-digit mobile" pattern="\d{10}" title="10-digit mobile number" required>
-        </div>
-        <div class="mb-3">
-          <label class="field-label">School Name</label>
-          <input type="text" id="f-school" name="school" class="form-field" placeholder="Associated school">
-        </div>
-        <div class="mb-4">
-          <label class="field-label">Address</label>
-          <textarea id="f-address" name="address" rows="3" class="form-field" placeholder="Street, city, pincode…"></textarea>
-        </div>
-
-        {# Action row #}
-        <div class="d-flex gap-2 justify-content-end pt-3" style="border-top:1px solid var(--border)">
-          <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
-          <button type="submit" class="btn-gold"><i class="fas fa-save me-2"></i>Save Changes</button>
+        <label class="cm-field-lbl">Name</label>
+        <input type="text" id="f-name" name="name" class="cm-field" required>
+        <label class="cm-field-lbl">Mobile</label>
+        <input type="text" id="f-mobile" name="mobile" class="cm-field" pattern="\d{10}" required>
+        <label class="cm-field-lbl">School</label>
+        <input type="text" id="f-school" name="school" class="cm-field">
+        <label class="cm-field-lbl">Address</label>
+        <textarea id="f-address" name="address" rows="3" class="cm-field"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="cm-btn" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="cm-btn cm-btn-gold">Save Changes</button>
         </div>
       </form>
-
-      {# Danger zone #}
-      <div class="danger-strip">
-        <div>
-          <div style="font-size:0.82rem;font-weight:700;color:var(--red)"><i class="fas fa-exclamation-triangle me-1"></i>Danger Zone</div>
-          <p>Permanently deletes this profile. This cannot be undone.</p>
-        </div>
-        <form id="delete-form" method="POST" action="">
-          <button type="button" class="btn-danger" onclick="triggerDelete()">
-            <i class="fas fa-trash-alt me-1"></i> Delete Profile
-          </button>
+      <div class="cm-danger-box">
+        <span>Permanently delete this customer profile.</span>
+        <form id="delete-form" method="POST" action="" style="margin:0;">
+          <button type="button" class="cm-btn-danger" onclick="triggerDelete()">Delete</button>
         </form>
       </div>
-
     </div>
   </div>
 </div>
 
-{# ── Toast ── #}
-<div id="crm-toast" class="crm-toast">
-  <i class="fas fa-check-circle" style="color:var(--gold)"></i>
-  <span id="toast-msg">Done!</span>
-</div>
+<div id="cm-toast" class="cm-toast"></div>
 
 <script>
-  /* ═══════════════════════════════════════
-     MODAL
-  ═══════════════════════════════════════ */
-  const AV_CLASSES = ['av-1','av-2','av-3','av-4','av-5'];
-
-  function openModal(el) {
-    const id      = el.dataset.id;
-    const name    = el.dataset.name    || '';
-    const mobile  = el.dataset.mobile  || '';
-    const school  = el.dataset.school  || '';
-    const address = el.dataset.address || '';
-
-    // Form actions
-    document.getElementById('edit-form').action   = `/fancy-customer/${id}`;
-    document.getElementById('delete-form').action = `/fancy-customer/delete/${id}`;
-
-    // Fields
-    document.getElementById('f-name').value    = name;
-    document.getElementById('f-mobile').value  = mobile;
-    document.getElementById('f-school').value  = school;
-    document.getElementById('f-address').value = address;
-
-    // Banner
-    document.getElementById('modal-banner-name').textContent = name || 'Customer Name';
-    document.getElementById('modal-banner-id').textContent   = id;
-    syncAvatar(name);
-
-    // Open
-    document.getElementById('edit-modal').classList.add('show');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeModal() {
-    document.getElementById('edit-modal').classList.remove('show');
-    document.body.style.overflow = '';
-  }
-
-  function syncAvatar(name) {
-    const av   = document.getElementById('modal-av');
-    const parts = (name || '').trim().split(/\s+/);
-    let ini = 'C';
-    if (parts.length >= 2 && parts[0] && parts[1]) ini = (parts[0][0] + parts[1][0]).toUpperCase();
-    else if (parts.length === 1 && parts[0])        ini = parts[0][0].toUpperCase();
-    av.textContent = ini;
-
-    // Style class
-    const idx = ((name || '').length % 5);
-    av.className = 'modal-av av ' + AV_CLASSES[idx];
-  }
-
-  // Live banner sync while typing
-  document.getElementById('f-name').addEventListener('input', function() {
-    document.getElementById('modal-banner-name').textContent = this.value || 'Customer Name';
-    syncAvatar(this.value);
-  });
-
-  // Close on Escape
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeModal();
-  });
-
-  function triggerDelete() {
-    if (confirm('Permanently delete this customer profile? This cannot be undone.')) {
-      document.getElementById('delete-form').submit();
-    }
-  }
-
-  /* ═══════════════════════════════════════
-     CLIPBOARD + TOAST
-  ═══════════════════════════════════════ */
-  function copyText(text, btn) {
-    if (!text || text === 'None') return;
-    navigator.clipboard.writeText(text).then(() => {
-      const icon = btn.querySelector('i');
-      if (icon) {
-        const orig = icon.className;
-        icon.className = 'fas fa-check';
-        icon.style.color = 'var(--gold)';
-        setTimeout(() => { icon.className = orig; icon.style.color = ''; }, 1500);
-      }
-      showToast('Copied: ' + text);
-    }).catch(() => showToast('Copy failed'));
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById('crm-toast');
-    const m = document.getElementById('toast-msg');
-    if (!t || !m) return;
-    m.textContent = msg;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
-  }
-
-  /* ═══════════════════════════════════════
-     DENSITY TOGGLE
-  ═══════════════════════════════════════ */
-  function toggleDensity() {
-    const w = document.getElementById('table-wrapper');
-    const i = document.getElementById('density-icon');
-    if (!w) return;
-    const compact = w.classList.toggle('table-compact');
-    i.className = compact ? 'fas fa-expand-alt' : 'fas fa-compress-alt';
-  }
-
-  /* ═══════════════════════════════════════
-     CTRL+K FOCUS
-  ═══════════════════════════════════════ */
-  document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-      e.preventDefault();
-      const inp = document.getElementById('search-input');
-      if (inp) { inp.focus(); inp.select(); }
-    }
-  });
-
-  /* ═══════════════════════════════════════
-     SKELETON on form submit (Enter key)
-  ═══════════════════════════════════════ */
-  document.getElementById('search-form').addEventListener('submit', () => {
-    document.getElementById('main-content-area').classList.add('d-none');
-    document.getElementById('skeleton-loader').classList.remove('d-none');
-  });
-
-  /* ═══════════════════════════════════════
-     CLIENT-SIDE LIVE FILTER (zero reload)
-     Text cached once — filter loop is pure
-     string comparison, no DOM reads inside.
-  ═══════════════════════════════════════ */
-  const searchInput     = document.getElementById('search-input');
-  const desktopNoRes    = document.getElementById('desktop-no-results');
-  const mobileNoRes     = document.getElementById('mobile-no-results');
-  const liveMeta        = document.getElementById('live-search-meta');
-
-  // Cache once at page load
-  const dRows = Array.from(document.querySelectorAll('#desktop-tbody tr.customer-row'))
-    .map(r => ({ el: r, txt: r.textContent.toLowerCase() }));
-
-  const mCards = Array.from(document.querySelectorAll('#mobile-list .mobile-card'))
-    .map(c => ({ el: c, txt: c.textContent.toLowerCase() }));
-
-  let raf = null;
-  let currentFancyMapLocality = '';
-
-  function filterTable(raw) {
-    applyFancyCombinedFilter();
-  }
-
-  function applyFancyCombinedFilter() {
-    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
-    const mapLoc = currentFancyMapLocality;
-    let dc = 0, mc = 0;
-
-    for (let i = 0; i < dRows.length; i++) {
-      const el = dRows[i].el;
-      const textMatch = !q || dRows[i].txt.includes(q);
-      const rowLoc = (el.getAttribute('data-locality') || '').trim().toLowerCase();
-      const locMatch = !mapLoc || (rowLoc === mapLoc);
-      const show = textMatch && locMatch;
-
-      el.style.display = show ? '' : 'none';
-      if (show) dc++;
-    }
-
-    for (let i = 0; i < mCards.length; i++) {
-      const el = mCards[i].el;
-      const textMatch = !q || mCards[i].txt.includes(q);
-      const cardLoc = (el.getAttribute('data-locality') || '').trim().toLowerCase();
-      const locMatch = !mapLoc || (cardLoc === mapLoc);
-      const show = textMatch && locMatch;
-
-      el.style.display = show ? '' : 'none';
-      if (show) mc++;
-    }
-
-    if (desktopNoRes) desktopNoRes.style.display = (dRows.length && dc === 0) ? '' : 'none';
-    if (mobileNoRes)  mobileNoRes.style.display  = (mCards.length && mc === 0) ? '' : 'none';
-
-    // Meta line
-    if (!q && !mapLoc) {
-      liveMeta.style.display = 'none';
-    } else {
-      liveMeta.style.display = 'flex';
-      let metaContent = `Showing <strong>${dc}</strong> result${dc !== 1 ? 's' : ''}`;
-      if (q) metaContent += ` for "<span style="color:var(--gold)">${escHtml(q)}</span>"`;
-      if (mapLoc) metaContent += ` in locality "<span style="color:var(--gold)">${escHtml(currentFancyMapLocality)}</span>"`;
-
-      liveMeta.innerHTML = `
-        <span>${metaContent}</span>
-        <button onclick="clearSearch()" class="btn-clear">
-          <i class="fas fa-times me-1"></i>Clear
-        </button>`;
-    }
-  }
-
-  function clearSearch() {
-    if (searchInput) { searchInput.value = ''; }
-    currentFancyMapLocality = '';
-    var banner = document.getElementById('active-fancy-map-filter-banner');
-    if (banner) banner.setAttribute('style', 'display:none !important;');
-    applyFancyCombinedFilter();
-    if (searchInput) searchInput.focus();
-  }
+  var SYSTEM = 'fancy';
+  var fancyMapData = {{ map_localities|tojson|safe if map_localities else '[]' }};
+  var customerPins = {{ customer_pins|tojson|safe if customer_pins else '[]' }};
+  var fancyMap = null;
+  var areaLayer = null;
+  var pinLayer = null;
+  var pinById = {};
+  var currentFancyMapLocality = '';
+  var currentPrecFilter = 'all';
 
   function escHtml(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function precColor(prec) {
+    if (prec === 'exact') return '#10b981';
+    if (prec === 'city') return '#64748b';
+    return '#d4af37';
+  }
+  function showToast(msg, ms) {
+    var t = document.getElementById('cm-toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function() { t.classList.remove('show'); }, ms || 2600);
+  }
+  function openModal(el) {
+    document.getElementById('edit-form').action = '/fancy-customer/' + el.dataset.id;
+    document.getElementById('delete-form').action = '/fancy-customer/delete/' + el.dataset.id;
+    document.getElementById('f-name').value = el.dataset.name || '';
+    document.getElementById('f-mobile').value = el.dataset.mobile || '';
+    document.getElementById('f-school').value = el.dataset.school || '';
+    document.getElementById('f-address').value = el.dataset.address || '';
+    document.getElementById('edit-modal').classList.add('show');
+  }
+  function closeModal() { document.getElementById('edit-modal').classList.remove('show'); }
+  function triggerDelete() { if (confirm('Permanently delete this customer profile?')) document.getElementById('delete-form').submit(); }
+  function copyText(text) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(function() { showToast('Copied: ' + text); });
   }
 
-  if (searchInput) {
-    // requestAnimationFrame: input renders first, filter runs next frame
-    searchInput.addEventListener('input', e => {
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => applyFancyCombinedFilter());
+  // Filters
+  var searchInput = document.getElementById('search-input');
+  var dRows = Array.from(document.querySelectorAll('#desktop-tbody tr.customer-row')).map(function(r) {
+    return {
+      el: r,
+      txt: r.textContent.toLowerCase(),
+      loc: (r.getAttribute('data-locality') || '').trim().toLowerCase(),
+      prec: (r.getAttribute('data-prec') || 'unmapped').toLowerCase()
+    };
+  });
+  var mCards = Array.from(document.querySelectorAll('#mobile-list .mobile-card')).map(function(c) {
+    return {
+      el: c,
+      txt: c.textContent.toLowerCase(),
+      loc: (c.getAttribute('data-locality') || '').trim().toLowerCase(),
+      prec: (c.getAttribute('data-prec') || 'unmapped').toLowerCase()
+    };
+  });
+
+  function applyFilter() {
+    var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    var loc = currentFancyMapLocality;
+    var pf = currentPrecFilter;
+    var dc = 0;
+    dRows.forEach(function(item) {
+      var show = (!q || item.txt.indexOf(q) !== -1) && (!loc || item.loc === loc) && (pf === 'all' || item.prec === pf);
+      item.el.style.display = show ? '' : 'none';
+      if (show) dc++;
+    });
+    mCards.forEach(function(item) {
+      var show = (!q || item.txt.indexOf(q) !== -1) && (!loc || item.loc === loc) && (pf === 'all' || item.prec === pf);
+      item.el.style.display = show ? '' : 'none';
+    });
+    var dnr = document.getElementById('desktop-no-results');
+    if (dnr) dnr.style.display = (dRows.length && dc === 0) ? '' : 'none';
+    var meta = document.getElementById('live-search-meta');
+    if (meta) meta.innerHTML = '<strong style="color:#f8fafc;">' + dc + '</strong> shown';
+  }
+  function setPrecFilter(prec, btn) {
+    currentPrecFilter = prec;
+    document.querySelectorAll('.cm-chip').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    applyFilter();
+  }
+  function clearSearch() {
+    if (searchInput) searchInput.value = '';
+    currentPrecFilter = 'all';
+    document.querySelectorAll('.cm-chip').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-prec') === 'all'); });
+    clearFancyMapFilter();
+  }
+  if (searchInput) searchInput.addEventListener('input', applyFilter);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (searchInput) { searchInput.focus(); searchInput.select(); }
+    }
+  });
+
+  // Map helpers
+  function setFancyMapTheme(mode) {
+    var el = document.getElementById('fancy-customer-map');
+    document.getElementById('fancyMapDarkBtn').classList.toggle('active', mode !== 'light');
+    document.getElementById('fancyMapLightBtn').classList.toggle('active', mode === 'light');
+    el.classList.toggle('cm-dark-tiles', mode !== 'light');
+  }
+  function setLayerMode(mode) {
+    document.getElementById('layerBothBtn').classList.toggle('active', mode === 'both');
+    document.getElementById('layerPinsBtn').classList.toggle('active', mode === 'pins');
+    document.getElementById('layerAreasBtn').classList.toggle('active', mode === 'areas');
+    if (!fancyMap) return;
+    if (mode === 'both' || mode === 'areas') { if (!fancyMap.hasLayer(areaLayer)) areaLayer.addTo(fancyMap); }
+    else { if (fancyMap.hasLayer(areaLayer)) fancyMap.removeLayer(areaLayer); }
+    if (mode === 'both' || mode === 'pins') { if (!fancyMap.hasLayer(pinLayer)) pinLayer.addTo(fancyMap); }
+    else { if (fancyMap.hasLayer(pinLayer)) fancyMap.removeLayer(pinLayer); }
+  }
+  function resetFancyMapView() {
+    if (!fancyMap) return;
+    var layers = [].concat(pinLayer ? pinLayer.getLayers() : [], areaLayer ? areaLayer.getLayers() : []);
+    if (layers.length > 0) fancyMap.fitBounds(L.featureGroup(layers).getBounds().pad(0.18));
+    else fancyMap.setView([23.0225, 72.5714], 11);
+  }
+  function focusCustomerPin(cid, lat, lng) {
+    if (!fancyMap) return;
+    var marker = pinById[cid];
+    fancyMap.flyTo([lat, lng], 15, { animate: true, duration: 0.8 });
+    if (marker) setTimeout(function() { marker.openPopup(); }, 550);
+    document.getElementById('fancy-customer-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function filterFancyArea(areaName, lat, lng) {
+    if (fancyMap && !isNaN(lat) && !isNaN(lng)) fancyMap.flyTo([lat, lng], 13, { animate: true, duration: 0.85 });
+    currentFancyMapLocality = (areaName || '').trim().toLowerCase();
+    document.querySelectorAll('#fancy-loc-list .cm-loc-item').forEach(function(btn) {
+      btn.classList.toggle('is-selected', (btn.getAttribute('data-area') || '').trim().toLowerCase() === currentFancyMapLocality);
+    });
+    document.getElementById('fancy-filter-locality-name').textContent = areaName;
+    document.getElementById('active-fancy-map-filter-banner').classList.add('show');
+    applyFilter();
+  }
+  function clearFancyMapFilter() {
+    currentFancyMapLocality = '';
+    document.querySelectorAll('#fancy-loc-list .cm-loc-item').forEach(function(btn) { btn.classList.remove('is-selected'); });
+    document.getElementById('active-fancy-map-filter-banner').classList.remove('show');
+    applyFilter();
+    resetFancyMapView();
+  }
+
+  function addOrUpdatePin(pin) {
+    if (!fancyMap || !pinLayer || pin.lat == null || pin.lng == null) return;
+    if (pinById[pin.id]) { pinLayer.removeLayer(pinById[pin.id]); }
+    var col = precColor(pin.precision);
+    var m = L.circleMarker([pin.lat, pin.lng], {
+      radius: pin.precision === 'exact' ? 7 : (pin.precision === 'area' ? 6 : 5),
+      color: '#070b14',
+      weight: 1.5,
+      fillColor: col,
+      fillOpacity: 0.92
+    });
+    var confPct = pin.confidence ? Math.round(pin.confidence * 100) + '%' : '';
+    var gmaps = 'https://www.google.com/maps?q=' + encodeURIComponent(pin.lat + ',' + pin.lng);
+    var popup =
+      '<div style="font-family:Inter,sans-serif;min-width:210px;line-height:1.4;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">' +
+          '<strong style="color:#f8fafc;font-size:0.86rem;">' + escHtml(pin.name) + '</strong>' +
+          '<span style="font-size:0.58rem;font-weight:700;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.08);color:' + col + ';">' + escHtml(pin.precision) + (confPct ? ' · ' + confPct : '') + '</span>' +
+        '</div>' +
+        (pin.mobile ? '<div style="font-size:0.74rem;color:#cbd5e1;font-family:monospace;">' + escHtml(pin.mobile) + '</div>' : '') +
+        (pin.address ? '<div style="font-size:0.72rem;color:#94a3b8;margin-top:3px;">' + escHtml(pin.address) + '</div>' : '') +
+        '<div style="font-size:0.69rem;color:#e8c963;margin-top:4px;">' +
+          escHtml(pin.locality || pin.city || '') + (pin.pincode ? ' · ' + escHtml(pin.pincode) : '') +
+        '</div>' +
+        '<div style="font-size:0.65rem;color:#64748b;font-family:monospace;margin-top:3px;">' +
+          Number(pin.lat).toFixed(5) + ', ' + Number(pin.lng).toFixed(5) + (pin.source ? ' (' + escHtml(pin.source) + ')' : '') +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:7px;font-size:0.72rem;font-weight:600;">' +
+          '<a href="' + escHtml(pin.url) + '" style="color:#e8c963;text-decoration:none;">Profile →</a>' +
+          '<a href="' + gmaps + '" target="_blank" rel="noopener" style="color:#7dd3fc;text-decoration:none;">Google Maps ↗</a>' +
+        '</div>' +
+      '</div>';
+    m.bindPopup(popup);
+    m.addTo(pinLayer);
+    pinById[pin.id] = m;
+  }
+
+  // Per-customer AI Locate
+  function locateOneCustomer(cid, btn) {
+    if (btn) btn.disabled = true;
+    showToast('Locating exact coordinates with AI…', 6000);
+    fetch('/api/customers/' + SYSTEM + '/' + encodeURIComponent(cid) + '/geocode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (btn) btn.disabled = false;
+      if (!data.success || !data.geo) {
+        showToast(data.error || 'Could not locate address');
+        return;
+      }
+      var g = data.geo;
+      var row = document.getElementById('row-' + cid);
+      if (row) {
+        row.setAttribute('data-prec', g.precision);
+        row.setAttribute('data-lat', g.lat);
+        row.setAttribute('data-lng', g.lng);
+        if (g.locality) row.setAttribute('data-locality', g.locality);
+        var cell = row.querySelector('.geo-cell');
+        if (cell) {
+          cell.innerHTML =
+            '<span class="cm-geo-pill cm-geo-' + escHtml(g.precision) + '" onclick="focusCustomerPin(\'' + escHtml(cid) + '\',' + g.lat + ',' + g.lng + ')">' +
+              '<span class="cm-dot cm-dot-' + escHtml(g.precision) + '"></span>' + escHtml(g.precision) +
+            '</span>' +
+            '<span class="cm-coord-txt">' + Number(g.lat).toFixed(4) + ', ' + Number(g.lng).toFixed(4) + '</span>';
+        }
+        var dItem = dRows.find(function(x) { return x.el === row; });
+        if (dItem) { dItem.prec = g.precision; dItem.loc = (g.locality || dItem.loc).toLowerCase(); }
+        addOrUpdatePin({
+          id: cid, name: row.dataset.name, mobile: row.dataset.mobile,
+          address: row.dataset.address, school: row.dataset.school,
+          locality: g.locality || row.dataset.locality, city: g.city || 'Ahmedabad',
+          pincode: g.pincode || '', lat: g.lat, lng: g.lng,
+          precision: g.precision, source: g.source, confidence: g.confidence,
+          url: '/fancy_profile?mobile=' + encodeURIComponent(row.dataset.mobile || '')
+        });
+        focusCustomerPin(cid, g.lat, g.lng);
+      }
+      showToast('Located (' + g.precision.toUpperCase() + '): ' + (g.locality || g.city) + ' [' + g.source + ']', 3500);
+    })
+    .catch(function() {
+      if (btn) btn.disabled = false;
+      showToast('Geocoding request failed');
+    });
+  }
+
+  // Batch AI Locate All
+  function runBatchAiGeocode() {
+    var btn = document.getElementById('btnBatchGeo');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Locating…'; }
+    showToast('AI is resolving exact/area coordinates for up to 20 customers…', 15000);
+    fetch('/api/customers/ai-geocode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system: SYSTEM, limit: 20, only_missing: true })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-crosshairs"></i> AI Locate All'; }
+      if (!data.success) { showToast(data.error || 'AI Locate failed'); return; }
+      var s = data.stats || {};
+      showToast('Done: ' + s.exact + ' exact, ' + s.area + ' area, ' + s.city + ' city (' + s.failed + ' skipped). Refreshing…', 4000);
+      setTimeout(function() { window.location.reload(); }, 1300);
+    })
+    .catch(function() {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-crosshairs"></i> AI Locate All'; }
+      showToast('Batch AI Locate failed');
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('#fancy-loc-list .cm-loc-item').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        filterFancyArea(btn.getAttribute('data-area'), parseFloat(btn.getAttribute('data-lat')), parseFloat(btn.getAttribute('data-lng')));
+      });
     });
 
-    // Apply any pre-filled server-side value on load
-    if (searchInput.value) applyFancyCombinedFilter();
-  }
-
-// Fancy Map Leaflet Initialization
-var fancyMapData = {{ map_localities|tojson|safe if map_localities else '[]' }};
-var fancyMap;
-
-var fancyMarkers = [];
-
-document.addEventListener("DOMContentLoaded", function() {
-    var mapElem = document.getElementById('fancy-customer-map');
-    if (mapElem && fancyMapData && fancyMapData.length > 0) {
-        fancyMap = L.map('fancy-customer-map', { zoomControl: true }).setView([22.9976, 72.6009], 11);
-
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
-            subdomains: 'abcd',
-            maxZoom: 19
-        }).addTo(fancyMap);
-
-        fancyMapData.forEach(function(item) {
-            var radiusSize = Math.max(200, item.count * 35);
-            var circle = L.circle([item.lat, item.lng], {
-                color: '#d4af37',
-                fillColor: '#d4af37',
-                fillOpacity: 0.5,
-                radius: radiusSize
-            }).addTo(fancyMap);
-
-            var popupContent = `
-                <div style="font-family:sans-serif; padding:4px;">
-                    <h4 style="margin:0 0 6px 0; color:#e8c84a; font-size:1rem; font-weight:700;">📍 ${item.area}</h4>
-                    <p style="margin:0 0 4px 0; font-size:0.85rem; color:#f0f4f8;"><strong>${item.count} Registered Customers</strong></p>
-                    <p style="margin:0; font-size:0.78rem; color:#b8c5d4;">Share: ${item.percentage}% of mapped base</p>
-                </div>
-            `;
-            circle.bindPopup(popupContent);
-
-            circle.on('click', function() {
-                filterFancyArea(item.area, item.lat, item.lng);
-            });
-
-            fancyMarkers.push(circle);
-        });
-
-        if (fancyMarkers.length > 0) {
-            fancyMap.fitBounds(L.featureGroup(fancyMarkers).getBounds().pad(0.12));
-        }
-    }
-});
-
-function filterFancyArea(areaName, lat, lng) {
-    if (fancyMap && lat && lng) {
-        fancyMap.flyTo([lat, lng], 14, { animate: true, duration: 1.2 });
+    if (typeof L === 'undefined') {
+      document.getElementById('fancy-map-fallback').style.display = 'flex';
+      return;
     }
 
-    var banner = document.getElementById('active-fancy-map-filter-banner');
-    var localityLabel = document.getElementById('fancy-filter-locality-name');
-    if (banner && localityLabel) {
-        localityLabel.innerText = areaName;
-        banner.setAttribute('style', 'display:flex !important; background:var(--gold-dim); border-color:var(--gold-ring); color:var(--gold);');
+    fancyMap = L.map('fancy-customer-map', { zoomControl: true }).setView([23.0225, 72.5714], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(fancyMap);
+
+    areaLayer = L.layerGroup().addTo(fancyMap);
+    pinLayer = L.layerGroup().addTo(fancyMap);
+
+    var maxAreaCnt = 1;
+    fancyMapData.forEach(function(it) { if ((it.count || 0) > maxAreaCnt) maxAreaCnt = it.count; });
+    function areaDensityStyle(count) {
+      var c = Math.max(0, count || 0);
+      var t = maxAreaCnt > 1 ? Math.log(1 + c) / Math.log(1 + maxAreaCnt) : 1;
+      t = Math.max(0, Math.min(1, t));
+      var stops = [
+        [0.0,  [56, 189, 248]],
+        [0.38, [234, 179, 8]],
+        [0.70, [249, 115, 22]],
+        [1.0,  [239, 68, 68]]
+      ];
+      var s0 = stops[0], s1 = stops[stops.length - 1];
+      for (var i = 0; i < stops.length - 1; i++) {
+        if (t >= stops[i][0] && t <= stops[i + 1][0]) { s0 = stops[i]; s1 = stops[i + 1]; break; }
+      }
+      var f = (s1[0] - s0[0]) > 0 ? (t - s0[0]) / (s1[0] - s0[0]) : 0;
+      var r = Math.round(s0[1][0] + (s1[1][0] - s0[1][0]) * f);
+      var g = Math.round(s0[1][1] + (s1[1][1] - s0[1][1]) * f);
+      var b = Math.round(s0[1][2] + (s1[1][2] - s0[1][2]) * f);
+      var hex = 'rgb(' + r + ',' + g + ',' + b + ')';
+      return { color: hex, fillColor: hex, fillOpacity: +(0.22 + t * 0.30).toFixed(2), weight: 1.5 };
     }
 
-    currentFancyMapLocality = (areaName || '').trim().toLowerCase();
-    applyFancyCombinedFilter();
-}
+    fancyMapData.forEach(function(item) {
+      if (item.lat == null || item.lng == null) return;
+      var st = areaDensityStyle(item.count);
+      var circle = L.circle([item.lat, item.lng], {
+        color: st.color, weight: st.weight, fillColor: st.fillColor, fillOpacity: st.fillOpacity,
+        radius: 420
+      }).addTo(areaLayer);
+      circle.bindTooltip(
+        '<strong>' + escHtml(item.area) + '</strong><br>' + (item.count || 0) + ' customers' + (item.percentage != null ? ' (' + item.percentage + '%)' : ''),
+        { direction: 'top', opacity: 0.94 }
+      );
+      circle.on('click', function() { filterFancyArea(item.area, item.lat, item.lng); });
+    });
 
-function clearFancyMapFilter() {
-    var banner = document.getElementById('active-fancy-map-filter-banner');
-    if (banner) banner.setAttribute('style', 'display:none !important;');
-
-    currentFancyMapLocality = '';
-    applyFancyCombinedFilter();
-
-    if (fancyMap && fancyMarkers.length > 0) {
-        fancyMap.fitBounds(L.featureGroup(fancyMarkers).getBounds().pad(0.12));
-    }
-}
+    customerPins.forEach(addOrUpdatePin);
+    resetFancyMapView();
+    setTimeout(function() { if (fancyMap) fancyMap.invalidateSize(); }, 250);
+    window.addEventListener('resize', function() { if (fancyMap) fancyMap.invalidateSize(); });
+  });
 </script>
 {% endblock %}

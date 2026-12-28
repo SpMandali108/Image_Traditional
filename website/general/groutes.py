@@ -603,3 +603,38 @@ def catalogue_sync():
     except Exception as e:
         current_app.logger.error(f"Error in catalogue_sync: {e}", exc_info=True)
         return jsonify({'status': 'error', 'message': 'Failed to synchronize catalogue data.'}), 500
+
+
+@general.route("/api/customers/<system>/<customer_id>/geocode", methods=["POST"])
+def api_geocode_single_customer(system, customer_id):
+    if not session.get("logged_in"):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    sys_norm = (system or "").strip().lower()
+    if sys_norm not in ("fancy", "navaratri"):
+        return jsonify({"success": False, "error": "Invalid system"}), 400
+    from website.general.geo_ai import geocode_and_save_customer
+    geo, err = geocode_and_save_customer(sys_norm, customer_id, force_ai=True)
+    if err or not geo:
+        return jsonify({"success": False, "error": err or "Could not geocode address"}), 404
+    safe_geo = dict(geo)
+    if safe_geo.get("updated_at") is not None:
+        safe_geo["updated_at"] = safe_geo["updated_at"].strftime("%d-%m-%Y %H:%M")
+    return jsonify({"success": True, "customer_id": customer_id, "geo": safe_geo})
+
+
+@general.route("/api/customers/ai-geocode", methods=["POST"])
+def api_batch_ai_geocode():
+    if not session.get("logged_in"):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    sys_norm = (payload.get("system") or "fancy").strip().lower()
+    if sys_norm not in ("fancy", "navaratri"):
+        return jsonify({"success": False, "error": "Invalid system"}), 400
+    try:
+        limit = max(1, min(50, int(payload.get("limit") or 20)))
+    except Exception:
+        limit = 20
+    only_missing = bool(payload.get("only_missing", True))
+    from website.general.geo_ai import batch_ai_geocode_customers
+    stats = batch_ai_geocode_customers(sys_norm, limit=limit, only_missing=only_missing)
+    return jsonify({"success": True, "system": sys_norm, "stats": stats})

@@ -1,12 +1,17 @@
 {% extends "general/base.html" %}
 
-{% block title %}Navaratri Customer Directory & Geographic Intelligence | Image Traditional{% endblock %}
+{% block title %}Navaratri Customers & AI Geo Intelligence | Image Traditional{% endblock %}
 
-{% block logo_link %}
-<a href="/navaratri_admin" class="logo">
-    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional Logo">
-    <span class="logo-text">Image Traditional</span>
-</a>
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  if (typeof L === 'undefined') {
+    document.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">');
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
+  }
+</script>
 {% endblock %}
 
 {% block robots %}
@@ -14,718 +19,835 @@
 {% endblock %}
 
 {% block content %}
-<!-- Leaflet.js CSS & JS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
+{% set gs = geo_stats if geo_stats else {'exact': 0, 'area': 0, 'city': 0, 'unmapped': unmapped_count or 0, 'total_mapped': total_with_addr or 0, 'coverage_pct': 0} %}
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+  .nc-page {
+    --nc-bg: #070b14;
+    --nc-surface: #0e1525;
+    --nc-card: #10182a;
+    --nc-card-h: #141f35;
+    --nc-input: #080d18;
+    --nc-border: rgba(148, 163, 184, 0.12);
+    --nc-border-s: rgba(148, 163, 184, 0.22);
+    --nc-gold: #d4af37;
+    --nc-gold-lt: #e8c963;
+    --nc-gold-dim: rgba(212, 175, 55, 0.11);
+    --nc-gold-bd: rgba(212, 175, 55, 0.3);
+    --nc-text: #f1f5f9;
+    --nc-sub: #cbd5e1;
+    --nc-muted: #7c8ea6;
+    --nc-faint: #5b6d85;
+    --nc-green: #34d399;
+    --nc-green-bg: rgba(16, 185, 129, 0.14);
+    --nc-green-bd: rgba(16, 185, 129, 0.34);
+    --nc-rose: #fb7185;
+    --nc-rose-bg: rgba(244, 63, 94, 0.12);
+    --nc-rose-bd: rgba(244, 63, 94, 0.32);
+    --nc-blue-bg: rgba(56, 189, 248, 0.12);
+    --nc-blue-bd: rgba(56, 189, 248, 0.32);
 
-:root {
-    --navy:     #0a1628;
-    --surface:  #0f1e32;
-    --card:     #111f33;
-    --card-h:   #152540;
-    --gold:     #d4af37;
-    --gold-lt:  #f3d068;
-    --gold-dk:  #a88c2c;
-    --gold-bg:  rgba(212,175,55,.12);
-    --gold-bd:  rgba(212,175,55,.28);
-    --gold-bd-h:rgba(212,175,55,.6);
-    --white:    #ffffff;
-    --text:     #cbd5e1;
-    --muted:    #a3b8cc;
-    --border:   rgba(255,255,255,.12);
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px 20px 44px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--nc-text);
+  }
 
-    --r4: 4px; --r8: 8px; --r12: 12px;
-    --t: .18s ease;
-}
+  .nc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--nc-border);
+  }
+  .nc-head-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nc-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: #f8fafc; margin: 0; }
+  .nc-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 22px; padding: 0 9px; border-radius: 999px;
+    font-size: 0.68rem; font-weight: 600;
+    background: rgba(148,163,184,0.1); border: 1px solid var(--nc-border);
+    color: var(--nc-sub); text-decoration: none;
+  }
+  .nc-pill-gold { background: var(--nc-gold-dim); border-color: var(--nc-gold-bd); color: var(--nc-gold-lt); }
+  .nc-pill-warn { background: var(--nc-rose-bg); border-color: var(--nc-rose-bd); color: #fda4af; }
+  .nc-head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-.adm {
-    min-height: calc(100vh - 80px);
-    background: var(--navy);
-    font-family: 'Inter', sans-serif;
-    color: var(--text);
-}
+  .nc-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 11px; border-radius: 6px;
+    font-size: 0.74rem; font-weight: 600; font-family: inherit;
+    border: 1px solid var(--nc-border-s); background: rgba(255,255,255,0.03);
+    color: var(--nc-sub); text-decoration: none; cursor: pointer;
+    transition: all 0.12s ease; white-space: nowrap;
+  }
+  .nc-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nc-btn:disabled { opacity: 0.55; cursor: wait; }
+  .nc-btn-gold { background: var(--nc-gold); border-color: var(--nc-gold); color: #070b14; font-weight: 700; }
+  .nc-btn-gold:hover { background: var(--nc-gold-lt); color: #070b14; }
+  .nc-btn-ai { background: var(--nc-blue-bg); border-color: var(--nc-blue-bd); color: #7dd3fc; }
+  .nc-btn-ai:hover { background: rgba(56,189,248,0.22); color: #fff; }
 
-/* ── TOPBAR ── */
-.adm-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 2rem;
-    height: 64px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--gold-bd);
-    flex-wrap: wrap;
-    gap: .5rem;
-}
+  /* ── 5-KPI Precision Strip ── */
+  .nc-kpis {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .nc-kpi {
+    background: var(--nc-card); border: 1px solid var(--nc-border);
+    border-radius: 9px; padding: 10px 13px;
+  }
+  .nc-kpi-lbl {
+    font-size: 0.63rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--nc-muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .nc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .nc-dot-exact { background: #10b981; }
+  .nc-dot-area { background: #d4af37; }
+  .nc-dot-city { background: #64748b; }
+  .nc-dot-none { background: #f43f5e; }
+  .nc-kpi-val {
+    font-size: 1.28rem; font-weight: 700; color: #f8fafc;
+    font-variant-numeric: tabular-nums; margin-top: 2px; line-height: 1.2;
+  }
+  .nc-kpi-val.gold { color: var(--nc-gold-lt); }
+  .nc-kpi-val.green { color: var(--nc-green); }
+  .nc-kpi-val.rose { color: var(--nc-rose); }
+  .nc-kpi-sub { font-size: 0.66rem; color: var(--nc-faint); margin-top: 2px; }
 
-.adm-brand {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-}
+  /* ── Map Card ── */
+  .nc-map-card {
+    background: var(--nc-card); border: 1px solid var(--nc-border);
+    border-radius: 10px; overflow: hidden; margin-bottom: 14px;
+  }
+  .nc-map-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    padding: 8px 13px; background: var(--nc-surface);
+    border-bottom: 1px solid var(--nc-border);
+  }
+  .nc-map-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; font-weight: 700; color: #f8fafc; margin: 0;
+  }
+  .nc-map-title i { color: var(--nc-gold-lt); }
+  .nc-legend {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 0.67rem; color: var(--nc-muted); margin-left: 6px;
+  }
+  .nc-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .nc-map-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nc-toggle {
+    display: inline-flex; padding: 2px; border-radius: 6px;
+    background: var(--nc-input); border: 1px solid var(--nc-border);
+  }
+  .nc-toggle button {
+    border: none; background: transparent; color: var(--nc-muted);
+    font-size: 0.67rem; font-weight: 600; padding: 3px 8px;
+    border-radius: 4px; cursor: pointer; font-family: inherit;
+  }
+  .nc-toggle button.active { background: var(--nc-gold-dim); color: var(--nc-gold-lt); }
 
-.adm-brand-icon {
-    width: 40px; height: 40px;
-    background: var(--gold-bg);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r8);
-    display: grid; place-items: center;
-    padding: 5px;
-    flex-shrink: 0;
-}
-.adm-brand-icon img {
-    width: 100%; height: 100%;
-    object-fit: contain;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
-}
+  .nc-map-grid {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+    min-height: 410px;
+  }
+  .nc-map-canvas-wrap { position: relative; min-height: 410px; background: #0b1220; }
+  #customer-map { width: 100%; height: 410px; z-index: 1; background: #0b1220; }
+  #customer-map.nc-dark-tiles .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(92%) saturate(68%);
+  }
+  .nc-map-fallback {
+    display: none; position: absolute; inset: 0; z-index: 5;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 20px; color: var(--nc-muted); font-size: 0.82rem;
+    background: rgba(8, 13, 24, 0.92);
+  }
 
-.adm-brand h1 {
-    font-family: 'Playfair Display', serif;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--white);
-    letter-spacing: .2px;
-    margin: 0;
-}
+  .nc-loc-panel {
+    border-left: 1px solid var(--nc-border);
+    background: rgba(8, 13, 24, 0.55);
+    display: flex; flex-direction: column; max-height: 410px;
+  }
+  .nc-loc-head {
+    padding: 8px 12px; border-bottom: 1px solid var(--nc-border);
+    font-size: 0.63rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--nc-faint);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .nc-loc-list {
+    flex: 1; overflow-y: auto; padding: 6px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .nc-loc-list::-webkit-scrollbar { width: 4px; }
+  .nc-loc-list::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 4px; }
+  .nc-loc-item {
+    width: 100%; text-align: left; font-family: inherit;
+    background: transparent; border: 1px solid transparent;
+    border-radius: 7px; padding: 7px 9px; cursor: pointer;
+    transition: all 0.12s ease; color: var(--nc-text);
+  }
+  .nc-loc-item:hover { background: rgba(255,255,255,0.04); border-color: var(--nc-border); }
+  .nc-loc-item.is-selected { background: var(--nc-gold-dim); border-color: var(--nc-gold-bd); }
+  .nc-loc-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .nc-loc-name { font-size: 0.77rem; font-weight: 600; color: #f1f5f9; }
+  .nc-loc-cnt {
+    font-size: 0.66rem; font-weight: 700; color: var(--nc-gold-lt);
+    font-variant-numeric: tabular-nums;
+    background: rgba(212,175,55,0.1); padding: 1px 6px; border-radius: 999px;
+  }
+  .nc-loc-bar {
+    height: 3px; border-radius: 999px; background: rgba(148,163,184,0.12);
+    margin-top: 5px; overflow: hidden;
+  }
+  .nc-loc-fill { height: 100%; background: var(--nc-gold); border-radius: 999px; }
+  .nc-loc-pct { font-size: 0.63rem; color: var(--nc-faint); margin-top: 3px; }
+  .nc-loc-empty { padding: 28px 14px; text-align: center; color: var(--nc-muted); font-size: 0.77rem; }
 
-.adm-brand h1 span { color: var(--gold); }
+  .nc-page .leaflet-popup-content-wrapper {
+    background: #0f172a; color: #f8fafc;
+    border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  }
+  .nc-page .leaflet-popup-tip { background: #0f172a; }
+  .nc-page .leaflet-control-zoom a {
+    background: #0f172a; color: #e2e8f0; border-color: rgba(148,163,184,0.22);
+  }
+  .nc-page .leaflet-control-zoom a:hover { background: #1e293b; color: #f3d068; }
 
-.top-actions {
-    display: flex;
-    align-items: center;
-    gap: .65rem;
-}
+  /* ── Search & Filter Toolbar ── */
+  .nc-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    background: var(--nc-card); border: 1px solid var(--nc-border);
+    border-radius: 9px; padding: 8px 10px; margin-bottom: 12px;
+  }
+  .nc-search-form { flex: 1; min-width: 220px; margin: 0; }
+  .nc-search-wrap { position: relative; }
+  .nc-search-wrap i {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--nc-faint); font-size: 0.82rem; pointer-events: none;
+  }
+  .nc-search-input {
+    width: 100%; height: 34px; padding: 0 12px 0 32px;
+    background: var(--nc-input); border: 1px solid var(--nc-border-s);
+    border-radius: 7px; color: #f8fafc; font-size: 0.8rem; font-family: inherit; outline: none;
+  }
+  .nc-search-input::placeholder { color: var(--nc-faint); }
+  .nc-search-input:focus { border-color: var(--nc-gold); }
+  .nc-prec-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nc-chip {
+    height: 26px; padding: 0 8px; border-radius: 6px;
+    border: 1px solid var(--nc-border); background: transparent;
+    color: var(--nc-muted); font-size: 0.69rem; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .nc-chip:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .nc-chip.active { background: var(--nc-gold-dim); border-color: var(--nc-gold-bd); color: var(--nc-gold-lt); }
 
-.back-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    padding: .45rem 1rem;
-    min-height: 38px;
-    background: transparent;
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r4);
-    color: var(--gold-lt);
-    font-size: .84rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: var(--t);
-    cursor: pointer;
-}
-.back-btn:hover { background: var(--gold-bg); border-color: var(--gold-bd-h); color: #ffffff; }
+  .nc-filter-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 12px; margin-bottom: 10px; border-radius: 8px;
+    background: var(--nc-gold-dim); border: 1px solid var(--nc-gold-bd);
+    color: var(--nc-gold-lt); font-size: 0.78rem;
+  }
+  .nc-filter-banner.show { display: flex; }
 
-/* ── BODY ── */
-.adm-body { padding: 1.75rem 2rem 3rem; }
+  /* ── Table ── */
+  .nc-table-card {
+    background: var(--nc-card); border: 1px solid var(--nc-border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .nc-table-wrap { overflow-x: auto; max-height: 620px; overflow-y: auto; }
+  .nc-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+  .nc-table th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--nc-surface); color: var(--nc-faint);
+    font-size: 0.63rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 9px 11px;
+    border-bottom: 1px solid var(--nc-border); white-space: nowrap; text-align: left;
+  }
+  .nc-table td {
+    padding: 8px 11px; border-bottom: 1px solid rgba(148,163,184,0.07);
+    vertical-align: middle; color: var(--nc-sub);
+  }
+  .nc-table tbody tr:hover td { background: var(--nc-card-h); }
+  .nc-table tbody tr:last-child td { border-bottom: none; }
 
-/* ── METRICS ROW ── */
-.metrics-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1.1rem;
-    margin-bottom: 1.5rem;
-}
+  .nc-user { display: flex; align-items: center; gap: 8px; }
+  .nc-av {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: grid; place-items: center; font-size: 0.69rem; font-weight: 700;
+    flex-shrink: 0; border: 1px solid var(--nc-gold-bd);
+    background: var(--nc-gold-dim); color: var(--nc-gold-lt);
+  }
+  .nc-name { font-weight: 600; color: #f8fafc; line-height: 1.2; }
+  .nc-mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.73rem; color: #e2e8f0; }
+  .nc-geo-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 2px 6px; border-radius: 4px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .nc-geo-exact { background: var(--nc-green-bg); border-color: var(--nc-green-bd); color: #34d399; }
+  .nc-geo-area { background: var(--nc-gold-dim); border-color: var(--nc-gold-bd); color: #e8c963; }
+  .nc-geo-city { background: rgba(148,163,184,0.12); border-color: var(--nc-border-s); color: #cbd5e1; }
+  .nc-geo-unmapped { background: var(--nc-rose-bg); border-color: var(--nc-rose-bd); color: #fda4af; }
+  .nc-coord-txt {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.66rem; color: var(--nc-faint); margin-top: 2px;
+    display: block; white-space: nowrap;
+  }
+  .nc-ico-btn {
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px solid var(--nc-border); background: transparent;
+    color: var(--nc-muted); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 0.72rem; transition: all 0.12s;
+  }
+  .nc-ico-btn:hover { background: var(--nc-blue-bg); color: #7dd3fc; border-color: var(--nc-blue-bd); }
+  .nc-ico-btn:disabled { opacity: 0.5; cursor: wait; }
 
-.metric-card {
-    background: var(--card);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r12);
-    padding: 1.2rem 1.4rem;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
+  .nc-empty { padding: 36px 16px; text-align: center; color: var(--nc-muted); font-size: 0.82rem; }
+  .nc-mobile-list { display: none; flex-direction: column; gap: 8px; }
+  .nc-m-card { background: var(--nc-card); border: 1px solid var(--nc-border); border-radius: 9px; padding: 11px 12px; }
 
-.metric-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; width: 4px; height: 100%;
-    background: var(--gold);
-}
+  .nc-toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 1300;
+    background: #10192c; border: 1px solid var(--nc-gold-bd); color: #f8fafc;
+    padding: 9px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.18s ease;
+    max-width: 340px;
+  }
+  .nc-toast.show { opacity: 1; transform: translateY(0); }
 
-.metric-label {
-    font-size: .82rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--gold-lt);
-    font-weight: 700;
-}
-
-.metric-val {
-    font-size: 1.75rem;
-    font-weight: 800;
-    color: var(--white);
-    margin-top: .35rem;
-}
-
-/* ── MAP CONTAINER ── */
-.map-card {
-    background: var(--card);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r12);
-    padding: 1.35rem 1.6rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
-.map-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
-    gap: .5rem;
-}
-
-.map-header h3 {
-    font-family: 'Playfair Display', serif;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--white);
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-}
-
-.map-header h3 i { color: var(--gold-lt); }
-
-.map-layout {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 1.25rem;
-}
-
-#customer-map {
-    height: 440px;
-    width: 100%;
-    border-radius: var(--r8);
-    border: 1px solid var(--gold-bd);
-    background: #0a1628;
-    z-index: 1;
-}
-
-.map-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: .75rem;
-    max-height: 440px;
-    overflow-y: auto;
-}
-
-.locality-item {
-    background: var(--surface);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: var(--r8);
-    padding: .95rem 1.1rem;
-    cursor: pointer;
-    transition: var(--t);
-}
-
-.locality-item:hover, .locality-item.active {
-    border-color: var(--gold-bd-h);
-    background: var(--card-h);
-}
-
-.locality-name {
-    font-weight: 700;
-    color: #ffffff;
-    font-size: .95rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.locality-meta {
-    font-size: .85rem;
-    color: var(--text);
-    margin-top: .3rem;
-    font-weight: 500;
-}
-
-.badge-count {
-    background: var(--gold-bg);
-    color: var(--gold-lt);
-    border: 1px solid var(--gold-bd);
-    padding: .2rem .65rem;
-    border-radius: var(--r4);
-    font-size: .82rem;
-    font-weight: 800;
-}
-
-/* ── SEARCH & FILTER BANNER ── */
-.search-card {
-    background: var(--card);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r12);
-    padding: 1.15rem 1.35rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
-.filter-banner {
-    background: var(--gold-bg);
-    border: 1px solid var(--gold-bd);
-    color: var(--gold-lt);
-    padding: .75rem 1.1rem;
-    border-radius: var(--r8);
-    margin-bottom: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: .92rem;
-    font-weight: 700;
-}
-
-.btn-clear-map-filter {
-    background: transparent;
-    border: 1px solid var(--gold-bd);
-    color: var(--gold-lt);
-    border-radius: var(--r4);
-    padding: .35rem .85rem;
-    font-size: .82rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--t);
-}
-.btn-clear-map-filter:hover { background: var(--gold); color: var(--navy); }
-
-.search-wrapper {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.search-wrapper i {
-    position: absolute;
-    left: 1.1rem;
-    color: var(--gold-lt);
-    font-size: 1.15rem;
-}
-
-.search-field {
-    width: 100%;
-    height: 48px;
-    min-height: 48px;
-    padding-left: 2.85rem;
-    padding-right: 1rem;
-    background: rgba(10, 22, 40, 0.95);
-    border: 1.5px solid rgba(255, 255, 255, 0.2);
-    border-radius: var(--r8);
-    color: #ffffff;
-    font-size: 0.98rem;
-    font-weight: 600;
-    outline: none;
-    transition: var(--t);
-}
-
-.search-field::placeholder {
-    color: #8da2bb !important;
-    opacity: 1;
-}
-
-.search-field:focus {
-    border-color: var(--gold-bd-h);
-    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
-}
-
-/* ── TABLE CARD ── */
-.table-card {
-    background: var(--card);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r12);
-    overflow: hidden;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
-.table-responsive {
-    max-height: 650px;
-    overflow-y: auto;
-}
-
-.cust-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .92rem;
-    text-align: left;
-}
-
-.cust-table th {
-    background: var(--surface);
-    color: var(--gold-lt);
-    font-weight: 700;
-    font-size: .92rem;
-    padding: 1rem 1.25rem;
-    border-bottom: 1.5px solid var(--gold-bd);
-    white-space: nowrap;
-    letter-spacing: 0.3px;
-}
-
-.cust-table td {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    vertical-align: middle;
-    color: var(--text);
-    font-size: .92rem;
-}
-
-.cust-table tr:hover td {
-    background: var(--card-h);
-}
-
-.cust-table tr:last-child td {
-    border-bottom: none;
-}
-
-.avatar-circle {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--gold-bg);
-    border: 1px solid var(--gold-bd);
-    color: var(--gold-lt);
-    font-weight: 700;
-    font-size: .92rem;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-}
-
-.cust-name {
-    font-weight: 700;
-    color: #ffffff;
-    font-size: 1.02rem;
-}
-
-.cust-mobile {
-    font-family: monospace;
-    color: #cbd5e1;
-    font-size: .92rem;
-    font-weight: 600;
-}
-
-.cust-address {
-    color: #cbd5e1;
-    font-size: .9rem;
-    font-weight: 500;
-    max-width: 250px;
-    word-break: break-word;
-}
-
-.btn-action-gold {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    padding: .45rem 1rem;
-    min-height: 38px;
-    background: var(--gold-bg);
-    border: 1px solid var(--gold-bd);
-    border-radius: var(--r4);
-    color: var(--gold-lt);
-    font-size: .85rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: var(--t);
-}
-
-.btn-action-gold:hover {
-    background: rgba(212, 175, 55, 0.25);
-    border-color: var(--gold-bd-h);
-    color: #ffffff;
-}
-
-.no-cust {
-    padding: 3.5rem 1rem;
-    text-align: center;
-    color: #cbd5e1;
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.no-cust i {
-    font-size: 2.4rem;
-    display: block;
-    margin-bottom: .65rem;
-    color: var(--gold-lt);
-}
-
-/* ── LEAFLET CUSTOM POPUP ── */
-.leaflet-popup-content-wrapper {
-    background: #0f1e32 !important;
-    color: #ffffff !important;
-    border: 1.5px solid rgba(212, 175, 55, 0.5) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-}
-.leaflet-popup-tip { background: #0f1e32 !important; }
-
-@media (max-width: 1199.98px) {
-    .adm-nav { padding: 0 1.25rem; }
-    .adm-body { padding: 1.35rem 1.25rem 2.5rem; }
-    .search-field { height: 50px; min-height: 50px; font-size: 1.02rem; }
-    .cust-table th, .cust-table td { padding: 1rem; font-size: 0.95rem; }
-    .btn-action-gold { min-height: 42px; padding: 0.5rem 1.1rem; font-size: 0.88rem; }
-}
-
-@media (max-width: 992px) {
-    .map-layout { grid-template-columns: 1fr; }
-    #customer-map { height: 340px; }
-}
-
-@media (max-width: 768px) {
-    .adm-nav { padding: 0 1rem; }
-    .adm-body { padding: 1.25rem 1rem 2rem; }
-    .metrics-row { grid-template-columns: repeat(2, 1fr); }
-}
+  @media (max-width: 1060px) {
+    .nc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .nc-map-grid { grid-template-columns: 1fr; }
+    .nc-loc-panel { border-left: none; border-top: 1px solid var(--nc-border); max-height: 220px; }
+  }
+  @media (max-width: 720px) {
+    .nc-page { padding: 12px 12px 36px; }
+    .nc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nc-desktop-only { display: none; }
+    .nc-mobile-list { display: flex; }
+  }
 </style>
 
-<div class="adm animate__animated animate__fadeIn">
+<div class="nc-page">
 
-    <!-- NAV -->
-    <nav class="adm-nav">
-        <div class="adm-brand">
-            <div class="adm-brand-icon"><img src="{{ url_for('static', filename='Icons/admin/mod_customers.png') }}" alt="Navaratri Customers"></div>
-            <h1>Navaratri Customer Geographic Intelligence</h1>
-        </div>
-        <div class="top-actions" style="display: flex; gap: 1rem; align-items: center;">
-            {% if unmapped_count and unmapped_count > 0 %}
-            <a href="/address_manager" class="back-btn" style="background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;">
-                ⚠️ Address Resolver ({{ unmapped_count }} Unmapped)
-            </a>
-            {% else %}
-            <a href="/address_manager" class="back-btn">
-                <img src="{{ url_for('static', filename='Icons/profile/sec_contacts.png') }}" alt="" style="width:16px;height:16px;object-fit:contain;"> Address Resolver
-            </a>
-            {% endif %}
-            <a href="/navaratri_admin" class="back-btn">← Back to Navaratri Admin</a>
-        </div>
-    </nav>
-
-    <div class="adm-body">
-
-        <!-- METRICS ROW -->
-        <div class="metrics-row">
-            <div class="metric-card">
-                <span class="metric-label">All-Time Customers</span>
-                <span class="metric-val">{{ total_count }}</span>
-            </div>
-            <div class="metric-card">
-                <span class="metric-label">Active Cycle Bookers</span>
-                <span class="metric-val" style="color:#10b981;">{{ active_bookers_count }}</span>
-            </div>
-            <div class="metric-card">
-                <span class="metric-label">Addresses Mapped</span>
-                <span class="metric-val" style="color:var(--gold-lt);">{{ total_with_addr }}</span>
-            </div>
-            <div class="metric-card">
-                <span class="metric-label">Primary Customer Hub</span>
-                <span class="metric-val" style="font-size:1.15rem; color:#3b82f6; text-transform:uppercase;">
-                    {{ top_areas[0].area if top_areas else 'N/A' }}
-                </span>
-            </div>
-        </div>
-
-        <!-- INTERACTIVE LEAFLET DARK MAP CARD -->
-        <div class="map-card">
-            <div class="map-header">
-                <h3><i class="bi bi-map-fill"></i> Ahmedabad Customer Concentration Map</h3>
-                <span style="font-size:0.88rem; color:#cbd5e1; font-weight:500;">Click any locality circle or sidebar area to filter table below</span>
-            </div>
-            <div class="map-layout">
-                <div id="customer-map"></div>
-                <div class="map-sidebar">
-                    {% for area_item in map_localities %}
-                        <div class="locality-item" onclick="filterByArea('{{ area_item.area }}', {{ area_item.lat }}, {{ area_item.lng }})">
-                            <div class="locality-name">
-                                <span>📍 {{ area_item.area }}</span>
-                                <span class="badge-count">{{ area_item.count }}</span>
-                            </div>
-                            <div class="locality-meta">
-                                {{ area_item.percentage }}% of mapped customer base
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
-        <!-- SEARCH & MAP FILTER BANNER -->
-        <div class="search-card">
-            <div id="active-map-filter-banner" class="filter-banner" style="display:none;">
-                <span><i class="bi bi-funnel-fill me-2"></i> Filtering directory by locality: <strong id="filter-locality-name"></strong></span>
-                <button class="btn-clear-map-filter" onclick="clearMapFilter()">Clear Map Filter</button>
-            </div>
-            <form method="GET" action="{{ url_for('navaratri.navaratri_customers_list') }}" class="m-0" id="searchForm">
-                <div class="search-wrapper">
-                    <i class="bi bi-search"></i>
-                    <input type="text" id="searchInput" name="search" class="search-field" placeholder="Search customer directory by name, mobile, address..." value="{{ search }}">
-                </div>
-            </form>
-        </div>
-
-        <!-- TABLE CARD -->
-        <div class="table-card">
-            <div class="table-responsive">
-                <table class="cust-table" id="custTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 250px;">Customer Info</th>
-                            <th style="width: 150px;">Mobile</th>
-                            <th>Address</th>
-                            <th style="width: 180px;">Last Active</th>
-                            <th style="width: 160px; text-align: center;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if customers %}
-                            {% for cust in customers %}
-                                <tr class="cust-row" data-address="{{ (cust.address or '')|lower }}" data-locality="{{ (cust.mapped_locality or cust.locality or '')|lower }}">
-                                    <td>
-                                        <div class="d-flex align-items-center gap-3">
-                                            <div class="avatar-circle">{{ cust.name[:2].upper() if cust.name else 'CU' }}</div>
-                                            <div>
-                                                <div class="cust-name">{{ cust.name or 'Unnamed Customer' }}</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="cust-mobile">{{ cust.mobile }}</td>
-                                    <td class="cust-address">
-                                        {{ cust.address or '-' }}
-                                        {% if cust.locality %}
-                                        <div style="font-size:.78rem; color:var(--gold-lt); margin-top:2px;">📍 {{ cust.locality }}</div>
-                                        {% elif cust.mapped_locality %}
-                                        <div style="font-size:.78rem; color:var(--gold-lt); margin-top:2px;">📍 {{ cust.mapped_locality }}</div>
-                                        {% endif %}
-                                    </td>
-                                    <td class="cust-mobile">
-                                        {{ cust.updated_at.strftime('%d-%m-%Y %H:%M') if cust.updated_at else 'N/A' }}
-                                    </td>
-                                    <td style="text-align: center;">
-                                        <a href="{{ url_for('navaratri.navaratri_booking', mobile=cust.mobile) }}" class="btn-action-gold">
-                                            <i class="bi bi-arrow-up-right-circle"></i> View Bookings
-                                        </a>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="5" class="no-cust">
-                                    <i class="bi bi-people"></i>
-                                    No customer records found matching your query.
-                                </td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
+  <!-- Header -->
+  <header class="nc-head">
+    <div class="nc-head-left">
+      <h1 class="nc-title">Navaratri Customers</h1>
+      <span class="nc-pill nc-pill-gold">{{ total_count }} total</span>
+      <span class="nc-pill">{{ gs.coverage_pct }}% mapped · {{ active_bookers_count }} active bookers</span>
     </div>
+    <div class="nc-head-actions">
+      <button type="button" class="nc-btn nc-btn-ai" id="btnNavBatchGeo" onclick="runNavBatchAiGeocode()"
+              title="Use AI + OpenStreetMap to locate exact street coordinates (fallback to area)">
+        <i class="bi bi-crosshair"></i> AI Locate All
+      </button>
+      {% if gs.unmapped > 0 %}
+        <a href="/address_manager" class="nc-pill nc-pill-warn" style="height:30px;border-radius:6px;padding:0 10px;">
+          <i class="bi bi-geo-alt-fill"></i> {{ gs.unmapped }} unmapped
+        </a>
+      {% endif %}
+      <a href="/navaratri_booking" class="nc-btn nc-btn-gold">Booking Manager</a>
+    </div>
+  </header>
+
+  <!-- 5-KPI Precision Strip -->
+  <section class="nc-kpis">
+    <div class="nc-kpi">
+      <div class="nc-kpi-lbl">All-Time Customers</div>
+      <div class="nc-kpi-val">{{ total_count }}</div>
+      <div class="nc-kpi-sub">{{ active_bookers_count }} active cycle</div>
+    </div>
+    <div class="nc-kpi">
+      <div class="nc-kpi-lbl"><span class="nc-dot nc-dot-exact"></span> Exact Pins</div>
+      <div class="nc-kpi-val green" id="nc-kpi-exact">{{ gs.exact }}</div>
+      <div class="nc-kpi-sub">Street / landmark level</div>
+    </div>
+    <div class="nc-kpi">
+      <div class="nc-kpi-lbl"><span class="nc-dot nc-dot-area"></span> Area Mapped</div>
+      <div class="nc-kpi-val gold" id="nc-kpi-area">{{ gs.area }}</div>
+      <div class="nc-kpi-sub">{% if top_areas %}Top: {{ top_areas[0].area }}{% else %}Locality center{% endif %}</div>
+    </div>
+    <div class="nc-kpi">
+      <div class="nc-kpi-lbl"><span class="nc-dot nc-dot-city"></span> City Fallback</div>
+      <div class="nc-kpi-val" id="nc-kpi-city">{{ gs.city }}</div>
+      <div class="nc-kpi-sub">Needs exact street</div>
+    </div>
+    <div class="nc-kpi">
+      <div class="nc-kpi-lbl"><span class="nc-dot nc-dot-none"></span> Unmapped</div>
+      <div class="nc-kpi-val {% if gs.unmapped > 0 %}rose{% else %}green{% endif %}" id="nc-kpi-unmapped">{{ gs.unmapped }}</div>
+      <div class="nc-kpi-sub">No coordinates yet</div>
+    </div>
+  </section>
+
+  <!-- Dual-Layer OpenStreetMap Intelligence Card -->
+  <section class="nc-map-card">
+    <div class="nc-map-head">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+        <h2 class="nc-map-title"><i class="bi bi-broadcast"></i><span>Precision Customer Map</span></h2>
+        <div class="nc-legend">
+          <span><i class="nc-dot nc-dot-exact"></i>Exact Pin</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">Area Density:
+            <em style="font-style:normal;font-size:0.6rem;color:#94a3b8;">Low</em>
+            <i style="display:inline-block;width:44px;height:6px;border-radius:999px;background:linear-gradient(90deg,#38bdf8 0%,#eab308 38%,#f97316 70%,#ef4444 100%);"></i>
+            <em style="font-style:normal;font-size:0.6rem;color:#94a3b8;">High</em>
+          </span>
+        </div>
+      </div>
+      <div class="nc-map-tools">
+        <div class="nc-toggle" role="group" aria-label="Layer mode">
+          <button type="button" id="navLayerBothBtn" class="active" onclick="setNavLayerMode('both')">Both</button>
+          <button type="button" id="navLayerPinsBtn" onclick="setNavLayerMode('pins')">Pins</button>
+          <button type="button" id="navLayerAreasBtn" onclick="setNavLayerMode('areas')">Areas</button>
+        </div>
+        <button type="button" class="nc-btn" style="height:24px;font-size:0.67rem;padding:0 8px;" onclick="resetNavMapView()">Reset</button>
+        <div class="nc-toggle" role="group" aria-label="Map theme">
+          <button type="button" id="navMapDarkBtn" class="active" onclick="setNavMapTheme('dark')">Dark</button>
+          <button type="button" id="navMapLightBtn" onclick="setNavMapTheme('light')">Light</button>
+        </div>
+      </div>
+    </div>
+    <div class="nc-map-grid">
+      <div class="nc-map-canvas-wrap">
+        <div id="customer-map" class="nc-dark-tiles"></div>
+        <div id="nav-map-fallback" class="nc-map-fallback">Map library could not load. Please check internet connection.</div>
+      </div>
+      <div class="nc-loc-panel">
+        <div class="nc-loc-head">
+          <span>Localities</span>
+          <span>{{ map_localities|length }} areas · {{ customer_pins|length }} pins</span>
+        </div>
+        <div class="nc-loc-list" id="nav-loc-list">
+          {% if map_localities %}
+            {% for area_item in map_localities %}
+              <button type="button" class="nc-loc-item"
+                      data-area="{{ area_item.area|e }}"
+                      data-lat="{{ area_item.lat }}"
+                      data-lng="{{ area_item.lng }}">
+                <div class="nc-loc-row">
+                  <span class="nc-loc-name">{{ area_item.area }}</span>
+                  <span class="nc-loc-cnt">{{ area_item.count }}</span>
+                </div>
+                <div class="nc-loc-bar"><div class="nc-loc-fill" style="width:{{ area_item.percentage }}%;"></div></div>
+                <div class="nc-loc-pct">{{ area_item.percentage }}% of mapped customers</div>
+              </button>
+            {% endfor %}
+          {% else %}
+            <div class="nc-loc-empty">
+              No mapped coordinates yet.<br>
+              <button type="button" class="nc-btn nc-btn-ai" style="margin-top:10px;" onclick="runNavBatchAiGeocode()">Run AI Locate</button>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Filter Banner -->
+  <div id="active-map-filter-banner" class="nc-filter-banner">
+    <span><i class="bi bi-funnel-fill me-1"></i> Filtered by locality: <strong id="filter-locality-name"></strong></span>
+    <button type="button" class="nc-btn" style="height:24px;font-size:0.68rem;" onclick="clearMapFilter()">Clear Filter</button>
+  </div>
+
+  <!-- Search + Precision Chips -->
+  <div class="nc-toolbar">
+    <form method="GET" action="{{ url_for('navaratri.navaratri_customers_list') }}" class="nc-search-form" id="searchForm">
+      <div class="nc-search-wrap">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" name="search" class="nc-search-input"
+               placeholder="Search name, mobile, locality, pincode, address…" value="{{ search }}" autocomplete="off">
+      </div>
+    </form>
+    <div class="nc-prec-chips">
+      <button type="button" class="nc-chip active" data-prec="all" onclick="setNavPrecFilter('all', this)">All</button>
+      <button type="button" class="nc-chip" data-prec="exact" onclick="setNavPrecFilter('exact', this)">Exact</button>
+      <button type="button" class="nc-chip" data-prec="area" onclick="setNavPrecFilter('area', this)">Area</button>
+      <button type="button" class="nc-chip" data-prec="city" onclick="setNavPrecFilter('city', this)">City</button>
+      <button type="button" class="nc-chip" data-prec="unmapped" onclick="setNavPrecFilter('unmapped', this)">Unmapped</button>
+    </div>
+    <div id="nav-live-meta" style="font-size:0.72rem;color:var(--nc-muted);white-space:nowrap;">
+      <strong style="color:#f8fafc;">{{ customers|length }}</strong> shown
+    </div>
+  </div>
+
+  <!-- Desktop Table -->
+  <div class="nc-table-card nc-desktop-only">
+    <div class="nc-table-wrap">
+      <table class="nc-table" id="custTable">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>Customer</th>
+            <th>Mobile</th>
+            <th>Address &amp; Locality</th>
+            <th>Geo Precision &amp; Coords</th>
+            <th>Last Active</th>
+            <th style="text-align:right;width:140px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if customers %}
+            {% for cust in customers %}
+              {% set g = cust.geo if cust.geo else cust.area_geo %}
+              {% set prec = (g.precision if g and g.precision else 'unmapped')|lower %}
+              <tr class="cust-row"
+                  id="nc-row-{{ cust._id|string }}"
+                  data-id="{{ cust._id|string }}"
+                  data-name="{{ (cust.name or 'Unnamed Customer')|e }}"
+                  data-mobile="{{ (cust.mobile or '')|e }}"
+                  data-address="{{ (cust.address or '')|e }}"
+                  data-locality="{{ (cust.mapped_locality or cust.locality or '')|lower }}"
+                  data-prec="{{ prec }}">
+                <td style="color:var(--nc-faint);font-size:0.7rem;font-variant-numeric:tabular-nums;">{{ loop.index }}</td>
+                <td>
+                  <div class="nc-user">
+                    <div class="nc-av">{{ cust.name[:2].upper() if cust.name else 'CU' }}</div>
+                    <div class="nc-name">{{ cust.name or 'Unnamed Customer' }}</div>
+                  </div>
+                </td>
+                <td class="nc-mono">{{ cust.mobile or '—' }}</td>
+                <td style="max-width:300px;">
+                  <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ cust.address }}">{{ cust.address or '—' }}</div>
+                  <div style="font-size:0.69rem;color:var(--nc-muted);margin-top:2px;">
+                    {% if cust.mapped_locality or cust.locality %}<strong style="color:var(--nc-gold-lt);">{{ cust.mapped_locality or cust.locality }}</strong>{% endif %}
+                    {% if g and g.pincode %} · {{ g.pincode }}{% endif %}
+                  </div>
+                </td>
+                <td class="geo-cell">
+                  {% if g and g.lat is not none %}
+                    <span class="nc-geo-pill nc-geo-{{ prec }}" onclick="focusNavPin('{{ cust._id|string }}', {{ g.lat }}, {{ g.lng }})" title="Source: {{ g.source or 'geo' }} — click to zoom">
+                      <span class="nc-dot nc-dot-{{ prec }}"></span>{{ prec }}
+                    </span>
+                    <span class="nc-coord-txt">{{ "%.4f"|format(g.lat) }}, {{ "%.4f"|format(g.lng) }}</span>
+                  {% else %}
+                    <span class="nc-geo-pill nc-geo-unmapped"><span class="nc-dot nc-dot-none"></span>unmapped</span>
+                  {% endif %}
+                </td>
+                <td class="nc-mono" style="color:var(--nc-muted);font-size:0.71rem;">
+                  {{ cust.updated_at.strftime('%d-%m-%Y %H:%M') if cust.updated_at else '—' }}
+                </td>
+                <td style="text-align:right;white-space:nowrap;">
+                  <button type="button" class="nc-ico-btn" onclick="locateOneNavCustomer('{{ cust._id|string }}', this)" title="AI Locate exact coordinates"><i class="bi bi-crosshair"></i></button>
+                  <a href="{{ url_for('navaratri.navaratri_booking', mobile=cust.mobile) }}" class="nc-btn" style="height:26px;font-size:0.7rem;padding:0 8px;">
+                    Bookings <i class="bi bi-arrow-up-right"></i>
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="7" class="nc-empty">No customer records found matching your query.</td></tr>
+          {% endif %}
+          <tr id="nav-no-results" style="display:none;">
+            <td colspan="7" class="nc-empty">No customers match your filter. <button type="button" class="nc-btn" style="margin-left:8px;" onclick="clearMapFilter()">Clear</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Mobile Cards -->
+  <div class="nc-mobile-list">
+    {% for cust in customers %}
+      {% set g = cust.geo if cust.geo else cust.area_geo %}
+      {% set prec = (g.precision if g and g.precision else 'unmapped')|lower %}
+      <div class="nc-m-card cust-row-mobile" data-locality="{{ (cust.mapped_locality or cust.locality or '')|lower }}" data-prec="{{ prec }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="nc-name">{{ cust.name or 'Unnamed Customer' }}</div>
+          <span class="nc-geo-pill nc-geo-{{ prec }}">{{ prec }}</span>
+        </div>
+        <div class="nc-mono" style="margin-top:3px;color:var(--nc-muted);">{{ cust.mobile or '—' }}{% if g and g.lat is not none %} · {{ "%.4f"|format(g.lat) }}, {{ "%.4f"|format(g.lng) }}{% endif %}</div>
+        {% if cust.address %}<div style="font-size:0.74rem;color:var(--nc-muted);margin-top:4px;">{{ cust.address }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
 </div>
 
-<!-- LEAFLET MAP SCRIPT & FILTER LOGIC -->
+<div id="nc-toast" class="nc-toast"></div>
+
 <script>
-var mapData = {{ map_localities|tojson|safe }};
-var map;
-var markers = {};
+  var NAV_SYSTEM = 'navaratri';
+  var mapData = {{ map_localities|tojson|safe if map_localities else '[]' }};
+  var navCustomerPins = {{ customer_pins|tojson|safe if customer_pins else '[]' }};
+  var navMap = null;
+  var navAreaLayer = null;
+  var navPinLayer = null;
+  var navPinById = {};
+  var activeNavLocality = '';
+  var activeNavPrec = 'all';
 
-document.addEventListener("DOMContentLoaded", function() {
-    // Initialize Leaflet Map
-    map = L.map('customer-map', { zoomControl: true }).setView([23.0041, 72.6400], 11);
+  function escHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function precColor(prec) {
+    if (prec === 'exact') return '#10b981';
+    if (prec === 'city') return '#64748b';
+    return '#d4af37';
+  }
+  function showNavToast(msg, ms) {
+    var t = document.getElementById('nc-toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function() { t.classList.remove('show'); }, ms || 2600);
+  }
 
-    // CartoDB Dark Matter tile layer
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19
-    }).addTo(map);
+  var searchInput = document.getElementById('searchInput');
+  var navRows = Array.from(document.querySelectorAll('.cust-row')).map(function(r) {
+    return {
+      el: r, txt: r.textContent.toLowerCase(),
+      loc: (r.getAttribute('data-locality') || '').trim().toLowerCase(),
+      prec: (r.getAttribute('data-prec') || 'unmapped').toLowerCase()
+    };
+  });
+  var navMobileCards = Array.from(document.querySelectorAll('.cust-row-mobile')).map(function(r) {
+    return {
+      el: r, txt: r.textContent.toLowerCase(),
+      loc: (r.getAttribute('data-locality') || '').trim().toLowerCase(),
+      prec: (r.getAttribute('data-prec') || 'unmapped').toLowerCase()
+    };
+  });
 
-    var circleList = [];
+  function applyNavFilter() {
+    var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    var loc = activeNavLocality;
+    var pf = activeNavPrec;
+    var dc = 0;
+    navRows.forEach(function(item) {
+      var show = (!q || item.txt.indexOf(q) !== -1) && (!loc || item.loc === loc) && (pf === 'all' || item.prec === pf);
+      item.el.style.display = show ? '' : 'none';
+      if (show) dc++;
+    });
+    navMobileCards.forEach(function(item) {
+      var show = (!q || item.txt.indexOf(q) !== -1) && (!loc || item.loc === loc) && (pf === 'all' || item.prec === pf);
+      item.el.style.display = show ? '' : 'none';
+    });
+    var nr = document.getElementById('nav-no-results');
+    if (nr) nr.style.display = (navRows.length && dc === 0) ? '' : 'none';
+    var meta = document.getElementById('nav-live-meta');
+    if (meta) meta.innerHTML = '<strong style="color:#f8fafc;">' + dc + '</strong> shown';
+  }
+  function setNavPrecFilter(prec, btn) {
+    activeNavPrec = prec;
+    document.querySelectorAll('.nc-chip').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    applyNavFilter();
+  }
+  if (searchInput) searchInput.addEventListener('input', applyNavFilter);
 
-    // Add glowing circles for each locality
-    if (mapData && mapData.length > 0) {
-        mapData.forEach(function(item) {
-            var radiusSize = Math.max(220, item.count * 45);
-            var circle = L.circle([item.lat, item.lng], {
-                color: '#d4af37',
-                fillColor: '#d4af37',
-                fillOpacity: 0.5,
-                radius: radiusSize
-            }).addTo(map);
+  function setNavMapTheme(mode) {
+    var el = document.getElementById('customer-map');
+    document.getElementById('navMapDarkBtn').classList.toggle('active', mode !== 'light');
+    document.getElementById('navMapLightBtn').classList.toggle('active', mode === 'light');
+    el.classList.toggle('nc-dark-tiles', mode !== 'light');
+  }
+  function setNavLayerMode(mode) {
+    document.getElementById('navLayerBothBtn').classList.toggle('active', mode === 'both');
+    document.getElementById('navLayerPinsBtn').classList.toggle('active', mode === 'pins');
+    document.getElementById('navLayerAreasBtn').classList.toggle('active', mode === 'areas');
+    if (!navMap) return;
+    if (mode === 'both' || mode === 'areas') { if (!navMap.hasLayer(navAreaLayer)) navAreaLayer.addTo(navMap); }
+    else { if (navMap.hasLayer(navAreaLayer)) navMap.removeLayer(navAreaLayer); }
+    if (mode === 'both' || mode === 'pins') { if (!navMap.hasLayer(navPinLayer)) navPinLayer.addTo(navMap); }
+    else { if (navMap.hasLayer(navPinLayer)) navMap.removeLayer(navPinLayer); }
+  }
+  function resetNavMapView() {
+    if (!navMap) return;
+    var layers = [].concat(navPinLayer ? navPinLayer.getLayers() : [], navAreaLayer ? navAreaLayer.getLayers() : []);
+    if (layers.length > 0) navMap.fitBounds(L.featureGroup(layers).getBounds().pad(0.18));
+    else navMap.setView([23.0225, 72.5714], 11);
+  }
+  function focusNavPin(cid, lat, lng) {
+    if (!navMap) return;
+    var marker = navPinById[cid];
+    navMap.flyTo([lat, lng], 15, { animate: true, duration: 0.8 });
+    if (marker) setTimeout(function() { marker.openPopup(); }, 550);
+    document.getElementById('customer-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function filterByArea(areaName, lat, lng) {
+    if (navMap && !isNaN(lat) && !isNaN(lng)) navMap.flyTo([lat, lng], 13, { animate: true, duration: 0.85 });
+    activeNavLocality = (areaName || '').trim().toLowerCase();
+    document.querySelectorAll('#nav-loc-list .nc-loc-item').forEach(function(btn) {
+      btn.classList.toggle('is-selected', (btn.getAttribute('data-area') || '').trim().toLowerCase() === activeNavLocality);
+    });
+    document.getElementById('filter-locality-name').textContent = areaName;
+    document.getElementById('active-map-filter-banner').classList.add('show');
+    applyNavFilter();
+  }
+  function clearMapFilter() {
+    activeNavLocality = '';
+    activeNavPrec = 'all';
+    if (searchInput) searchInput.value = '';
+    document.querySelectorAll('.nc-chip').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-prec') === 'all'); });
+    document.querySelectorAll('#nav-loc-list .nc-loc-item').forEach(function(btn) { btn.classList.remove('is-selected'); });
+    document.getElementById('active-map-filter-banner').classList.remove('show');
+    applyNavFilter();
+    resetNavMapView();
+  }
 
-            var popupContent = `
-                <div style="font-family:'Inter',sans-serif; padding:4px;">
-                    <h4 style="margin:0 0 6px 0; color:#e8c84a; font-size:1rem; font-weight:700;">📍 ${item.area}</h4>
-                    <p style="margin:0 0 4px 0; font-size:0.85rem; color:#f0f4f8;"><strong>${item.count} Registered Customers</strong></p>
-                    <p style="margin:0; font-size:0.78rem; color:#b8c5d4;">Share: ${item.percentage}% of mapped base</p>
-                </div>
-            `;
-            circle.bindPopup(popupContent);
+  function addOrUpdateNavPin(pin) {
+    if (!navMap || !navPinLayer || pin.lat == null || pin.lng == null) return;
+    if (navPinById[pin.id]) navPinLayer.removeLayer(navPinById[pin.id]);
+    var col = precColor(pin.precision);
+    var m = L.circleMarker([pin.lat, pin.lng], {
+      radius: pin.precision === 'exact' ? 7 : (pin.precision === 'area' ? 6 : 5),
+      color: '#070b14', weight: 1.5, fillColor: col, fillOpacity: 0.92
+    });
+    var confPct = pin.confidence ? Math.round(pin.confidence * 100) + '%' : '';
+    var gmaps = 'https://www.google.com/maps?q=' + encodeURIComponent(pin.lat + ',' + pin.lng);
+    var popup =
+      '<div style="font-family:Inter,sans-serif;min-width:210px;line-height:1.4;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">' +
+          '<strong style="color:#f8fafc;font-size:0.86rem;">' + escHtml(pin.name) + '</strong>' +
+          '<span style="font-size:0.58rem;font-weight:700;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.08);color:' + col + ';">' + escHtml(pin.precision) + (confPct ? ' · ' + confPct : '') + '</span>' +
+        '</div>' +
+        (pin.mobile ? '<div style="font-size:0.74rem;color:#cbd5e1;font-family:monospace;">' + escHtml(pin.mobile) + '</div>' : '') +
+        (pin.address ? '<div style="font-size:0.72rem;color:#94a3b8;margin-top:3px;">' + escHtml(pin.address) + '</div>' : '') +
+        '<div style="font-size:0.69rem;color:#e8c963;margin-top:4px;">' +
+          escHtml(pin.locality || pin.city || '') + (pin.pincode ? ' · ' + escHtml(pin.pincode) : '') +
+        '</div>' +
+        '<div style="font-size:0.65rem;color:#64748b;font-family:monospace;margin-top:3px;">' +
+          Number(pin.lat).toFixed(5) + ', ' + Number(pin.lng).toFixed(5) + (pin.source ? ' (' + escHtml(pin.source) + ')' : '') +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:7px;font-size:0.72rem;font-weight:600;">' +
+          '<a href="' + escHtml(pin.url) + '" style="color:#e8c963;text-decoration:none;">Bookings →</a>' +
+          '<a href="' + gmaps + '" target="_blank" rel="noopener" style="color:#7dd3fc;text-decoration:none;">Google Maps ↗</a>' +
+        '</div>' +
+      '</div>';
+    m.bindPopup(popup);
+    m.addTo(navPinLayer);
+    navPinById[pin.id] = m;
+  }
 
-            circle.on('click', function() {
-                filterByArea(item.area, item.lat, item.lng);
-            });
-
-            circleList.push(circle);
-            markers[item.area] = { circle: circle, lat: item.lat, lng: item.lng };
+  function locateOneNavCustomer(cid, btn) {
+    if (btn) btn.disabled = true;
+    showNavToast('Locating exact coordinates with AI…', 6000);
+    fetch('/api/customers/' + NAV_SYSTEM + '/' + encodeURIComponent(cid) + '/geocode', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (btn) btn.disabled = false;
+      if (!data.success || !data.geo) { showNavToast(data.error || 'Could not locate address'); return; }
+      var g = data.geo;
+      var row = document.getElementById('nc-row-' + cid);
+      if (row) {
+        row.setAttribute('data-prec', g.precision);
+        if (g.locality) row.setAttribute('data-locality', g.locality.toLowerCase());
+        var cell = row.querySelector('.geo-cell');
+        if (cell) {
+          cell.innerHTML =
+            '<span class="nc-geo-pill nc-geo-' + escHtml(g.precision) + '" onclick="focusNavPin(\'' + escHtml(cid) + '\',' + g.lat + ',' + g.lng + ')">' +
+              '<span class="nc-dot nc-dot-' + escHtml(g.precision) + '"></span>' + escHtml(g.precision) +
+            '</span>' +
+            '<span class="nc-coord-txt">' + Number(g.lat).toFixed(4) + ', ' + Number(g.lng).toFixed(4) + '</span>';
+        }
+        var dItem = navRows.find(function(x) { return x.el === row; });
+        if (dItem) { dItem.prec = g.precision; dItem.loc = (g.locality || dItem.loc).toLowerCase(); }
+        addOrUpdateNavPin({
+          id: cid, name: row.dataset.name, mobile: row.dataset.mobile,
+          address: row.dataset.address, locality: g.locality || row.dataset.locality,
+          city: g.city || 'Ahmedabad', pincode: g.pincode || '',
+          lat: g.lat, lng: g.lng, precision: g.precision,
+          source: g.source, confidence: g.confidence,
+          url: '/navaratri_booking?mobile=' + encodeURIComponent(row.dataset.mobile || '')
         });
+        focusNavPin(cid, g.lat, g.lng);
+      }
+      showNavToast('Located (' + g.precision.toUpperCase() + '): ' + (g.locality || g.city) + ' [' + g.source + ']', 3500);
+    })
+    .catch(function() { if (btn) btn.disabled = false; showNavToast('Geocoding request failed'); });
+  }
 
-        if (circleList.length > 0) {
-            var group = L.featureGroup(circleList);
-            map.fitBounds(group.getBounds().pad(0.12));
-        }
-    }
-});
+  function runNavBatchAiGeocode() {
+    var btn = document.getElementById('btnNavBatchGeo');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Locating…'; }
+    showNavToast('AI is resolving exact/area coordinates for up to 20 customers…', 15000);
+    fetch('/api/customers/ai-geocode', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system: NAV_SYSTEM, limit: 20, only_missing: true })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-crosshair"></i> AI Locate All'; }
+      if (!data.success) { showNavToast(data.error || 'AI Locate failed'); return; }
+      var s = data.stats || {};
+      showNavToast('Done: ' + s.exact + ' exact, ' + s.area + ' area, ' + s.city + ' city (' + s.failed + ' skipped). Refreshing…', 4000);
+      setTimeout(function() { window.location.reload(); }, 1300);
+    })
+    .catch(function() {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-crosshair"></i> AI Locate All'; }
+      showNavToast('Batch AI Locate failed');
+    });
+  }
 
-function filterByArea(areaName, lat, lng) {
-    if (map && lat && lng) {
-        map.flyTo([lat, lng], 14, { animate: true, duration: 1.2 });
-    }
-
-    var banner = document.getElementById('active-map-filter-banner');
-    var localityLabel = document.getElementById('filter-locality-name');
-    if (banner && localityLabel) {
-        localityLabel.innerText = areaName;
-        banner.style.display = 'flex';
-    }
-
-    var areaLower = areaName.trim().toLowerCase();
-    var rows = document.querySelectorAll('.cust-row');
-    var visibleCount = 0;
-
-    rows.forEach(function(row) {
-        var rowLoc = (row.getAttribute('data-locality') || '').trim().toLowerCase();
-        if (rowLoc === areaLower) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('#nav-loc-list .nc-loc-item').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        filterByArea(btn.getAttribute('data-area'), parseFloat(btn.getAttribute('data-lat')), parseFloat(btn.getAttribute('data-lng')));
+      });
     });
 
-    document.getElementById('custTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function clearMapFilter() {
-    var banner = document.getElementById('active-map-filter-banner');
-    if (banner) banner.style.display = 'none';
-
-    var rows = document.querySelectorAll('.cust-row');
-    rows.forEach(function(row) { row.style.display = ''; });
-
-    if (map && mapData && mapData.length > 0) {
-        var circleList = [];
-        for (var key in markers) {
-            circleList.push(markers[key].circle);
-        }
-        if (circleList.length > 0) {
-            map.fitBounds(L.featureGroup(circleList).getBounds().pad(0.12));
-        }
+    if (typeof L === 'undefined') {
+      document.getElementById('nav-map-fallback').style.display = 'flex';
+      return;
     }
-}
+
+    navMap = L.map('customer-map', { zoomControl: true }).setView([23.0225, 72.5714], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(navMap);
+
+    navAreaLayer = L.layerGroup().addTo(navMap);
+    navPinLayer = L.layerGroup().addTo(navMap);
+
+    var maxNavAreaCnt = 1;
+    mapData.forEach(function(it) { if ((it.count || 0) > maxNavAreaCnt) maxNavAreaCnt = it.count; });
+    function navAreaDensityStyle(count) {
+      var c = Math.max(0, count || 0);
+      var t = maxNavAreaCnt > 1 ? Math.log(1 + c) / Math.log(1 + maxNavAreaCnt) : 1;
+      t = Math.max(0, Math.min(1, t));
+      var stops = [
+        [0.0,  [56, 189, 248]],
+        [0.38, [234, 179, 8]],
+        [0.70, [249, 115, 22]],
+        [1.0,  [239, 68, 68]]
+      ];
+      var s0 = stops[0], s1 = stops[stops.length - 1];
+      for (var i = 0; i < stops.length - 1; i++) {
+        if (t >= stops[i][0] && t <= stops[i + 1][0]) { s0 = stops[i]; s1 = stops[i + 1]; break; }
+      }
+      var f = (s1[0] - s0[0]) > 0 ? (t - s0[0]) / (s1[0] - s0[0]) : 0;
+      var r = Math.round(s0[1][0] + (s1[1][0] - s0[1][0]) * f);
+      var g = Math.round(s0[1][1] + (s1[1][1] - s0[1][1]) * f);
+      var b = Math.round(s0[1][2] + (s1[1][2] - s0[1][2]) * f);
+      var hex = 'rgb(' + r + ',' + g + ',' + b + ')';
+      return { color: hex, fillColor: hex, fillOpacity: +(0.22 + t * 0.30).toFixed(2), weight: 1.5 };
+    }
+
+    mapData.forEach(function(item) {
+      if (item.lat == null || item.lng == null) return;
+      var st = navAreaDensityStyle(item.count);
+      var circle = L.circle([item.lat, item.lng], {
+        color: st.color, weight: st.weight, fillColor: st.fillColor, fillOpacity: st.fillOpacity,
+        radius: 420
+      }).addTo(navAreaLayer);
+      circle.bindTooltip(
+        '<strong>' + escHtml(item.area) + '</strong><br>' + (item.count || 0) + ' customers' + (item.percentage != null ? ' (' + item.percentage + '%)' : ''),
+        { direction: 'top', opacity: 0.94 }
+      );
+      circle.on('click', function() { filterByArea(item.area, item.lat, item.lng); });
+    });
+
+    navCustomerPins.forEach(addOrUpdateNavPin);
+    resetNavMapView();
+    setTimeout(function() { if (navMap) navMap.invalidateSize(); }, 250);
+    window.addEventListener('resize', function() { if (navMap) navMap.invalidateSize(); });
+  });
 </script>
 {% endblock %}
