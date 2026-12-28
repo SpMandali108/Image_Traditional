@@ -1,0 +1,842 @@
+{% if insights and insights.summary %}
+{% set sm = insights.summary %}
+{% set is_fancy = (ci_system == 'fancy') %}
+{% set loc_coords = {} %}
+{% for ml in (map_localities or []) %}
+  {% set _ = loc_coords.update({ml.area: [ml.lat, ml.lng]}) %}
+{% endfor %}
+
+<style>
+  .ci-wrap {
+    margin: 14px 0 18px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  .ci-section-head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ci-section-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.92rem; font-weight: 800; letter-spacing: 0.01em; color: #f8fafc; margin: 0;
+  }
+  .ci-badge {
+    font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.38); color: #f3d77b;
+  }
+  .ci-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ci-btn {
+    height: 28px; padding: 0 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.85); color: #e2e8f0;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s ease;
+  }
+  .ci-btn:hover { border-color: rgba(212,175,55,0.55); color: #f8fafc; background: rgba(30,41,59,0.95); }
+  .ci-btn.active { background: rgba(212,175,55,0.2); border-color: #d4af37; color: #fde68a; }
+
+  /* Tabs */
+  .ci-tabs {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    background: rgba(7,11,20,0.75); border: 1px solid rgba(148,163,184,0.14);
+    border-radius: 8px; padding: 3px; margin-bottom: 12px; width: fit-content; max-width: 100%;
+  }
+  .ci-tab {
+    height: 28px; padding: 0 11px; border-radius: 6px; border: none; background: transparent;
+    color: #94a3b8; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .ci-tab:hover { color: #e2e8f0; }
+  .ci-tab.active { background: rgba(212,175,55,0.18); color: #f5d878; box-shadow: inset 0 0 0 1px rgba(212,175,55,0.4); }
+  .ci-pane { display: none; }
+  .ci-pane.active { display: block; }
+
+  /* Executive KPI strip */
+  .ci-kpis {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
+  }
+  .ci-kpi {
+    background: #0d1424; border: 1px solid rgba(148,163,184,0.14); border-radius: 9px;
+    padding: 9px 11px; min-width: 0; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .ci-kpi-lbl {
+    font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #94a3b8; white-space: normal; line-height: 1.25;
+  }
+  .ci-kpi-val {
+    font-size: 1.06rem; font-weight: 800; color: #f8fafc; margin-top: 2px;
+    font-variant-numeric: tabular-nums; white-space: normal; line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .ci-kpi-val.gold { color: #f3d77b; }
+  .ci-kpi-val.green { color: #34d399; }
+  .ci-kpi-val.sky { color: #38bdf8; }
+  .ci-kpi-sub {
+    font-size: 0.65rem; color: #64748b; margin-top: 2px;
+    white-space: normal; line-height: 1.3; overflow-wrap: anywhere;
+  }
+
+  /* Winner highlight row */
+  .ci-winners {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
+  }
+  .ci-winner {
+    background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(13,20,36,0.96));
+    border: 1px solid rgba(212,175,55,0.18); border-radius: 9px; padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer;
+    overflow-wrap: anywhere; word-break: break-word;
+    transition: border-color 0.14s ease;
+  }
+  .ci-winner:hover { border-color: rgba(212,175,55,0.55); }
+  .ci-winner-k { font-size: 0.61rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #d4af37; line-height: 1.25; }
+  .ci-winner-n { font-size: 0.86rem; font-weight: 800; color: #f8fafc; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
+  .ci-winner-s { font-size: 0.67rem; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: normal; line-height: 1.3; }
+
+  /* Card */
+  .ci-card {
+    background: #0d1424; border: 1px solid rgba(148,163,184,0.14); border-radius: 10px; overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .ci-card-head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 9px 12px; border-bottom: 1px solid rgba(148,163,184,0.12); background: rgba(7,11,20,0.45);
+  }
+  .ci-card-title { font-size: 0.78rem; font-weight: 800; color: #f1f5f9; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .ci-card-sub { font-size: 0.67rem; color: #64748b; }
+  .ci-card-body { padding: 10px 12px; }
+
+  .ci-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ci-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+  /* Search input */
+  .ci-input {
+    height: 28px; width: 190px; padding: 0 9px; border-radius: 6px;
+    border: 1px solid rgba(148,163,184,0.22); background: #070b14; color: #f8fafc;
+    font-size: 0.72rem; outline: none;
+  }
+  .ci-input:focus { border-color: #d4af37; }
+
+  /* Data Table */
+  .ci-table-wrap { overflow-x: auto; max-height: 430px; overflow-y: auto; }
+  .ci-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+  .ci-table thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: #09101f; color: #94a3b8; font-size: 0.62rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 9px;
+    border-bottom: 1px solid rgba(148,163,184,0.16); text-align: left; white-space: nowrap;
+    user-select: none;
+  }
+  .ci-table thead th.sortable { cursor: pointer; }
+  .ci-table thead th.sortable:hover { color: #fde68a; }
+  .ci-table thead th.num, .ci-table tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ci-table tbody td {
+    padding: 7px 9px; border-bottom: 1px solid rgba(148,163,184,0.08);
+    color: #e2e8f0; white-space: nowrap;
+  }
+  .ci-table tbody tr:hover { background: rgba(212,175,55,0.06); }
+  .ci-loc-btn {
+    border: none; background: transparent; color: #f8fafc; font-weight: 700;
+    font-size: 0.74rem; padding: 0; cursor: pointer; text-align: left;
+  }
+  .ci-loc-btn:hover { color: #f3d77b; text-decoration: underline; }
+  .ci-tier {
+    display: inline-block; font-size: 0.59rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px;
+  }
+  .ci-tier-Elite { background: rgba(212,175,55,0.18); color: #fde68a; border: 1px solid rgba(212,175,55,0.45); }
+  .ci-tier-Strong { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+  .ci-tier-Growing { background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+  .ci-tier-Emerging { background: rgba(100,116,139,0.18); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.35); }
+
+  /* Bar rows */
+  .ci-bars { display: flex; flex-direction: column; gap: 6px; }
+  .ci-bar-row { display: grid; grid-template-columns: 120px 1fr 84px; align-items: center; gap: 8px; font-size: 0.71rem; }
+  .ci-bar-lbl { color: #e2e8f0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-bar-track { height: 8px; border-radius: 999px; background: rgba(148,163,184,0.12); overflow: hidden; }
+  .ci-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d4af37, #f5d878); }
+  .ci-bar-fill.green { background: linear-gradient(90deg, #059669, #34d399); }
+  .ci-bar-fill.sky { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .ci-bar-fill.orange { background: linear-gradient(90deg, #ea580c, #fb923c); }
+  .ci-bar-val { text-align: right; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .ci-mini-bar { display: inline-block; width: 42px; height: 5px; border-radius: 999px; background: rgba(148,163,184,0.15); overflow: hidden; vertical-align: middle; margin-left: 5px; }
+  .ci-mini-bar > i { display: block; height: 100%; background: #d4af37; }
+
+  /* Column chart (monthly / DOW) */
+  .ci-col-chart {
+    display: flex; align-items: flex-end; gap: 6px; height: 138px; padding-top: 16px;
+  }
+  .ci-col {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    height: 100%; min-width: 0;
+  }
+  .ci-col-val { font-size: 0.59rem; color: #94a3b8; margin-bottom: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ci-col-bar {
+    width: 100%; max-width: 34px; border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg, #f3d77b 0%, rgba(212,175,55,0.4) 100%);
+    min-height: 2px; transition: height 0.2s ease;
+  }
+  .ci-col-bar.sky { background: linear-gradient(180deg, #38bdf8 0%, rgba(56,189,248,0.35) 100%); }
+  .ci-col-lbl { font-size: 0.63rem; color: #cbd5e1; margin-top: 5px; font-weight: 600; }
+
+  /* Segments */
+  .ci-seg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ci-seg-card {
+    background: rgba(7,11,20,0.65); border: 1px solid rgba(148,163,184,0.14); border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .ci-seg-name { font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .ci-seg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .ci-seg-val { font-size: 1.02rem; font-weight: 800; color: #f8fafc; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .ci-seg-sub { font-size: 0.65rem; color: #94a3b8; margin-top: 1px; }
+
+  .ci-recency-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .ci-rec-box {
+    background: rgba(15,23,42,0.7); border: 1px solid rgba(148,163,184,0.12); border-radius: 7px;
+    padding: 7px 8px; text-align: center;
+  }
+  .ci-rec-val { font-size: 0.92rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .ci-rec-lbl { font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1px; }
+
+  .ci-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ci-chip {
+    font-size: 0.69rem; padding: 4px 8px; border-radius: 6px;
+    background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.16); color: #e2e8f0;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .ci-chip strong { color: #f3d77b; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 1120px) {
+    .ci-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ci-winners, .ci-seg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ci-grid-2, .ci-grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .ci-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ci-winners, .ci-seg-grid, .ci-recency-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ci-bar-row { grid-template-columns: 95px 1fr 72px; }
+  }
+</style>
+
+<section class="ci-wrap" id="customers-localities">
+  <div id="ci-analytics-root">
+  <div class="ci-section-head">
+    <h2 class="ci-section-title">
+      <span>Customer &amp; Locality Intelligence</span>
+      <span class="ci-badge">{{ sm.cycles_count }} cycle{% if sm.cycles_count != 1 %}s{% endif %} · {{ sm.total_bookings }} bookings</span>
+      {% if sm.active_cycle_name %}<span class="ci-card-sub">Active: {{ sm.active_cycle_name }}</span>{% endif %}
+    </h2>
+    <div class="ci-actions">
+      <button type="button" class="ci-btn" onclick="ciExportLocalitiesCSV()">Export Localities CSV</button>
+      <button type="button" class="ci-btn" onclick="ciToggleCollapse(this)" id="ciCollapseBtn">Hide Insights</button>
+    </div>
+  </div>
+
+  <div id="ci-body-content">
+    <!-- 6-KPI Executive Metrics Strip -->
+    <div class="ci-kpis">
+      <div class="ci-kpi">
+        <div class="ci-kpi-lbl">Total Revenue</div>
+        <div class="ci-kpi-val gold">₹{{ "{:,.0f}".format(sm.total_revenue) }}</div>
+        <div class="ci-kpi-sub">{{ sm.total_items }} costumes rented</div>
+      </div>
+      <div class="ci-kpi">
+        <div class="ci-kpi-lbl">Avg Spend / Buyer</div>
+        <div class="ci-kpi-val">₹{{ "{:,.0f}".format(sm.avg_spend_per_buyer) }}</div>
+        <div class="ci-kpi-sub">₹{{ "{:,.0f}".format(sm.avg_spend_per_profile) }} per profile</div>
+      </div>
+      <div class="ci-kpi">
+        <div class="ci-kpi-lbl">Avg Order Value</div>
+        <div class="ci-kpi-val sky">₹{{ "{:,.0f}".format(sm.aov) }}</div>
+        <div class="ci-kpi-sub">{{ sm.avg_items_per_booking }} items / booking</div>
+      </div>
+      <div class="ci-kpi">
+        <div class="ci-kpi-lbl">Repeat Rate</div>
+        <div class="ci-kpi-val green">{{ sm.repeat_rate }}%</div>
+        <div class="ci-kpi-sub">{{ sm.repeat_customers }} repeat · {{ sm.multi_cycle_customers }} multi-cycle</div>
+      </div>
+      <div class="ci-kpi">
+        <div class="ci-kpi-lbl">Active vs Dormant</div>
+        <div class="ci-kpi-val">{{ sm.active_cycle_customers }} <span style="font-size:0.72rem;color:#64748b;">/ {{ sm.dormant_customers }}</span></div>
+        <div class="ci-kpi-sub">{{ sm.lead_customers }} profiles w/o booking</div>
+      </div>
+      <div class="ci-kpi">
+        <div class="ci-kpi-lbl">Pareto Concentration</div>
+        <div class="ci-kpi-val gold">{{ sm.top10_cust_rev_share }}%</div>
+        <div class="ci-kpi-sub">Top 10% ({{ sm.top10_cust_count }}) · Top 5 areas: {{ sm.top5_locality_rev_share }}%</div>
+      </div>
+    </div>
+
+    <!-- Top Locality Winners -->
+    <div class="ci-winners">
+      <div class="ci-winner" {% if sm.top_rev_loc %}onclick="ciJumpToLocality('{{ sm.top_rev_loc.locality|e }}')"{% endif %}>
+        <span class="ci-winner-k">Top Revenue Locality</span>
+        <span class="ci-winner-n">{{ sm.top_rev_loc.locality if sm.top_rev_loc else '—' }}</span>
+        <span class="ci-winner-s">{% if sm.top_rev_loc %}₹{{ "{:,.0f}".format(sm.top_rev_loc.revenue) }} ({{ sm.top_rev_loc.revenue_share }}% share · {{ sm.top_rev_loc.bookings }} bookings){% else %}—{% endif %}</span>
+      </div>
+      <div class="ci-winner" {% if sm.top_avg_loc %}onclick="ciJumpToLocality('{{ sm.top_avg_loc.locality|e }}')"{% endif %}>
+        <span class="ci-winner-k">Highest Avg Spend Locality</span>
+        <span class="ci-winner-n">{{ sm.top_avg_loc.locality if sm.top_avg_loc else '—' }}</span>
+        <span class="ci-winner-s">{% if sm.top_avg_loc %}₹{{ "{:,.0f}".format(sm.top_avg_loc.avg_spend) }}/buyer · AOV ₹{{ "{:,.0f}".format(sm.top_avg_loc.aov) }} (min 3 buyers){% else %}—{% endif %}</span>
+      </div>
+      <div class="ci-winner" {% if sm.top_repeat_loc %}onclick="ciJumpToLocality('{{ sm.top_repeat_loc.locality|e }}')"{% endif %}>
+        <span class="ci-winner-k">Most Loyal Locality</span>
+        <span class="ci-winner-n">{{ sm.top_repeat_loc.locality if sm.top_repeat_loc else '—' }}</span>
+        <span class="ci-winner-s">{% if sm.top_repeat_loc %}{{ sm.top_repeat_loc.repeat_rate }}% repeat · {{ sm.top_repeat_loc.bookings_per_customer }} bkgs/cust{% else %}—{% endif %}</span>
+      </div>
+      <div class="ci-winner" {% if sm.top_vol_loc %}onclick="ciJumpToLocality('{{ sm.top_vol_loc.locality|e }}')"{% endif %}>
+        <span class="ci-winner-k">{% if is_fancy %}Top School / Area Volume{% else %}Top Group / Area Volume{% endif %}</span>
+        <span class="ci-winner-n">{{ sm.top_vol_loc.locality if sm.top_vol_loc else '—' }}</span>
+        <span class="ci-winner-s">
+          {% if sm.top_vol_loc %}{{ sm.top_vol_loc.customers }} customers{% endif %}
+          {% if is_fancy and sm.top_school %} · {{ sm.top_school.name[:24] }}{% elif (not is_fancy) and sm.top_group %} · {{ sm.top_group.name[:24] }}{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="ci-tabs" role="tablist">
+      <button type="button" class="ci-tab active" onclick="ciSwitchTab('localities', this)">Localities ({{ insights.localities|length }})</button>
+      <button type="button" class="ci-tab" onclick="ciSwitchTab('trends', this)">Trends &amp; Cycles</button>
+      <button type="button" class="ci-tab" onclick="ciSwitchTab('segments', this)">Segments &amp; Spend</button>
+      <button type="button" class="ci-tab" onclick="ciSwitchTab('catalog', this)">{% if is_fancy %}Costumes &amp; Schools{% else %}Groups, Refs &amp; Peaks{% endif %}</button>
+      <button type="button" class="ci-tab" onclick="ciSwitchTab('topcust', this)">Top Customers</button>
+    </div>
+
+    <!-- TAB 1: LOCALITY INTELLIGENCE -->
+    <div class="ci-pane active" id="ci-pane-localities">
+      <div class="ci-card">
+        <div class="ci-card-head">
+          <div>
+            <h3 class="ci-card-title">Top 10 Localities Comparison</h3>
+            <span class="ci-card-sub">Switch metric to compare revenue, avg spend, bookings, customers, and repeat loyalty</span>
+          </div>
+          <div class="ci-actions" id="ci-loc-metric-btns">
+            <button type="button" class="ci-btn active" onclick="ciRenderLocChart('revenue', this)">Total Spend</button>
+            <button type="button" class="ci-btn" onclick="ciRenderLocChart('avg_spend', this)">Avg Spend</button>
+            <button type="button" class="ci-btn" onclick="ciRenderLocChart('bookings', this)">Bookings</button>
+            <button type="button" class="ci-btn" onclick="ciRenderLocChart('customers', this)">Customers</button>
+            <button type="button" class="ci-btn" onclick="ciRenderLocChart('repeat_rate', this)">Repeat %</button>
+          </div>
+        </div>
+        <div class="ci-card-body">
+          <div class="ci-bars" id="ci-loc-chart-bars"></div>
+        </div>
+      </div>
+
+      <div class="ci-card">
+        <div class="ci-card-head">
+          <div>
+            <h3 class="ci-card-title">Full Locality Breakdown Table</h3>
+            <span class="ci-card-sub">Click any column header to sort · Click a locality name to filter map &amp; customer list</span>
+          </div>
+          <div class="ci-actions">
+            <input type="text" class="ci-input" id="ci-loc-search" placeholder="Filter localities…" oninput="ciFilterLocTable()">
+          </div>
+        </div>
+        <div class="ci-table-wrap">
+          <table class="ci-table" id="ci-loc-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="sortable" data-key="locality" data-type="str">Locality ⇅</th>
+                <th>Tier</th>
+                <th class="sortable num" data-key="customers" data-type="num">Cust ⇅</th>
+                <th class="sortable num" data-key="active_customers" data-type="num">Buyers ⇅</th>
+                <th class="sortable num" data-key="bookings" data-type="num">Bookings ⇅</th>
+                <th class="sortable num" data-key="bookings_per_customer" data-type="num">Bkg/Cust ⇅</th>
+                <th class="sortable num" data-key="revenue" data-type="num">Total Spend ⇅</th>
+                <th class="sortable num" data-key="revenue_share" data-type="num">Rev % ⇅</th>
+                <th class="sortable num" data-key="avg_spend" data-type="num">Avg Spend ⇅</th>
+                <th class="sortable num" data-key="aov" data-type="num">AOV ⇅</th>
+                <th class="sortable num" data-key="max_order" data-type="num">Max Order ⇅</th>
+                <th class="sortable num" data-key="repeat_rate" data-type="num">Repeat % ⇅</th>
+                <th class="sortable num" data-key="items" data-type="num">Items ⇅</th>
+                <th class="sortable num" data-key="pin_pct" data-type="num">Exact Pin % ⇅</th>
+                <th>{% if is_fancy %}Top Category{% else %}Top Group{% endif %}</th>
+                <th>{% if is_fancy %}Top School{% else %}Top Ref{% endif %}</th>
+              </tr>
+            </thead>
+            <tbody id="ci-loc-tbody">
+              {% for r in insights.localities %}
+                <tr data-search="{{ (r.locality ~ ' ' ~ r.top_category ~ ' ' ~ r.top_school ~ ' ' ~ r.top_group ~ ' ' ~ r.top_reference)|lower }}"
+                    data-locality="{{ r.locality }}"
+                    data-customers="{{ r.customers }}"
+                    data-active_customers="{{ r.active_customers }}"
+                    data-bookings="{{ r.bookings }}"
+                    data-bookings_per_customer="{{ r.bookings_per_customer }}"
+                    data-revenue="{{ r.revenue }}"
+                    data-revenue_share="{{ r.revenue_share }}"
+                    data-avg_spend="{{ r.avg_spend }}"
+                    data-aov="{{ r.aov }}"
+                    data-max_order="{{ r.max_order }}"
+                    data-repeat_rate="{{ r.repeat_rate }}"
+                    data-items="{{ r.items }}"
+                    data-pin_pct="{{ r.pin_pct }}">
+                  <td style="color:#64748b;">{{ loop.index }}</td>
+                  <td>
+                    <button type="button" class="ci-loc-btn" onclick="ciJumpToLocality('{{ r.locality|e }}')">{{ r.locality }}</button>
+                  </td>
+                  <td><span class="ci-tier ci-tier-{{ r.tier }}">{{ r.tier }}</span></td>
+                  <td class="num">{{ r.customers }} <span style="color:#64748b;font-size:0.64rem;">({{ r.customer_share }}%)</span></td>
+                  <td class="num">{{ r.active_customers }}</td>
+                  <td class="num">{{ r.bookings }}</td>
+                  <td class="num">{{ "%.2f"|format(r.bookings_per_customer) }}</td>
+                  <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(r.revenue) }}</td>
+                  <td class="num">{{ r.revenue_share }}%<span class="ci-mini-bar"><i style="width:{{ [100, r.revenue_share * 2.5]|min }}%;"></i></span></td>
+                  <td class="num">₹{{ "{:,.0f}".format(r.avg_spend) }}</td>
+                  <td class="num">₹{{ "{:,.0f}".format(r.aov) }}</td>
+                  <td class="num">₹{{ "{:,.0f}".format(r.max_order) }}</td>
+                  <td class="num" style="color:{% if r.repeat_rate >= 30 %}#34d399{% elif r.repeat_rate >= 15 %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.repeat_rate }}%</td>
+                  <td class="num">{{ r.items }}</td>
+                  <td class="num">{{ r.pin_pct }}%</td>
+                  <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;" title="{{ r.top_category if is_fancy else r.top_group }}">{{ r.top_category if is_fancy else r.top_group }}</td>
+                  <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;" title="{{ r.top_school if is_fancy else r.top_reference }}">{{ r.top_school if is_fancy else r.top_reference }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TRENDS & CYCLES -->
+    <div class="ci-pane" id="ci-pane-trends">
+      <div class="ci-card">
+        <div class="ci-card-head">
+          <h3 class="ci-card-title">Cycle-over-Cycle Performance</h3>
+          <span class="ci-card-sub">New vs returning customers, bookings, revenue, and average order value</span>
+        </div>
+        <div class="ci-table-wrap">
+          <table class="ci-table">
+            <thead>
+              <tr>
+                <th>Cycle</th>
+                <th>Status</th>
+                <th class="num">Bookings</th>
+                <th class="num">Unique Cust</th>
+                <th class="num">New</th>
+                <th class="num">Returning</th>
+                <th class="num">Items</th>
+                <th class="num">Revenue</th>
+                <th class="num">AOV</th>
+                <th class="num">Avg/Cust</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cy in insights.cycles %}
+                <tr>
+                  <td style="font-weight:700;color:#f8fafc;">{{ cy.name }}</td>
+                  <td><span class="ci-tier {% if cy.status == 'active' %}ci-tier-Strong{% else %}ci-tier-Emerging{% endif %}">{{ cy.status }}</span></td>
+                  <td class="num">{{ cy.bookings }}</td>
+                  <td class="num">{{ cy.customers }}</td>
+                  <td class="num" style="color:#38bdf8;">{{ cy.new_customers }}</td>
+                  <td class="num" style="color:#34d399;">{{ cy.returning_customers }}</td>
+                  <td class="num">{{ cy.items }}</td>
+                  <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(cy.revenue) }}</td>
+                  <td class="num">₹{{ "{:,.0f}".format(cy.aov) }}</td>
+                  <td class="num">₹{{ "{:,.0f}".format(cy.avg_per_customer) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ci-grid-2">
+        <div class="ci-card">
+          <div class="ci-card-head">
+            <h3 class="ci-card-title">Monthly Seasonality (Bookings)</h3>
+            <span class="ci-card-sub">All cycles combined</span>
+          </div>
+          <div class="ci-card-body">
+            {% set max_mb = (insights.monthly|map(attribute='bookings')|max) or 1 %}
+            <div class="ci-col-chart">
+              {% for m in insights.monthly %}
+                <div class="ci-col" title="{{ m.month }}: {{ m.bookings }} bookings, ₹{{ '{:,.0f}'.format(m.revenue) }}">
+                  <span class="ci-col-val">{{ m.bookings if m.bookings else '' }}</span>
+                  <div class="ci-col-bar" style="height:{{ (m.bookings / max_mb * 100)|round(1) }}%;"></div>
+                  <span class="ci-col-lbl">{{ m.month }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="ci-card">
+          <div class="ci-card-head">
+            <h3 class="ci-card-title">Day-of-Week Demand (Bookings)</h3>
+            <span class="ci-card-sub">Busiest booking days</span>
+          </div>
+          <div class="ci-card-body">
+            {% set max_db = (insights.dow|map(attribute='bookings')|max) or 1 %}
+            <div class="ci-col-chart">
+              {% for d in insights.dow %}
+                <div class="ci-col" title="{{ d.day }}: {{ d.bookings }} bookings, ₹{{ '{:,.0f}'.format(d.revenue) }}">
+                  <span class="ci-col-val">{{ d.bookings if d.bookings else '' }}</span>
+                  <div class="ci-col-bar sky" style="height:{{ (d.bookings / max_db * 100)|round(1) }}%;"></div>
+                  <span class="ci-col-lbl">{{ d.day }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SEGMENTS & SPEND DISTRIBUTION -->
+    <div class="ci-pane" id="ci-pane-segments">
+      <div class="ci-card">
+        <div class="ci-card-head">
+          <h3 class="ci-card-title">Customer Value Segments (RFM-Style)</h3>
+          <span class="ci-card-sub">Unlinked bookings: {{ sm.unlinked_bookings }} (₹{{ "{:,.0f}".format(sm.unlinked_revenue) }})</span>
+        </div>
+        <div class="ci-card-body">
+          <div class="ci-seg-grid">
+            {% for sg in insights.segments %}
+              <div class="ci-seg-card">
+                <div class="ci-seg-name" style="color:{{ sg.color }};"><span class="ci-seg-dot" style="background:{{ sg.color }};"></span>{{ sg.label }}</div>
+                <div class="ci-seg-val">{{ sg.customers }} <span style="font-size:0.7rem;color:#64748b;">({{ sg.pct_customers }}%)</span></div>
+                <div class="ci-seg-sub">₹{{ "{:,.0f}".format(sg.revenue) }} · {{ sg.pct_revenue }}% rev</div>
+                <div class="ci-seg-sub" style="color:#64748b;">{{ sg.desc }}</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="ci-recency-row">
+            <div class="ci-rec-box"><div class="ci-rec-val" style="color:#34d399;">{{ insights.recency.d90 }}</div><div class="ci-rec-lbl">Last 90 days</div></div>
+            <div class="ci-rec-box"><div class="ci-rec-val" style="color:#38bdf8;">{{ insights.recency.d180 }}</div><div class="ci-rec-lbl">91–180 days</div></div>
+            <div class="ci-rec-box"><div class="ci-rec-val" style="color:#fde68a;">{{ insights.recency.d365 }}</div><div class="ci-rec-lbl">181–365 days</div></div>
+            <div class="ci-rec-box"><div class="ci-rec-val" style="color:#fb923c;">{{ insights.recency.older }}</div><div class="ci-rec-lbl">Over 1 year</div></div>
+            <div class="ci-rec-box"><div class="ci-rec-val" style="color:#94a3b8;">{{ insights.recency.never }}</div><div class="ci-rec-lbl">No Booking</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ci-card">
+        <div class="ci-card-head">
+          <h3 class="ci-card-title">Customer Lifetime Spend Distribution</h3>
+          <span class="ci-card-sub">Share of buying customers &amp; revenue per spend band</span>
+        </div>
+        <div class="ci-card-body">
+          <div class="ci-bars">
+            {% for b in insights.spend_buckets %}
+              <div class="ci-bar-row" style="grid-template-columns:110px 1fr 165px;">
+                <span class="ci-bar-lbl">{{ b.label }}</span>
+                <div class="ci-bar-track"><div class="ci-bar-fill sky" style="width:{{ b.bar_pct }}%;"></div></div>
+                <span class="ci-bar-val">{{ b.customers }} ({{ b.pct_customers }}%) · ₹{{ "{:,.0f}".format(b.revenue) }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: CATALOG / SCHOOLS / GROUPS / REFERENCES -->
+    <div class="ci-pane" id="ci-pane-catalog">
+      {% if is_fancy %}
+      <div class="ci-grid-2">
+        <div class="ci-card">
+          <div class="ci-card-head">
+            <h3 class="ci-card-title">Top Costume Categories</h3>
+            <span class="ci-card-sub">By total revenue</span>
+          </div>
+          <div class="ci-card-body">
+            {% set max_cr = (insights.categories|map(attribute='revenue')|max) if insights.categories else 1 %}
+            <div class="ci-bars">
+              {% for c in insights.categories[:10] %}
+                <div class="ci-bar-row" style="grid-template-columns:125px 1fr 125px;">
+                  <span class="ci-bar-lbl" title="{{ c.name }}">{{ c.name }}</span>
+                  <div class="ci-bar-track"><div class="ci-bar-fill" style="width:{{ (c.revenue / (max_cr or 1) * 100)|round(1) }}%;"></div></div>
+                  <span class="ci-bar-val">₹{{ "{:,.0f}".format(c.revenue) }} · {{ c.qty }}</span>
+                </div>
+              {% else %}
+                <span class="ci-card-sub">No category data yet.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="ci-card">
+          <div class="ci-card-head">
+            <h3 class="ci-card-title">Top Schools</h3>
+            <span class="ci-card-sub">Customers, bookings &amp; revenue</span>
+          </div>
+          <div class="ci-table-wrap" style="max-height:290px;">
+            <table class="ci-table">
+              <thead><tr><th>School</th><th class="num">Cust</th><th class="num">Bkgs</th><th class="num">Spend</th><th class="num">Avg</th><th>Top Area</th></tr></thead>
+              <tbody>
+                {% for sc in insights.schools[:12] %}
+                  <tr>
+                    <td style="max-width:165px;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="{{ sc.name }}">{{ sc.name }}</td>
+                    <td class="num">{{ sc.customers }}</td>
+                    <td class="num">{{ sc.bookings }}</td>
+                    <td class="num" style="color:#f3d77b;">₹{{ "{:,.0f}".format(sc.revenue) }}</td>
+                    <td class="num">₹{{ "{:,.0f}".format(sc.avg_spend) }}</td>
+                    <td>{{ sc.top_locality }}</td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="6" style="color:#64748b;text-align:center;">No school data recorded.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      {% if insights.top_dresses %}
+      <div class="ci-card">
+        <div class="ci-card-head"><h3 class="ci-card-title">Most Requested Dresses (Line Items)</h3></div>
+        <div class="ci-card-body">
+          <div class="ci-chip-list">
+            {% for dr in insights.top_dresses %}<span class="ci-chip">{{ dr.name }} <strong>{{ dr.qty }}</strong></span>{% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% else %}
+      <div class="ci-grid-3">
+        <div class="ci-card">
+          <div class="ci-card-head"><h3 class="ci-card-title">Top Groups</h3><span class="ci-card-sub">By spend</span></div>
+          <div class="ci-table-wrap" style="max-height:290px;">
+            <table class="ci-table">
+              <thead><tr><th>Group</th><th class="num">Cust</th><th class="num">Spend</th></tr></thead>
+              <tbody>
+                {% for gr in insights.groups[:12] %}
+                  <tr>
+                    <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="{{ gr.name }}">{{ gr.name }}</td>
+                    <td class="num">{{ gr.customers }}</td>
+                    <td class="num" style="color:#f3d77b;">₹{{ "{:,.0f}".format(gr.revenue) }}</td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="3" style="color:#64748b;text-align:center;">No group data recorded.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="ci-card">
+          <div class="ci-card-head"><h3 class="ci-card-title">Peak Booking Dates</h3><span class="ci-card-sub">Costumes booked (dd-mm-yyyy)</span></div>
+          <div class="ci-card-body">
+            {% set max_nd = (insights.nav_peak_dates|map(attribute='qty')|max) if insights.nav_peak_dates else 1 %}
+            <div class="ci-bars">
+              {% for nd in insights.nav_peak_dates[:10] %}
+                <div class="ci-bar-row" style="grid-template-columns:86px 1fr 56px;">
+                  <span class="ci-bar-lbl">{{ nd.date }}</span>
+                  <div class="ci-bar-track"><div class="ci-bar-fill orange" style="width:{{ (nd.qty / (max_nd or 1) * 100)|round(1) }}%;"></div></div>
+                  <span class="ci-bar-val">{{ nd.qty }} pcs</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="ci-card">
+          <div class="ci-card-head"><h3 class="ci-card-title">Deposits &amp; Referrals</h3></div>
+          <div class="ci-card-body">
+            <div class="ci-card-sub" style="margin-bottom:6px;">Deposit Type Breakdown</div>
+            <div class="ci-bars" style="margin-bottom:12px;">
+              {% for dp in insights.deposits %}
+                <div class="ci-bar-row" style="grid-template-columns:108px 1fr 68px;">
+                  <span class="ci-bar-lbl">{{ dp.name }}</span>
+                  <div class="ci-bar-track"><div class="ci-bar-fill green" style="width:{{ dp.pct }}%;"></div></div>
+                  <span class="ci-bar-val">{{ dp.count }} ({{ dp.pct }}%)</span>
+                </div>
+              {% endfor %}
+            </div>
+            {% if insights.references %}
+              <div class="ci-card-sub" style="margin-bottom:6px;">Top Referral Sources</div>
+              <div class="ci-chip-list">
+                {% for rf in insights.references[:8] %}<span class="ci-chip">{{ rf.name }} <strong>₹{{ "{:,.0f}".format(rf.revenue) }}</strong></span>{% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- TAB 5: TOP CUSTOMERS -->
+    <div class="ci-pane" id="ci-pane-topcust">
+      <div class="ci-grid-2">
+        <div class="ci-card">
+          <div class="ci-card-head">
+            <h3 class="ci-card-title">Top 15 High-Value Customers</h3>
+            <span class="ci-card-sub">Highest lifetime spend</span>
+          </div>
+          <div class="ci-table-wrap" style="max-height:360px;">
+            <table class="ci-table">
+              <thead><tr><th>#</th><th>Customer</th><th>Locality</th><th class="num">Bkgs</th><th class="num">Spend</th><th class="num">Avg</th><th>Last</th></tr></thead>
+              <tbody>
+                {% for tc in insights.top_spenders %}
+                  <tr>
+                    <td style="color:#64748b;">{{ loop.index }}</td>
+                    <td><a href="{{ ci_profile_url }}{{ tc.mobile }}" style="color:#f8fafc;font-weight:700;text-decoration:none;">{{ tc.name }}</a></td>
+                    <td style="color:#94a3b8;">{{ tc.locality }}</td>
+                    <td class="num">{{ tc.bookings }}</td>
+                    <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(tc.spend) }}</td>
+                    <td class="num">₹{{ "{:,.0f}".format(tc.avg_spend) }}</td>
+                    <td style="color:#94a3b8;">{{ tc.last_date }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="ci-card">
+          <div class="ci-card-head">
+            <h3 class="ci-card-title">Top 15 Repeat Loyalists</h3>
+            <span class="ci-card-sub">Most bookings across all cycles</span>
+          </div>
+          <div class="ci-table-wrap" style="max-height:360px;">
+            <table class="ci-table">
+              <thead><tr><th>#</th><th>Customer</th><th>Locality</th><th class="num">Bkgs</th><th class="num">Cycles</th><th class="num">Spend</th><th>Last</th></tr></thead>
+              <tbody>
+                {% for tc in insights.top_repeaters %}
+                  <tr>
+                    <td style="color:#64748b;">{{ loop.index }}</td>
+                    <td><a href="{{ ci_profile_url }}{{ tc.mobile }}" style="color:#f8fafc;font-weight:700;text-decoration:none;">{{ tc.name }}</a></td>
+                    <td style="color:#94a3b8;">{{ tc.locality }}</td>
+                    <td class="num" style="color:#34d399;font-weight:700;">{{ tc.bookings }}</td>
+                    <td class="num">{{ tc.cycles }}</td>
+                    <td class="num" style="color:#f3d77b;">₹{{ "{:,.0f}".format(tc.spend) }}</td>
+                    <td style="color:#94a3b8;">{{ tc.last_date }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  var ciLocalities = {{ insights.localities|tojson|safe }};
+  var ciLocCoords = {{ loc_coords|tojson|safe }};
+  var ciFilterFnName = {{ (ci_filter_fn or '')|tojson }};
+  var ciCustomersUrl = {{ (ci_customers_url or '')|tojson }};
+  var ciSortState = { key: 'revenue', dir: 'desc' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fmtINR(n) {
+    return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  }
+
+  window.ciSwitchTab = function(pane, btn) {
+    document.querySelectorAll('#ci-analytics-root .ci-tab').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('#ci-analytics-root .ci-pane').forEach(function(p) { p.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    var el = document.getElementById('ci-pane-' + pane);
+    if (el) el.classList.add('active');
+  };
+
+  window.ciToggleCollapse = function(btn) {
+    var body = document.getElementById('ci-body-content');
+    if (!body) return;
+    var hidden = body.style.display === 'none';
+    body.style.display = hidden ? '' : 'none';
+    btn.textContent = hidden ? 'Hide Insights' : 'Show Insights';
+  };
+
+  window.ciJumpToLocality = function(locName) {
+    if (!locName || locName === 'Unmapped / Other') return;
+    if (ciCustomersUrl) {
+      window.location.href = ciCustomersUrl + '?area=' + encodeURIComponent(locName);
+      return;
+    }
+    var fn = window[ciFilterFnName];
+    var coords = ciLocCoords[locName];
+    if (typeof fn === 'function') {
+      fn(locName, coords ? coords[0] : NaN, coords ? coords[1] : NaN);
+      var mapEl = document.getElementById('fancy-customer-map') || document.getElementById('customer-map');
+      if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  window.ciRenderLocChart = function(metric, btn) {
+    if (btn) {
+      document.querySelectorAll('#ci-loc-metric-btns .ci-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    }
+    var box = document.getElementById('ci-loc-chart-bars');
+    if (!box) return;
+    var rows = ciLocalities.filter(function(r) {
+      if (r.is_unmapped) return false;
+      if ((metric === 'avg_spend' || metric === 'repeat_rate') && r.active_customers < 3) return false;
+      return true;
+    }).slice().sort(function(a, b) {
+      return (Number(b[metric]) || 0) - (Number(a[metric]) || 0);
+    }).slice(0, 10);
+    var maxV = 1;
+    rows.forEach(function(r) { if ((Number(r[metric]) || 0) > maxV) maxV = Number(r[metric]); });
+    var cls = metric === 'repeat_rate' ? 'green' : (metric === 'bookings' || metric === 'customers' ? 'sky' : (metric === 'avg_spend' ? 'orange' : ''));
+    box.innerHTML = rows.map(function(r) {
+      var v = Number(r[metric]) || 0;
+      var pct = Math.max(2, Math.round((v / maxV) * 100));
+      var lblVal = (metric === 'revenue' || metric === 'avg_spend') ? fmtINR(v) : (metric === 'repeat_rate' ? v.toFixed(1) + '%' : String(v));
+      return (
+        '<div class="ci-bar-row" style="cursor:pointer;" onclick="ciJumpToLocality(\'' + esc(r.locality).replace(/'/g, "\\'") + '\')">' +
+          '<span class="ci-bar-lbl" title="' + esc(r.locality) + '">' + esc(r.locality) + '</span>' +
+          '<div class="ci-bar-track"><div class="ci-bar-fill ' + cls + '" style="width:' + pct + '%;"></div></div>' +
+          '<span class="ci-bar-val">' + lblVal + '</span>' +
+        '</div>'
+      );
+    }).join('') || '<span class="ci-card-sub">No qualifying localities found.</span>';
+  };
+
+  window.ciFilterLocTable = function() {
+    var q = (document.getElementById('ci-loc-search').value || '').trim().toLowerCase();
+    document.querySelectorAll('#ci-loc-tbody tr').forEach(function(tr) {
+      var s = tr.getAttribute('data-search') || '';
+      tr.style.display = (!q || s.indexOf(q) !== -1) ? '' : 'none';
+    });
+  };
+
+  document.querySelectorAll('#ci-loc-table thead th.sortable').forEach(function(th) {
+    th.addEventListener('click', function() {
+      var key = th.getAttribute('data-key');
+      var type = th.getAttribute('data-type');
+      if (ciSortState.key === key) ciSortState.dir = ciSortState.dir === 'desc' ? 'asc' : 'desc';
+      else { ciSortState.key = key; ciSortState.dir = type === 'str' ? 'asc' : 'desc'; }
+      var tbody = document.getElementById('ci-loc-tbody');
+      var trs = Array.from(tbody.querySelectorAll('tr'));
+      trs.sort(function(a, b) {
+        var av = a.getAttribute('data-' + key) || '';
+        var bv = b.getAttribute('data-' + key) || '';
+        var cmp = type === 'num' ? (parseFloat(av) - parseFloat(bv)) : av.localeCompare(bv);
+        return ciSortState.dir === 'asc' ? cmp : -cmp;
+      });
+      trs.forEach(function(tr, idx) {
+        tr.children[0].textContent = idx + 1;
+        tbody.appendChild(tr);
+      });
+    });
+  });
+
+  window.ciExportLocalitiesCSV = function() {
+    var cols = [
+      'locality','tier','customers','customer_share','active_customers','bookings',
+      'bookings_per_customer','revenue','revenue_share','avg_spend','aov','max_order',
+      'repeat_rate','items','exact_pins','pin_pct','top_category','top_school','top_group','top_reference'
+    ];
+    var lines = [cols.join(',')];
+    ciLocalities.forEach(function(r) {
+      lines.push(cols.map(function(k) {
+        var val = String(r[k] == null ? '' : r[k]).replace(/"/g, '""');
+        return '"' + val + '"';
+      }).join(','));
+    });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '{{ ci_system }}_locality_insights.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+  };
+
+  ciRenderLocChart('revenue', null);
+})();
+</script>
+{% endif %}

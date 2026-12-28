@@ -1656,6 +1656,14 @@ def fancy_dashboard():
     selected_cycle = get_selected_cycle()
     all_cycles = get_all_cycles()
 
+    # Customer & Locality Intelligence (single home inside Dashboard)
+    try:
+        from website.general.customer_insights import build_insights_with_localities
+        insights = build_insights_with_localities(db, "fancy")
+    except Exception as _ins_err:
+        print(f"[FANCY DASHBOARD INSIGHTS NOTICE] {_ins_err}", flush=True)
+        insights = None
+
     return render_template(
         'fancy/fancy_dashboard.html',
         # Strict Primary KPIs (as requested by user)
@@ -1687,7 +1695,8 @@ def fancy_dashboard():
         selected_cycle=selected_cycle,
         all_cycles=all_cycles,
         total_stock=total_stock,
-        advanced_stats=metrics.get("advanced_stats", {})
+        advanced_stats=metrics.get("advanced_stats", {}),
+        insights=insights,
     )
 
 
@@ -2661,9 +2670,18 @@ def fancy_customers():
     unmapped_count = geo_stats["unmapped"]
     top_areas = [{"area": m["area"], "count": m["count"], "percentage": m["percentage"]} for m in map_localities[:5]]
 
+    from website.general.customer_insights import compute_fancy_customer_insights
+    from website.general.db import db as _main_db
+    try:
+        insights = compute_fancy_customer_insights(_main_db, all_customers)
+    except Exception as _ins_err:
+        print(f"[FANCY INSIGHTS NOTICE] {_ins_err}", flush=True)
+        insights = None
+
     id_to_loc = {str(c["_id"]): c.get("mapped_locality", "") for c in all_customers}
     id_to_geo = {str(c["_id"]): c.get("geo") for c in all_customers if c.get("geo")}
     id_to_area_geo = {str(c["_id"]): c.get("area_geo") for c in all_customers if c.get("area_geo")}
+    id_to_stats = {str(c["_id"]): c.get("stats") for c in all_customers if c.get("stats")}
 
     if search:
         customers = list(fcustomers.find(query).sort("updated_at", -1))
@@ -2674,6 +2692,8 @@ def fancy_customers():
                 c["geo"] = id_to_geo[cid]
             elif cid in id_to_area_geo:
                 c["area_geo"] = id_to_area_geo[cid]
+            if cid in id_to_stats:
+                c["stats"] = id_to_stats[cid]
     else:
         customers = all_customers
 
@@ -2688,6 +2708,7 @@ def fancy_customers():
         area_map_data=map_localities,
         customer_pins=customer_pins,
         geo_stats=geo_stats,
+        insights=insights,
         search=search
     )
 

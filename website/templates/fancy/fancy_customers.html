@@ -408,6 +408,10 @@
           <i class="fas fa-map-pin"></i> {{ gs.unmapped }} unmapped
         </a>
       {% endif %}
+      <a href="/fancy_dashboard#customers-localities" class="cm-btn" style="border-color:rgba(212,175,55,0.45);color:#fde68a;background:rgba(212,175,55,0.1);"
+         title="View full locality spend, repeat rate, trends, segments &amp; top customers">
+        <i class="fas fa-chart-line"></i> Deep Analytics →
+      </a>
       <a href="/fancy" class="cm-btn cm-btn-gold">+ New Booking</a>
     </div>
   </header>
@@ -543,6 +547,7 @@
             <th>Customer</th>
             <th>Mobile</th>
             <th>Address &amp; School</th>
+            <th>Spend / Bkgs</th>
             <th>Geo Precision &amp; Coords</th>
             <th>Updated</th>
             <th style="text-align:right;width:110px;">Actions</th>
@@ -587,6 +592,15 @@
                   {% if customer.school %} · {{ customer.school }}{% endif %}
                 </div>
               </td>
+              <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">
+                {% set st = customer.stats if customer.stats else None %}
+                {% if st and st.bookings > 0 %}
+                  <div style="font-size:0.78rem;font-weight:800;color:#f3d77b;">₹{{ "{:,.0f}".format(st.spend) }}</div>
+                  <div style="font-size:0.66rem;color:var(--cm-muted);">{{ st.bookings }} bkg{% if st.bookings != 1 %}s{% endif %} · avg ₹{{ "{:,.0f}".format(st.avg_spend) }}</div>
+                {% else %}
+                  <span style="font-size:0.68rem;color:var(--cm-faint);">—</span>
+                {% endif %}
+              </td>
               <td onclick="event.stopPropagation()" class="geo-cell">
                 {% if g and g.lat is not none %}
                   <span class="cm-geo-pill cm-geo-{{ prec }}" onclick="focusCustomerPin('{{ customer._id|string }}', {{ g.lat }}, {{ g.lng }})" title="Source: {{ g.source or 'geo' }} — click to zoom">
@@ -607,10 +621,10 @@
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="7" class="cm-empty">No customer records found.</td></tr>
+            <tr><td colspan="8" class="cm-empty">No customer records found.</td></tr>
           {% endfor %}
           <tr id="desktop-no-results" style="display:none;">
-            <td colspan="7" class="cm-empty">No customers match your filter. <button type="button" class="cm-btn" style="margin-left:8px;" onclick="clearSearch()">Clear</button></td>
+            <td colspan="8" class="cm-empty">No customers match your filter. <button type="button" class="cm-btn" style="margin-left:8px;" onclick="clearSearch()">Clear</button></td>
           </tr>
         </tbody>
       </table>
@@ -992,6 +1006,12 @@
 
     customerPins.forEach(addOrUpdatePin);
     resetFancyMapView();
+    // Auto-filter when arriving from Dashboard locality link (?area=...)
+    var initArea = new URLSearchParams(window.location.search).get('area');
+    if (initArea) {
+      var hit = fancyMapData.find(function(x) { return (x.area || '').toLowerCase() === initArea.toLowerCase(); });
+      if (hit) filterFancyArea(hit.area, hit.lat, hit.lng);
+    }
     setTimeout(function() { if (fancyMap) fancyMap.invalidateSize(); }, 250);
     window.addEventListener('resize', function() { if (fancyMap) fancyMap.invalidateSize(); });
   });
