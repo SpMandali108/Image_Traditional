@@ -1,682 +1,1760 @@
 {% extends "general/base.html" %}
 
-{% block title %}Fancy Bookings{% endblock %}
+{% block title %}Fancy Bookings | Image Traditional{% endblock %}
 
 {% block logo_link %}
 <a href="/fancy_admin" class="logo">
-    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Logo">
+    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional Logo">
     <span class="logo-text">Image Traditional</span>
 </a>
 {% endblock %}
+
 {% block robots %}
 <meta name="robots" content="noindex, nofollow" />
 {% endblock %}
 
+{% block head %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
-
 <style>
-:root {
-    --dark-blue:     #0a1929;
-    --medium-blue:   #1a2942;
-    --gold:          #d4af37;
-    --light-gold:    #f4d35e;
-    --text-light:    #e8eaf6;
-    --text-muted:    rgba(232, 234, 246, 0.52);
-    --border-subtle: rgba(212, 175, 55, 0.14);
-    --border-strong: rgba(212, 175, 55, 0.35);
-    --shadow-card:   0 4px 32px rgba(0,0,0,0.42);
-    --shadow-hover:  0 10px 44px rgba(212,175,55,0.15);
-    --radius:        14px;
-    --radius-sm:     7px;
-    --radius-pill:   100px;
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; }
-
 .fb-page {
-    width: 100%;
-    padding: 2rem 1.5rem 8rem;
-    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-    color: var(--text-light);
+    --fb-bg:          #0a1628;
+    --fb-surface:     #0f1e32;
+    --fb-card:        #111f36;
+    --fb-card-hover:  #162742;
+    --fb-input:       #0b182c;
+    --fb-gold:        #d4af37;
+    --fb-gold-lt:     #f0d060;
+    --fb-gold-bg:     rgba(212, 175, 55, 0.10);
+    --fb-gold-bd:     rgba(212, 175, 55, 0.28);
+    --fb-gold-bd-hi:  rgba(212, 175, 55, 0.55);
+    --fb-border:      rgba(148, 163, 184, 0.15);
+    --fb-text:        #f1f5f9;
+    --fb-sub:         #cbd5e1;
+    --fb-muted:       #8294ad;
+    --fb-green:       #34d399;
+    --fb-green-bg:    rgba(52, 211, 153, 0.12);
+    --fb-green-bd:    rgba(52, 211, 153, 0.35);
+    --fb-amber:       #fbbf24;
+    --fb-amber-bg:    rgba(251, 191, 36, 0.12);
+    --fb-amber-bd:    rgba(251, 191, 36, 0.35);
+    --fb-red:         #f87171;
+    --fb-red-bg:      rgba(248, 113, 113, 0.12);
+    --fb-red-bd:      rgba(248, 113, 113, 0.35);
+    --fb-radius:      12px;
+    --fb-radius-sm:   8px;
+
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 5rem;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--fb-text);
+    box-sizing: border-box;
+}
+.fb-page *, .fb-page *::before, .fb-page *::after,
+.fb-modal-overlay *, .fb-modal-overlay *::before, .fb-modal-overlay *::after {
+    box-sizing: border-box;
 }
 
-/* Hero */
-.fb-hero {
-    position: relative;
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-    margin-bottom: 1.75rem;
+/* ── Top Header ── */
+.fb-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--fb-border);
 }
-.fb-hero::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--light-gold) 65%, transparent);
+.fb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--fb-muted);
+    text-decoration: none;
+    margin-bottom: 0.5rem;
+    transition: color 0.15s;
 }
-.fb-hero-inner {
-    position: relative;
+.fb-back:hover { color: var(--fb-gold); }
+.fb-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+.fb-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--fb-text);
+    margin: 0;
+    line-height: 1.15;
+}
+.fb-title span { color: var(--fb-gold); }
+.fb-subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+    color: var(--fb-muted);
+}
+.fb-cycle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    color: var(--fb-sub);
+}
+.fb-cycle-pill.is-active { background: var(--fb-green-bg); border-color: var(--fb-green-bd); color: var(--fb-green); }
+.fb-cycle-pill.is-override { background: var(--fb-amber-bg); border-color: var(--fb-amber-bd); color: var(--fb-amber); }
+.fb-cycle-pill.is-locked { background: rgba(148, 163, 184, 0.1); border-color: var(--fb-border); color: var(--fb-muted); }
+
+.fb-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+.fb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: var(--fb-radius-sm);
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.12s;
+    white-space: nowrap;
+}
+.fb-btn:active { transform: translateY(1px); }
+.fb-btn-gold { background: var(--fb-gold); color: #0a1628; }
+.fb-btn-gold:hover { background: var(--fb-gold-lt); color: #0a1628; }
+.fb-btn-ghost { background: var(--fb-card); color: var(--fb-sub); border-color: var(--fb-border); }
+.fb-btn-ghost:hover { border-color: var(--fb-gold-bd); color: var(--fb-gold); }
+
+/* ── Lock Banner ── */
+.fb-lock-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 2.5rem 3rem;
-    gap: 2rem;
+    gap: 0.75rem;
     flex-wrap: wrap;
+    padding: 0.75rem 1.1rem;
+    margin-bottom: 1.25rem;
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-amber-bg);
+    border: 1px solid var(--fb-amber-bd);
+    color: var(--fb-amber);
+    font-size: 0.83rem;
 }
-.fb-hero-text .eyebrow {
-    font-size: 0.65rem;
-    font-weight: 800;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 0.55rem;
+.fb-lock-banner a { color: var(--fb-text); font-weight: 600; text-decoration: underline; }
+
+/* ── KPI Grid ── */
+.fb-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
 }
-.fb-hero-text h1 {
-    font-size: 2.4rem;
-    font-weight: 800;
-    color: var(--text-light);
-    margin-bottom: 0.4rem;
-}
-.fb-hero-text h1 em { font-style: normal; color: var(--light-gold); }
-.fb-hero-text .sub { font-size: 0.92rem; color: var(--text-muted); }
-.fb-kpi {
+.fb-kpi-card {
+    background: var(--fb-card);
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius);
+    padding: 1rem 1.15rem;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    background: rgba(10,25,41,0.55);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    padding: 1.4rem 2.5rem;
-    position: relative;
-    overflow: hidden;
-    flex-shrink: 0;
+    gap: 0.25rem;
 }
-.fb-kpi::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--gold), var(--light-gold));
+.fb-kpi-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
 }
-.fb-kpi-num { font-size: 3rem; font-weight: 800; color: var(--gold); line-height: 1; }
-.fb-kpi-label { margin-top: 0.4rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-muted); }
+.fb-kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--fb-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+.fb-kpi-value.gold { color: var(--fb-gold-lt); }
+.fb-kpi-value.green { color: var(--fb-green); }
+.fb-kpi-value.amber { color: var(--fb-amber); }
+.fb-kpi-sub { font-size: 0.72rem; color: var(--fb-muted); }
 
-/* Search */
-.fb-search {
+/* ── Search & Filters ── */
+.fb-toolbar {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-    padding: 1.25rem 1.75rem;
-    margin-bottom: 1.75rem;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    background: var(--fb-card);
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius);
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.15rem;
 }
-.fb-search-wrap { position: relative; flex: 1; max-width: 560px; }
-.fb-search-icon {
-    position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
-    width: 17px; height: 17px; color: var(--gold); opacity: 0.75; pointer-events: none;
+.fb-search-box {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+    max-width: 480px;
+}
+.fb-search-ico {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--fb-muted);
+    pointer-events: none;
 }
 .fb-search-input {
     width: 100%;
-    padding: 0.8rem 1rem 0.8rem 2.85rem;
-    background: rgba(10,25,41,0.65);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-light);
-    font-size: 0.95rem;
+    height: 40px;
+    padding: 0 2.2rem 0 2.45rem;
+    background: var(--fb-input);
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-sm);
+    color: var(--fb-text);
+    font-size: 0.88rem;
     font-family: inherit;
+    transition: border-color 0.15s;
 }
-.fb-search-input::placeholder { color: var(--text-muted); }
-.fb-search-input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.10); }
-.fb-search-hint { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.fb-search-input::placeholder { color: var(--fb-muted); }
+.fb-search-input:focus { outline: none; border-color: var(--fb-gold); }
+.fb-search-clear {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(148, 163, 184, 0.15);
+    color: var(--fb-sub);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.fb-search-clear.visible { display: flex; }
+.fb-search-clear:hover { background: rgba(212, 175, 55, 0.25); color: var(--fb-gold); }
 
-/* Empty */
+.fb-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+.fb-chip {
+    padding: 0.38rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-family: inherit;
+    background: var(--fb-input);
+    border: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.fb-chip:hover { border-color: var(--fb-gold-bd); color: var(--fb-text); }
+.fb-chip.active {
+    background: var(--fb-gold-bg);
+    border-color: var(--fb-gold);
+    color: var(--fb-gold-lt);
+}
+.fb-count-label {
+    font-size: 0.76rem;
+    color: var(--fb-muted);
+    margin-left: 0.35rem;
+    white-space: nowrap;
+}
+
+/* ── Desktop Table ── */
+.fb-table-card {
+    background: var(--fb-card);
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius);
+    overflow: hidden;
+}
+.fb-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.fb-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 960px;
+}
+.fb-table thead th {
+    padding: 0.82rem 1rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fb-gold);
+    text-align: left;
+    background: var(--fb-surface);
+    border-bottom: 1px solid var(--fb-border);
+    white-space: nowrap;
+}
+.fb-table tbody tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+    transition: background 0.12s;
+    cursor: pointer;
+}
+.fb-table tbody tr:last-child { border-bottom: none; }
+.fb-table tbody tr:hover { background: var(--fb-card-hover); }
+.fb-table td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    font-size: 0.85rem;
+    color: var(--fb-text);
+}
+
+.fb-cust-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 190px;
+}
+.fb-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--fb-gold-bg);
+    border: 1px solid var(--fb-gold-bd);
+    color: var(--fb-gold-lt);
+    font-weight: 700;
+    font-size: 0.74rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.fb-cust-name {
+    font-weight: 600;
+    color: var(--fb-text);
+    line-height: 1.25;
+}
+.fb-cust-school {
+    font-size: 0.73rem;
+    color: var(--fb-muted);
+    margin-top: 0.12rem;
+}
+.fb-mobile-text {
+    font-size: 0.84rem;
+    color: var(--fb-sub);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.fb-mini-tag {
+    display: inline-block;
+    padding: 0.12rem 0.42rem;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    background: var(--fb-gold-bg);
+    color: var(--fb-gold-lt);
+    border: 1px solid var(--fb-gold-bd);
+    margin-left: 0.25rem;
+    vertical-align: middle;
+}
+.fb-items-cell { max-width: 280px; }
+.fb-cat-tag {
+    display: inline-block;
+    padding: 0.16rem 0.5rem;
+    border-radius: 5px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #7dd3fc;
+    margin-bottom: 0.25rem;
+}
+.fb-items-list {
+    font-size: 0.79rem;
+    color: var(--fb-sub);
+    line-height: 1.4;
+}
+.fb-date-pill {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    font-size: 0.78rem;
+    color: var(--fb-sub);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.fb-date-pill .sep {
+    font-size: 0.68rem;
+    color: var(--fb-muted);
+}
+.fb-price-cell { white-space: nowrap; }
+.fb-price-main {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--fb-gold-lt);
+    font-variant-numeric: tabular-nums;
+}
+.fb-status-badge {
+    display: inline-block;
+    margin-top: 0.22rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+}
+.fb-status-paid { background: var(--fb-green-bg); color: var(--fb-green); border: 1px solid var(--fb-green-bd); }
+.fb-status-due  { background: var(--fb-amber-bg); color: var(--fb-amber); border: 1px solid var(--fb-amber-bd); }
+
+.fb-actions-cell {
+    white-space: nowrap;
+    text-align: right;
+}
+.fb-act-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.fb-act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 30px;
+    padding: 0 0.7rem;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.14s, border-color 0.14s, opacity 0.14s;
+}
+.fb-act-bill {
+    background: var(--fb-gold-bg);
+    border-color: var(--fb-gold-bd);
+    color: var(--fb-gold-lt);
+}
+.fb-act-bill:hover { background: rgba(212, 175, 55, 0.22); border-color: var(--fb-gold); color: var(--fb-gold-lt); }
+.fb-act-edit {
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+}
+.fb-act-edit:hover { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; }
+.fb-act-del {
+    background: var(--fb-red-bg);
+    border-color: var(--fb-red-bd);
+    color: var(--fb-red);
+}
+.fb-act-del:hover { background: rgba(248, 113, 113, 0.24); border-color: var(--fb-red); }
+.fb-act-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ── Mobile Cards ── */
+.fb-mobile-list {
+    display: none;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+.fb-m-card {
+    background: var(--fb-card);
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+.fb-m-card:hover { border-color: var(--fb-gold-bd); }
+.fb-m-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    background: var(--fb-surface);
+    border-bottom: 1px solid var(--fb-border);
+}
+.fb-m-body {
+    padding: 0.85rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+.fb-m-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+}
+.fb-m-meta .lbl { color: var(--fb-muted); flex-shrink: 0; }
+.fb-m-meta .val { color: var(--fb-sub); text-align: right; }
+.fb-m-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+    background: rgba(10, 22, 40, 0.4);
+    border-top: 1px solid var(--fb-border);
+}
+
+/* ── Empty State ── */
 .fb-empty {
-    background: var(--medium-blue);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius);
-    padding: 6rem 2rem;
+    background: var(--fb-card);
+    border: 1px dashed var(--fb-gold-bd);
+    border-radius: var(--fb-radius);
+    padding: 3.5rem 1.5rem;
     text-align: center;
 }
-.fb-empty-icon { width: 52px; height: 52px; margin: 0 auto 1.25rem; color: var(--gold); opacity: 0.4; }
-.fb-empty-title { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.4rem; }
-.fb-empty-sub { font-size: 0.88rem; color: var(--text-muted); }
+.fb-empty h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    color: var(--fb-text);
+}
+.fb-empty p {
+    margin: 0 0 1rem;
+    font-size: 0.85rem;
+    color: var(--fb-muted);
+}
 
-/* Mobile Cards */
-.m-card {
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
+/* ── Order Edit Modal ── */
+.fb-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(4, 10, 20, 0.78);
+    backdrop-filter: blur(4px);
+    overflow-y: auto;
+    padding: 1.25rem 0.75rem;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: #f1f5f9;
+}
+.fb-modal-overlay.open {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+.fb-modal {
+    width: 100%;
+    max-width: 720px;
+    background: #111f36;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     overflow: hidden;
-    margin-bottom: 1.25rem;
+    margin: auto;
+}
+.fb-modal-stripe {
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #d4af37, #f0d060, transparent);
+}
+.fb-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem;
+    background: #0f1e32;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.fb-modal-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #f0d060;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.fb-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 1.15rem;
     cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s, transform 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
-.m-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-hover); transform: translateY(-3px); }
-.m-card-stripe { height: 3px; background: linear-gradient(90deg, var(--gold), var(--light-gold) 60%, transparent); }
-.m-card-head {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.25rem 1.5rem; gap: 1rem; flex-wrap: wrap;
-    background: rgba(10,25,41,0.3); border-bottom: 1px solid var(--border-subtle);
-}
-.m-avatar {
-    width: 48px; height: 48px; border-radius: 50%;
-    background: rgba(212,175,55,0.12); border: 1px solid var(--border-strong);
-    color: var(--gold); font-weight: 800; font-size: 1rem;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.m-customer-name { font-size: 1.08rem; font-weight: 700; color: var(--light-gold); }
-.m-customer-mob { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem; }
-.m-date-pill {
-    padding: 0.35rem 0.85rem; border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 600;
-    color: var(--text-muted); white-space: nowrap; background: rgba(10,25,41,0.3);
-}
-.m-card-body { padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: 0.55rem; border-bottom: 1px solid var(--border-subtle); }
-.m-row { display: flex; align-items: baseline; gap: 0.75rem; }
-.m-label { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; min-width: 68px; }
-.m-val { font-size: 0.93rem; color: var(--text-light); flex: 1; line-height: 1.4; }
-.m-card-foot { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.5rem; background: rgba(10,25,41,0.22); }
-.m-price-label { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
-.m-price { font-size: 1.5rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+.fb-modal-close:hover { background: rgba(248, 113, 113, 0.18); color: #f87171; border-color: rgba(248, 113, 113, 0.4); }
 
-/* Desktop Table */
-.table-wrapper {
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
+.fb-modal-body {
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
 }
-.table-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.25rem 2rem;
-    background: rgba(10,25,41,0.4);
-    border-bottom: 1px solid var(--border-subtle);
+.fb-modal-error {
+    display: none;
+    padding: 0.7rem 0.95rem;
+    border-radius: 8px;
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fca5a5;
+    font-size: 0.83rem;
+    line-height: 1.4;
 }
-.table-header-label {
-    display: flex; align-items: center; gap: 0.75rem;
-    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.22em;
-    text-transform: uppercase; color: var(--gold);
-}
-.table-header-label i { width: 3px; height: 15px; background: var(--gold); border-radius: 2px; display: inline-block; }
-.table-records { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.fb-modal-error.show { display: block; }
 
-/* The key fix: overflow-x on this div */
-.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Read-only customer summary box */
+.fb-cust-readonly {
+    background: rgba(8, 17, 32, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+}
+.fb-cust-readonly-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.55rem;
+}
+.fb-ro-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8294ad;
+}
+.fb-ro-link {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #d4af37;
+    text-decoration: none;
+}
+.fb-ro-link:hover { text-decoration: underline; color: #f0d060; }
+.fb-ro-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+    font-size: 0.82rem;
+}
+.fb-ro-item .k {
+    font-size: 0.68rem;
+    color: #8294ad;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.fb-ro-item .v {
+    color: #e2e8f0;
+    font-weight: 500;
+    word-break: break-word;
+}
 
-.booking-table { width: 100%; border-collapse: collapse; min-width: 860px; }
-.booking-table th {
-    padding: 0.9rem 1.25rem;
-    font-size: 0.63rem; font-weight: 800; letter-spacing: 0.2em;
-    text-transform: uppercase; color: var(--text-muted);
-    text-align: left; white-space: nowrap;
-    border-bottom: 1px solid var(--border-subtle);
-    background: rgba(10,25,41,0.25);
+.fb-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #d4af37;
+    margin-bottom: 0.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
 }
-.booking-table td {
-    padding: 1rem 1.25rem;
-    vertical-align: middle;
-    border-bottom: 1px solid rgba(212,175,55,0.07);
+.fb-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
 }
-.booking-table tbody tr:hover td { background: rgba(212,175,55,0.04); }
+.fb-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+.fb-field.full { grid-column: 1 / -1; }
+.fb-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+.fb-input {
+    width: 100%;
+    min-height: 38px;
+    padding: 0.45rem 0.75rem;
+    background: #0b182c;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 7px;
+    color: #f1f5f9;
+    font-size: 0.86rem;
+    font-family: inherit;
+    transition: border-color 0.15s;
+}
+.fb-input:focus { outline: none; border-color: #d4af37; }
+textarea.fb-input { resize: vertical; min-height: 70px; }
+select.fb-input option { background: #111f36; color: #f1f5f9; }
 
-/* STICKY ACTIONS — always visible on right */
-.col-actions {
-    position: sticky;
-    right: 0;
-    z-index: 3;
-    white-space: nowrap;
-    width: 245px;
-    min-width: 245px;
+/* Pricing Mode Toggle */
+.fb-mode-toggle {
+    display: inline-flex;
+    background: #0b182c;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 7px;
+    padding: 2px;
 }
-th.col-actions {
-    background: #0c1c30 !important;
-    box-shadow: -3px 0 10px rgba(0,0,0,0.4);
+.fb-mode-btn {
+    border: none;
+    background: transparent;
+    color: #8294ad;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-family: inherit;
+    padding: 0.28rem 0.7rem;
+    border-radius: 5px;
+    cursor: pointer;
 }
-td.col-actions {
-    background: #162236;
-    box-shadow: -3px 0 10px rgba(0,0,0,0.3);
+.fb-mode-btn.active {
+    background: #d4af37;
+    color: #0a1628;
 }
-.booking-table tbody tr:hover td.col-actions { background: #1c2d47; }
 
-.btn-edit {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.4rem 1rem; background: #f4d35e; color: #0a1929;
-    border-radius: 6px; font-size: 0.82rem; font-weight: 700;
-    border: none; cursor: pointer; margin-right: 6px;
-    transition: opacity 0.15s;
+/* Dynamic Product Rows */
+.fb-prod-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
 }
-.btn-edit:hover { opacity: 0.85; }
-.btn-delete {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.4rem 1rem; background: #dc3545; color: #fff;
-    border-radius: 6px; font-size: 0.82rem; font-weight: 700;
-    border: none; cursor: pointer;
-    transition: opacity 0.15s;
+.fb-prod-row {
+    background: rgba(8, 17, 32, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 9px;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
 }
-.btn-delete:hover { opacity: 0.85; }
+.fb-prod-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #d4af37;
+}
+.fb-prod-remove {
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #f87171;
+    border-radius: 5px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.fb-prod-remove:hover { background: rgba(248, 113, 113, 0.25); }
+.fb-prod-grid-top {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 0.55rem;
+}
+.fb-prod-grid-bot {
+    display: grid;
+    grid-template-columns: 82px 120px 1fr;
+    gap: 0.55rem;
+}
+.fb-prod-grid-bot.overall-mode {
+    grid-template-columns: 82px 1fr;
+}
+.fb-add-prod-btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 7px;
+    background: rgba(212, 175, 55, 0.10);
+    border: 1px dashed rgba(212, 175, 55, 0.45);
+    color: #f0d060;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+.fb-add-prod-btn:hover { background: rgba(212, 175, 55, 0.2); }
 
-/* Modal */
-.modal-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,0.75); z-index: 9999;
-    overflow-y: auto; padding: 2rem 1rem;
+/* Summary bar */
+.fb-summary-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+    background: #0b182c;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 9px;
+    padding: 0.75rem 1rem;
 }
-.modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
-.modal-box {
-    background: var(--medium-blue); border: 1px solid var(--border-strong);
-    border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-    width: 100%; max-width: 560px; overflow: hidden; position: relative; margin: auto;
-}
-.modal-stripe { height: 3px; background: linear-gradient(90deg, var(--gold), var(--light-gold) 60%, transparent); }
-.modal-head {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.5rem 2rem; background: rgba(10,25,41,0.4);
-    border-bottom: 1px solid var(--border-subtle);
-}
-.modal-title {
-    font-size: 0.75rem; font-weight: 800; letter-spacing: 0.22em;
-    text-transform: uppercase; color: var(--gold);
-    display: flex; align-items: center; gap: 0.65rem;
-}
-.modal-title-bar { width: 3px; height: 14px; background: var(--gold); border-radius: 2px; flex-shrink: 0; }
-.modal-close {
-    width: 32px; height: 32px; border-radius: 50%;
-    background: rgba(212,175,55,0.08); border: 1px solid var(--border-subtle);
-    color: var(--text-muted); cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.1rem; line-height: 1; transition: background 0.15s, color 0.15s;
-}
-.modal-close:hover { background: rgba(220,53,69,0.18); color: #ff6b7a; }
-.modal-body { padding: 1.75rem 2rem; display: flex; flex-direction: column; gap: 1rem; }
-.modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.modal-field { display: flex; flex-direction: column; gap: 0.4rem; }
-.modal-field.full { grid-column: 1 / -1; }
-.modal-label { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); }
-.modal-input {
-    width: 100%; padding: 0.75rem 1rem;
-    background: rgba(10,25,41,0.6); border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm); color: var(--text-light);
-    font-size: 0.95rem; font-family: inherit;
-    transition: border-color 0.18s, box-shadow 0.18s;
-}
-.modal-input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.10); }
-.modal-input::placeholder { color: var(--text-muted); }
-textarea.modal-input { resize: vertical; min-height: 80px; }
-.modal-foot {
-    display: flex; align-items: center; justify-content: flex-end;
-    gap: 0.75rem; padding: 1.25rem 2rem;
-    background: rgba(10,25,41,0.3); border-top: 1px solid var(--border-subtle);
-}
-.modal-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.6rem 1.6rem; border-radius: var(--radius-sm);
-    font-size: 0.85rem; font-weight: 700; cursor: pointer; border: none;
-    transition: opacity 0.15s, transform 0.12s;
-}
-.modal-btn:hover { opacity: 0.88; transform: translateY(-1px); }
-.modal-btn-cancel { background: rgba(232,234,246,0.08); color: var(--text-muted); border: 1px solid var(--border-subtle); }
-.modal-btn-save { background: var(--light-gold); color: var(--dark-blue); }
+.fb-sum-item .k { font-size: 0.66rem; color: #8294ad; text-transform: uppercase; letter-spacing: 0.08em; }
+.fb-sum-item .v { font-size: 1.05rem; font-weight: 700; color: #f1f5f9; font-variant-numeric: tabular-nums; margin-top: 0.12rem; }
+.fb-sum-item .v.gold { color: #f0d060; }
+.fb-sum-item .v.green { color: #34d399; }
+.fb-sum-item .v.amber { color: #fbbf24; }
 
-/* Float Nav */
-.float-nav { position: fixed; right: 2rem; bottom: 2rem; display: flex; flex-direction: column; gap: 0.65rem; z-index: 1000; }
-.float-btn {
-    width: 46px; height: 46px; border-radius: 50%;
-    background: rgba(26,41,66,0.85); backdrop-filter: blur(8px);
-    border: 1px solid var(--border-strong); color: var(--gold);
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
-    opacity: 0; visibility: hidden; transform: scale(0.8);
+.fb-modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    padding: 0.95rem 1.4rem;
+    background: #0f1e32;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
 }
-.float-btn.show { opacity: 1; visibility: visible; transform: scale(1); }
-.float-btn:hover { background: rgba(212,175,55,0.15); border-color: var(--gold); box-shadow: 0 4px 18px rgba(212,175,55,0.28); transform: scale(1.1); }
-.float-btn svg { width: 18px; height: 18px; }
+.fb-save-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.3rem;
+    border-radius: 8px;
+    border: none;
+    background: #d4af37;
+    color: #0a1628;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+}
+.fb-save-btn:hover { background: #f0d060; }
+.fb-save-btn:disabled { opacity: 0.6; cursor: wait; }
 
-/* Responsive */
+/* ── Toast ── */
+.fb-toast {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 10050;
+    padding: 0.7rem 1.1rem;
+    border-radius: 9px;
+    background: #111f36;
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #f1f5f9;
+    font-size: 0.84rem;
+    font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.fb-toast.show { opacity: 1; transform: translateY(0); }
+.fb-toast.error { border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
+
+/* ── Float Nav ── */
+.fb-float-nav {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 900;
+}
+.fb-float-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(17, 31, 54, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: #d4af37;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s, background 0.15s;
+}
+.fb-float-btn.show { opacity: 1; visibility: visible; }
+.fb-float-btn:hover { background: rgba(212, 175, 55, 0.18); }
+
 @media (max-width: 1023px) {
-    .desktop-view { display: none !important; }
-    .fb-page { padding: 1rem 1rem 6rem; }
-    .fb-hero-inner { padding: 1.75rem 1.5rem; }
-    .fb-hero-text h1 { font-size: 1.9rem; }
-    .float-nav { right: 1rem; bottom: 1rem; }
-    .modal-row { grid-template-columns: 1fr; }
+    .fb-desktop-only { display: none !important; }
+    .fb-mobile-list { display: flex; }
+    .fb-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 1024px) { .mobile-view { display: none !important; } }
+@media (max-width: 600px) {
+    .fb-page { padding: 1rem 0.85rem 4.5rem; }
+    .fb-title { font-size: 1.5rem; }
+    .fb-ro-grid, .fb-form-grid, .fb-prod-grid-top, .fb-prod-grid-bot, .fb-summary-bar {
+        grid-template-columns: 1fr;
+    }
+    .fb-prod-grid-bot.overall-mode { grid-template-columns: 1fr; }
+}
 </style>
 
 <div class="fb-page">
-
-    <!-- Hero -->
-    <div class="fb-hero">
-        <div class="fb-hero-inner">
-            <div class="fb-hero-text">
-                <div class="eyebrow">Image Traditional — Rental Management</div>
-                <h1>Fancy <em>Bookings</em></h1>
-                <p class="sub">Manage all fancy costume rentals</p>
+    <!-- Header -->
+    <div class="fb-header">
+        <div>
+            <a href="/fancy_admin" class="fb-back">← Back to Fancy Admin</a>
+            <div class="fb-title-row">
+                <h1 class="fb-title">Fancy <span>Bookings</span></h1>
+                {% if selected_cycle %}
+                    {% if selected_cycle.status == 'active' %}
+                        <span class="fb-cycle-pill is-active">● {{ selected_cycle.name }}</span>
+                    {% elif selected_cycle.edit_override %}
+                        <span class="fb-cycle-pill is-override">✎ {{ selected_cycle.name }} (Unlocked)</span>
+                    {% else %}
+                        <span class="fb-cycle-pill is-locked">🔒 {{ selected_cycle.name }} (Locked)</span>
+                    {% endif %}
+                {% endif %}
             </div>
-            <div class="fb-kpi">
-                <div class="fb-kpi-num">{{ fbookings|length }}</div>
-                <div class="fb-kpi-label">Total Bookings</div>
-            </div>
+            <p class="fb-subtitle">Customer names &amp; contacts stay synced live from Customer Profile. Edit button modifies order details only.</p>
+        </div>
+        <div class="fb-header-actions">
+            <a href="/fancy-customers" class="fb-btn fb-btn-ghost">👥 Customers</a>
+            {% if not cycle_locked %}
+            <a href="/fancy" class="fb-btn fb-btn-gold">+ New Booking</a>
+            {% endif %}
         </div>
     </div>
 
-    <!-- Search -->
-    <div class="fb-search">
-        <div class="fb-search-wrap">
-            <svg class="fb-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-            <input type="text" id="searchInput" class="fb-search-input" placeholder="Search by name, mobile, or costume…">
-        </div>
-        <span class="fb-search-hint">{{ fbookings|length }} record{% if fbookings|length != 1 %}s{% endif %}</span>
-    </div>
-
-    <!-- Empty State -->
-    {% if not fbookings %}
-    <div class="fb-empty">
-        <svg class="fb-empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-        </svg>
-        <div class="fb-empty-title">No Fancy Bookings Yet</div>
-        <div class="fb-empty-sub">Start adding costume bookings to see them here.</div>
+    {% if cycle_locked and selected_cycle %}
+    <div class="fb-lock-banner">
+        <span>🔒 This cycle (<strong>{{ selected_cycle.name }}</strong>) is locked. Editing and deleting orders are disabled.</span>
+        <a href="/fancy_admin">Manage cycle lock</a>
     </div>
     {% endif %}
 
-    <!-- Mobile Cards -->
-    <div class="mobile-view">
-        {% for fb in fbookings %}
-        <div class="m-card"
-             data-name="{{ fb.name }}"
-             data-mobile="{{ fb.mobile }}"
-             data-costume="{{ fb.costume }}"
-             onclick="window.location.href='{{ url_for('fancy.fancy_profile', mobile=fb.mobile) }}'">
-            <div class="m-card-stripe"></div>
-            <div class="m-card-head">
-                <div style="display:flex;align-items:center;gap:0.85rem;">
-                    <div class="m-avatar">{{ (fb.get('name') or fb.get('Name') or '??')[:2].upper() }}</div>
-                    <div>
-                        <div class="m-customer-name">{{ fb.name }}</div>
-                        <div class="m-customer-mob">
-                            {{ fb.mobile }}
+    <!-- KPIs -->
+    <div class="fb-kpi-grid">
+        <div class="fb-kpi-card">
+            <span class="fb-kpi-label">Total Bookings</span>
+            <span class="fb-kpi-value">{{ listing_stats.total_bookings }}</span>
+            <span class="fb-kpi-sub">in selected cycle</span>
+        </div>
+        <div class="fb-kpi-card">
+            <span class="fb-kpi-label">Total Revenue</span>
+            <span class="fb-kpi-value gold">&#8377;{{ "%.0f"|format(listing_stats.total_value) }}</span>
+            <span class="fb-kpi-sub">all paid in advance</span>
+        </div>
+        <div class="fb-kpi-card">
+            <span class="fb-kpi-label">Avg Order Value</span>
+            <span class="fb-kpi-value green">&#8377;{{ "%.0f"|format(listing_stats.avg_order_value) }}</span>
+            <span class="fb-kpi-sub">per booking</span>
+        </div>
+        <div class="fb-kpi-card">
+            <span class="fb-kpi-label">Items Rented</span>
+            <span class="fb-kpi-value">{{ listing_stats.total_items_rented }}</span>
+            <span class="fb-kpi-sub">{{ listing_stats.upcoming_count }} active/upcoming</span>
+        </div>
+    </div>
+
+    <!-- Search & Filter Toolbar -->
+    <div class="fb-toolbar">
+        <div class="fb-search-box">
+            <svg class="fb-search-ico" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" id="fbSearch" class="fb-search-input" placeholder="Search name, mobile, school, costume, date…">
+            <button type="button" id="fbSearchClear" class="fb-search-clear" title="Clear search">&times;</button>
+        </div>
+        <div class="fb-filters">
+            <button type="button" class="fb-chip active" data-filter="all">All</button>
+            <button type="button" class="fb-chip" data-filter="upcoming">Upcoming</button>
+            <span class="fb-count-label" id="fbResultCount">{{ fbookings|length }} of {{ fbookings|length }}</span>
+        </div>
+    </div>
+
+    {% if not fbookings %}
+    <div class="fb-empty">
+        <h3>No Fancy Bookings Yet</h3>
+        <p>Create a booking in this cycle to see it listed here.</p>
+        {% if not cycle_locked %}
+        <a href="/fancy" class="fb-btn fb-btn-gold">+ Create First Booking</a>
+        {% endif %}
+    </div>
+    {% else %}
+
+    <!-- Desktop Table -->
+    <div class="fb-desktop-only fb-table-card">
+        <div class="fb-table-scroll">
+            <table class="fb-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Mobile</th>
+                        <th>Order Items</th>
+                        <th>Rental Period</th>
+                        <th>Amount</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="fbDesktopBody">
+                    {% for fb in fbookings %}
+                    {% set bid = fb._id|string %}
+                    {% set fin = fb.financials %}
+                    {% set initials = ((fb.name or '??').strip()[:2]).upper() %}
+                    {% set r_status = 'upcoming' if fb.is_upcoming else 'past' %}
+                    <tr class="fb-row"
+                        data-id="{{ bid }}"
+                        data-search="{{ fb.search_blob|e }}"
+                        data-status="{{ r_status }}"
+                        {% if fb.mobile %}data-profile-url="{{ url_for('fancy.fancy_profile', mobile=fb.mobile) }}"{% endif %}
+                        onclick="if(this.dataset.profileUrl){ window.location.href=this.dataset.profileUrl; }">
+                        <td>
+                            <div class="fb-cust-cell">
+                                <div class="fb-avatar">{{ initials }}</div>
+                                <div>
+                                    <div class="fb-cust-name">{{ fb.name or 'Unnamed Customer' }}</div>
+                                    {% if fb.school %}
+                                    <div class="fb-cust-school">{{ fb.school }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="fb-mobile-text">{{ fb.mobile or '-' }}</span>
                             {% if fb.mobiles and fb.mobiles|length > 1 %}
-                                <span style="color:var(--gold);font-size:0.72rem;">(+{{ fb.mobiles|length - 1 }} more)</span>
+                            <span class="fb-mini-tag">+{{ fb.mobiles|length - 1 }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="fb-items-cell">
+                            {% if fb.costume %}
+                            <span class="fb-cat-tag">{{ fb.costume }}</span>
+                            {% endif %}
+                            <div class="fb-items-list">
+                                {% if fb.has_products %}
+                                    {% for p in fb.products[:3] %}
+                                        <div>{{ p.dress }}{% if (p.quantity|int) > 1 %} &times;{{ p.quantity }}{% endif %}</div>
+                                    {% endfor %}
+                                    {% if fb.products|length > 3 %}
+                                        <div style="color:var(--fb-muted);font-size:0.72rem;">+{{ fb.products|length - 3 }} more item(s)</div>
+                                    {% endif %}
+                                {% else %}
+                                    {{ fb.details or '-' }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fb-date-pill">
+                                <span>{{ fb.start_date_display }}</span>
+                                <span class="sep">to {{ fb.end_date_display }}</span>
+                            </div>
+                        </td>
+                        <td class="fb-price-cell">
+                            <div class="fb-price-main">&#8377;{{ "%.2f"|format(fin.total_price) if (fin.total_price % 1) else "%.0f"|format(fin.total_price) }}</div>
+                        </td>
+                        <td class="fb-actions-cell" onclick="event.stopPropagation();">
+                            <div class="fb-act-group">
+                                <a class="fb-act-btn fb-act-bill"
+                                   href="{{ url_for('fancy.fancy_bill_page', booking_id=bid, cycle_id=cycle_id) }}">Bill</a>
+                                <button type="button" class="fb-act-btn fb-act-edit"
+                                        {% if cycle_locked %}disabled title="Cycle is locked"{% endif %}
+                                        onclick="openEditModal('{{ bid }}')">Edit</button>
+                                <button type="button" class="fb-act-btn fb-act-del"
+                                        {% if cycle_locked %}disabled title="Cycle is locked"{% endif %}
+                                        onclick="deleteBooking('{{ bid }}')">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="fb-mobile-list" id="fbMobileList">
+        {% for fb in fbookings %}
+        {% set bid = fb._id|string %}
+        {% set fin = fb.financials %}
+        {% set initials = ((fb.name or '??').strip()[:2]).upper() %}
+        {% set r_status = 'upcoming' if fb.is_upcoming else 'past' %}
+        <div class="fb-m-card fb-row"
+             data-id="{{ bid }}"
+             data-search="{{ fb.search_blob|e }}"
+             data-status="{{ r_status }}"
+             {% if fb.mobile %}data-profile-url="{{ url_for('fancy.fancy_profile', mobile=fb.mobile) }}"{% endif %}
+             onclick="if(this.dataset.profileUrl){ window.location.href=this.dataset.profileUrl; }">
+            <div class="fb-m-head">
+                <div class="fb-cust-cell" style="min-width:0;">
+                    <div class="fb-avatar">{{ initials }}</div>
+                    <div style="min-width:0;">
+                        <div class="fb-cust-name">{{ fb.name or 'Unnamed Customer' }}</div>
+                        <div class="fb-cust-school">
+                            {{ fb.mobile or '-' }}
+                            {% if fb.mobiles and fb.mobiles|length > 1 %}
+                                <span style="color:var(--fb-gold);">(+{{ fb.mobiles|length - 1 }})</span>
                             {% endif %}
                         </div>
                     </div>
                 </div>
-                <span class="m-date-pill">{{ fb.start_date }} — {{ fb.end_date }}</span>
+                {% if fb.is_upcoming %}
+                <span class="fb-status-badge" style="background:rgba(56,189,248,0.12);color:#7dd3fc;border:1px solid rgba(56,189,248,0.32);">Upcoming</span>
+                {% endif %}
             </div>
-            <div class="m-card-body">
-                <div class="m-row"><span class="m-label">Costume</span><span class="m-val">{{ fb.costume }}</span></div>
-                <div class="m-row"><span class="m-label">Address</span><span class="m-val">{{ fb.address or fb.Address or '' }}</span></div>
-                <div class="m-row"><span class="m-label">Details</span><span class="m-val">{{ fb.details }}</span></div>
-            </div>
-            <div class="m-card-foot">
-                <div>
-                    <span class="m-price-label">Total Price</span>
-                    <span class="m-price" style="margin-left:0.5rem;">&#8377;{{ fb.price }}</span>
+            <div class="fb-m-body">
+                <div class="fb-m-meta">
+                    <span class="lbl">Dates</span>
+                    <span class="val">{{ fb.start_date_display }} &rarr; {{ fb.end_date_display }}</span>
                 </div>
-                <a class="btn-edit" style="background:rgba(212,175,55,0.16);color:#f4d35e;border:1px solid rgba(212,175,55,0.45);text-decoration:none;margin:0;"
-                   href="{{ url_for('fancy.fancy_bill_page', booking_id=fb._id|string) }}"
-                   onclick="event.stopPropagation();">Bill</a>
+                {% if fb.school %}
+                <div class="fb-m-meta">
+                    <span class="lbl">School</span>
+                    <span class="val">{{ fb.school }}</span>
+                </div>
+                {% endif %}
+                <div class="fb-m-meta">
+                    <span class="lbl">Costume</span>
+                    <span class="val">{{ fb.costume or '-' }}</span>
+                </div>
+                <div class="fb-m-meta">
+                    <span class="lbl">Items</span>
+                    <span class="val">
+                        {% if fb.has_products %}
+                            {% for p in fb.products %}{{ p.dress }}{% if (p.quantity|int) > 1 %} &times;{{ p.quantity }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+                        {% else %}
+                            {{ fb.details or '-' }}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="fb-m-foot" onclick="event.stopPropagation();">
+                <div class="fb-price-main">&#8377;{{ "%.0f"|format(fin.total_price) }}</div>
+                <div class="fb-act-group">
+                    <a class="fb-act-btn fb-act-bill"
+                       href="{{ url_for('fancy.fancy_bill_page', booking_id=bid, cycle_id=cycle_id) }}">Bill</a>
+                    <button type="button" class="fb-act-btn fb-act-edit"
+                            {% if cycle_locked %}disabled{% endif %}
+                            onclick="openEditModal('{{ bid }}')">Edit</button>
+                    <button type="button" class="fb-act-btn fb-act-del"
+                            {% if cycle_locked %}disabled{% endif %}
+                            onclick="deleteBooking('{{ bid }}')">Delete</button>
+                </div>
             </div>
         </div>
         {% endfor %}
     </div>
 
-    <!-- Desktop Table -->
-    <div class="desktop-view">
-        <div class="table-wrapper">
-            <div class="table-header">
-                <div class="table-header-label"><i></i> All Bookings</div>
-                {% if fbookings %}<span class="table-records">{{ fbookings|length }} records</span>{% endif %}
-            </div>
-            <div class="table-scroll">
-                <table class="booking-table">
-                    <thead>
-                        <tr>
-                            <th>Customer</th>
-                            <th>Mobile</th>
-                            <th>Costume</th>
-                            <th>Duration</th>
-                            <th>Price</th>
-                            <th>Details</th>
-                            <th class="col-actions">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {% for fb in fbookings %}
-                    <tr class="booking-row"
-                        data-search="{{ fb.name }} {{ fb.mobile }} {{ fb.address }} {{ fb.school }} {{ fb.costume }} {{ fb.details }} {{ fb.start_date }} {{ fb.end_date }}"
-                        onclick="window.location.href='{{ url_for('fancy.fancy_profile', mobile=fb.mobile) }}'"
-                        style="cursor:pointer;">
-
-                        <td>
-                            <div style="display:flex;align-items:center;gap:0.75rem;">
-                                <div style="width:36px;height:36px;border-radius:50%;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.14);color:#d4af37;font-weight:800;font-size:0.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                    {{ (fb.get('name') or '??')[:2].upper() }}
-                                </div>
-                                <span style="font-weight:700;color:#e8eaf6;">{{ fb.name }}</span>
-                            </div>
-                        </td>
-                        <td style="font-size:0.88rem;color:var(--text-muted);">
-                            {{ fb.mobile }}
-                            {% if fb.mobiles and fb.mobiles|length > 1 %}
-                                <span style="color:#d4af37;font-size:0.72rem;">(+{{ fb.mobiles|length - 1 }})</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <span style="display:inline-flex;align-items:center;gap:0.4rem;color:#e8eaf6;">
-                                <span style="width:6px;height:6px;border-radius:50%;background:#d4af37;opacity:0.6;flex-shrink:0;display:inline-block;"></span>
-                                {{ fb.costume }}
-                            </span>
-                        </td>
-                        <td>
-                            <span style="display:inline-block;padding:0.3rem 0.85rem;border-radius:100px;background:rgba(10,25,41,0.55);border:1px solid rgba(212,175,55,0.14);font-size:0.78rem;font-weight:600;color:var(--text-muted);white-space:nowrap;">
-                                {{ fb.start_date }} — {{ fb.end_date }}
-                            </span>
-                        </td>
-                        <td><span style="font-weight:800;color:#d4af37;font-size:1.05rem;">&#8377;{{ fb.price }}</span></td>
-                        <td style="font-size:0.88rem;color:var(--text-muted);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ fb.details }}</td>
-
-                        <td class="col-actions">
-                            <a class="btn-edit" style="background:rgba(212,175,55,0.16);color:#f4d35e;border:1px solid rgba(212,175,55,0.45);text-decoration:none;"
-                               href="{{ url_for('fancy.fancy_bill_page', booking_id=fb._id|string) }}"
-                               onclick="event.stopPropagation();">
-                                Bill
-                            </a>
-                            <button class="btn-edit"
-                                onclick="event.stopPropagation(); openEditModal('{{ fb._id }}','{{ fb.name|default('')|e }}','{{ fb.mobile|default('')|e }}','{{ (fb.address or fb.Address or '')|default('')|e }}','{{ fb.school|default('')|e }}','{{ fb.costume|default('')|e }}','{{ fb.details|default('')|e }}','{{ fb.price|default('') }}','{{ fb.start_date|default('') }}','{{ fb.end_date|default('') }}')">
-                                Edit
-                            </button>
-                            <button class="btn-delete"
-                                onclick="event.stopPropagation(); deleteBooking('{{ fb['_id'] }}')">
-                                Delete
-                            </button>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <!-- Filter Empty State -->
+    <div id="fbNoResults" class="fb-empty" style="display:none;margin-top:0.5rem;">
+        <h3>No Matching Bookings</h3>
+        <p>Try a different search term or reset your active filter.</p>
+        <button type="button" class="fb-btn fb-btn-ghost" onclick="resetFilters()">Clear Search &amp; Filters</button>
     </div>
-
+    {% endif %}
 </div>
 
-<!-- Float Nav -->
-<div class="float-nav">
-    <button id="scrollToTop" class="float-btn" title="Scroll to Top">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
-    </button>
-    <button id="scrollToBottom" class="float-btn" title="Scroll to Bottom">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V4"/></svg>
-    </button>
-</div>
+<!-- Order Edit Modal (Order Details ONLY) -->
+<div id="fbEditModal" class="fb-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle">
+    <div class="fb-modal">
+        <div class="fb-modal-stripe"></div>
+        <div class="fb-modal-head">
+            <h2 class="fb-modal-title" id="fbModalTitle">Edit Order Details</h2>
+            <button type="button" class="fb-modal-close" onclick="closeEditModal()" aria-label="Close">&times;</button>
+        </div>
 
-<!-- Edit Modal -->
-<div id="editModal" class="modal-overlay">
-    <div class="modal-box">
-        <div class="modal-stripe"></div>
-        <div class="modal-head">
-            <span class="modal-title"><span class="modal-title-bar"></span>Edit Booking</span>
-            <button class="modal-close" onclick="closeEditModal()">&#10005;</button>
-        </div>
-        <div class="modal-body">
-            <input type="hidden" id="editId">
-            <div class="modal-row">
-                <div class="modal-field">
-                    <label class="modal-label">Name</label>
-                    <input id="editName" class="modal-input" placeholder="Customer name">
+        <form id="fbEditForm" onsubmit="return saveBooking(event);">
+            <div class="fb-modal-body">
+                <div id="fbModalError" class="fb-modal-error" role="alert"></div>
+
+                <input type="hidden" id="editId">
+                <input type="hidden" id="editCycleId">
+
+                <!-- Read-Only Customer Card -->
+                <div class="fb-cust-readonly">
+                    <div class="fb-cust-readonly-top">
+                        <span class="fb-ro-badge">Customer Details (Read-Only &bull; Synced from Profile)</span>
+                        <a id="roEditProfileLink" href="/fancy-customers" class="fb-ro-link">Edit in Customer Profile &rarr;</a>
+                    </div>
+                    <div class="fb-ro-grid">
+                        <div class="fb-ro-item">
+                            <div class="k">Name</div>
+                            <div class="v" id="roName">-</div>
+                        </div>
+                        <div class="fb-ro-item">
+                            <div class="k">Mobile</div>
+                            <div class="v" id="roMobile">-</div>
+                        </div>
+                        <div class="fb-ro-item">
+                            <div class="k">School</div>
+                            <div class="v" id="roSchool">-</div>
+                        </div>
+                        <div class="fb-ro-item">
+                            <div class="k">Address</div>
+                            <div class="v" id="roAddress">-</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="modal-field">
-                    <label class="modal-label">Mobile</label>
-                    <input id="editMobile" type="tel" class="modal-input" maxlength="10" inputmode="numeric" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="10-digit mobile number">
+
+                <!-- Dates -->
+                <div class="fb-section-label"><span>Rental Dates</span></div>
+                <div class="fb-form-grid">
+                    <div class="fb-field">
+                        <label class="fb-label" for="editStart">Start Date *</label>
+                        <input id="editStart" type="text" class="fb-input" placeholder="dd-mm-yyyy" autocomplete="off" required>
+                    </div>
+                    <div class="fb-field">
+                        <label class="fb-label" for="editEnd">End Date *</label>
+                        <input id="editEnd" type="text" class="fb-input" placeholder="dd-mm-yyyy" autocomplete="off" required>
+                    </div>
+                </div>
+
+                <!-- Multi-product Editor -->
+                <div id="fbProductsSection" style="display:none;flex-direction:column;gap:0.75rem;">
+                    <div class="fb-section-label">
+                        <span>Ordered Products</span>
+                        <div class="fb-mode-toggle">
+                            <button type="button" class="fb-mode-btn" id="modePerItem" onclick="setPricingMode('per_item')">Per Product</button>
+                            <button type="button" class="fb-mode-btn" id="modeOverall" onclick="setPricingMode('overall')">Overall Total</button>
+                        </div>
+                    </div>
+                    <div id="fbProductRows" class="fb-prod-list"></div>
+                    <button type="button" class="fb-add-prod-btn" onclick="addProductRow()">+ Add Product</button>
+
+                    <div id="fbOverallPriceWrap" class="fb-field" style="display:none;max-width:240px;">
+                        <label class="fb-label" for="editOverallPrice">Overall Order Total (&#8377;) *</label>
+                        <input id="editOverallPrice" type="number" step="0.01" min="0" class="fb-input" oninput="recalcOrderSummary()">
+                    </div>
+                </div>
+
+                <!-- Legacy Single-Product Editor -->
+                <div id="fbLegacySection" style="display:none;">
+                    <div class="fb-section-label"><span>Order Item Details</span></div>
+                    <div class="fb-form-grid">
+                        <div class="fb-field">
+                            <label class="fb-label" for="editCostume">Category / Costume *</label>
+                            <input id="editCostume" type="text" class="fb-input" placeholder="e.g., Bhagwan, Cartoon">
+                        </div>
+                        <div class="fb-field">
+                            <label class="fb-label" for="editPrice">Total Price (&#8377;) *</label>
+                            <input id="editPrice" type="number" step="0.01" min="0" class="fb-input" oninput="recalcOrderSummary()">
+                        </div>
+                        <div class="fb-field full">
+                            <label class="fb-label" for="editDetails">Costume / Item Details</label>
+                            <textarea id="editDetails" class="fb-input" placeholder="Dress name, size, accessories…"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Notes -->
+                <div class="fb-field">
+                    <label class="fb-label" for="editNotes">Order Notes (Optional)</label>
+                    <textarea id="editNotes" class="fb-input" style="min-height:56px;" placeholder="Special instructions, fitting notes…"></textarea>
+                </div>
+
+                <!-- Order Total Summary -->
+                <div class="fb-summary-bar" style="grid-template-columns: 1fr;">
+                    <div class="fb-sum-item" style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="k">Order Total (Advance Payment)</div>
+                        <div class="v gold" id="sumTotal" style="margin-top:0;font-size:1.25rem;">&#8377;0</div>
+                    </div>
                 </div>
             </div>
-            <div class="modal-row">
-                <div class="modal-field">
-                    <label class="modal-label">Address</label>
-                    <input id="editAddress" class="modal-input" placeholder="Address">
-                </div>
-                <div class="modal-field">
-                    <label class="modal-label">School</label>
-                    <input id="editSchool" class="modal-input" placeholder="School">
-                </div>
+
+            <div class="fb-modal-foot">
+                <button type="button" class="fb-btn fb-btn-ghost" onclick="closeEditModal()">Cancel</button>
+                <button type="submit" id="fbSaveBtn" class="fb-save-btn">Save Order Changes</button>
             </div>
-            <div class="modal-row">
-                <div class="modal-field">
-                    <label class="modal-label">Costume</label>
-                    <input id="editCostume" class="modal-input" placeholder="Costume">
-                </div>
-                <div class="modal-field">
-                    <label class="modal-label">Price (&#8377;)</label>
-                    <input id="editPrice" class="modal-input" placeholder="Price">
-                </div>
-            </div>
-            <div class="modal-row">
-                <div class="modal-field">
-                    <label class="modal-label">Start Date</label>
-                    <input id="editStart" class="modal-input" placeholder="YYYY-MM-DD">
-                </div>
-                <div class="modal-field">
-                    <label class="modal-label">End Date</label>
-                    <input id="editEnd" class="modal-input" placeholder="YYYY-MM-DD">
-                </div>
-            </div>
-            <div class="modal-field full">
-                <label class="modal-label">Details</label>
-                <textarea id="editDetails" class="modal-input" placeholder="Additional details…"></textarea>
-            </div>
-        </div>
-        <div class="modal-foot">
-            <button class="modal-btn modal-btn-cancel" onclick="closeEditModal()">Cancel</button>
-            <button class="modal-btn modal-btn-save" onclick="saveBooking()">Save Changes</button>
-        </div>
+        </form>
     </div>
 </div>
+
+<!-- Toast -->
+<div id="fbToast" class="fb-toast"></div>
+
+<!-- Scroll Nav -->
+<div class="fb-float-nav">
+    <button type="button" id="fbScrollTop" class="fb-float-btn" title="Scroll to Top" aria-label="Scroll to Top">↑</button>
+    <button type="button" id="fbScrollBot" class="fb-float-btn" title="Scroll to Bottom" aria-label="Scroll to Bottom">↓</button>
+</div>
+
+<!-- Safe JSON Payload (prevents inline JS quote/newline crashes) -->
+<script type="application/json" id="fbBookingsData">{{ bookings_edit_map | tojson }}</script>
+<script type="application/json" id="fbCategoriesData">{{ categories | tojson }}</script>
 
 <script>
-document.getElementById('searchInput').addEventListener('input', function () {
-    const q = this.value.toLowerCase();
-    document.querySelectorAll('.booking-row').forEach(row => {
-        row.style.display = row.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+const FB_BOOKINGS = JSON.parse(document.getElementById('fbBookingsData').textContent || '{}');
+const FB_CATEGORIES = JSON.parse(document.getElementById('fbCategoriesData').textContent || '[]');
+const FB_CYCLE_ID = {{ cycle_id | tojson }};
+const FB_TOTAL_COUNT = {{ fbookings | length }};
+
+let currentFilter = 'all';
+let currentEditing = null;
+let currentPricingMode = 'per_item';
+let currentHasProducts = false;
+
+/* ── Toast ── */
+let toastTimer = null;
+function showToast(msg, isError = false) {
+    const el = document.getElementById('fbToast');
+    el.textContent = msg;
+    el.classList.toggle('error', isError);
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* ── Search & Filter (Desktop + Mobile) ── */
+const searchInput = document.getElementById('fbSearch');
+const searchClear = document.getElementById('fbSearchClear');
+const resultCount = document.getElementById('fbResultCount');
+const noResults = document.getElementById('fbNoResults');
+
+function applyFilters() {
+    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    if (searchClear) searchClear.classList.toggle('visible', q.length > 0);
+
+    const visibleIds = new Set();
+    document.querySelectorAll('.fb-row').forEach(el => {
+        const hay = el.dataset.search || '';
+        const st = el.dataset.status || 'paid';
+        const matchText = !q || hay.includes(q);
+        const matchStatus = currentFilter === 'all' || st === currentFilter;
+        const show = matchText && matchStatus;
+        el.style.display = show ? '' : 'none';
+        if (show && el.dataset.id) visibleIds.add(el.dataset.id);
+    });
+
+    if (resultCount) resultCount.textContent = `${visibleIds.size} of ${FB_TOTAL_COUNT}`;
+    if (noResults) noResults.style.display = (FB_TOTAL_COUNT > 0 && visibleIds.size === 0) ? 'block' : 'none';
+}
+
+function resetFilters() {
+    if (searchInput) searchInput.value = '';
+    currentFilter = 'all';
+    document.querySelectorAll('.fb-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === 'all'));
+    applyFilters();
+}
+
+if (searchInput) searchInput.addEventListener('input', applyFilters);
+if (searchClear) searchClear.addEventListener('click', () => { searchInput.value = ''; applyFilters(); searchInput.focus(); });
+document.querySelectorAll('.fb-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter || 'all';
+        document.querySelectorAll('.fb-chip').forEach(c => c.classList.toggle('active', c === btn));
+        applyFilters();
     });
 });
+document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+    }
+    if (e.key === 'Escape') closeEditModal();
+});
 
-const topBtn = document.getElementById('scrollToTop');
-const botBtn = document.getElementById('scrollToBottom');
-function updateFloatButtons() {
+/* ── Scroll Buttons ── */
+const topBtn = document.getElementById('fbScrollTop');
+const botBtn = document.getElementById('fbScrollBot');
+function updateScrollBtns() {
     const st = window.pageYOffset || document.documentElement.scrollTop;
     const sb = document.documentElement.scrollHeight - st - document.documentElement.clientHeight;
-    topBtn.classList.toggle('show', st > 300);
-    botBtn.classList.toggle('show', sb > 300);
+    if (topBtn) topBtn.classList.toggle('show', st > 280);
+    if (botBtn) botBtn.classList.toggle('show', sb > 280);
 }
-topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-botBtn.addEventListener('click', () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }));
-window.addEventListener('scroll', updateFloatButtons);
-updateFloatButtons();
+if (topBtn) topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+if (botBtn) botBtn.addEventListener('click', () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }));
+window.addEventListener('scroll', updateScrollBtns);
+updateScrollBtns();
 
-function deleteBooking(id) {
-    if (!confirm('Delete this booking?')) return;
-    fetch(`/delete_booking/${id}`, { method: 'POST' })
-        .then(r => r.json())
-        .then(data => { if (data.success) location.reload(); });
+/* ── Safe JSON Fetch Helper ── */
+async function parseJsonResponse(res) {
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/json')) {
+        return await res.json();
+    }
+    if (res.status === 401 || res.redirected) {
+        throw new Error('Your session expired. Please refresh the page and log in again.');
+    }
+    throw new Error(`Unexpected server response (HTTP ${res.status}). Please try again.`);
 }
 
-function openEditModal(id, name, mobile, address, school, costume, details, price, start_date, end_date) {
-    document.getElementById('editId').value      = id;
-    document.getElementById('editName').value    = name;
-    document.getElementById('editMobile').value  = mobile;
-    document.getElementById('editAddress').value = address;
-    document.getElementById('editSchool').value  = school;
-    document.getElementById('editCostume').value = costume;
-    document.getElementById('editDetails').value = details;
-    document.getElementById('editPrice').value   = price;
-    document.getElementById('editStart').value   = start_date;
-    document.getElementById('editEnd').value     = end_date;
-    document.getElementById('editModal').classList.add('open');
+/* ── Delete Booking ── */
+async function deleteBooking(id) {
+    if (!confirm('Delete this booking? This cannot be undone.')) return;
+    const rec = FB_BOOKINGS[id] || {};
+    const cid = rec.cycle_id || FB_CYCLE_ID || '';
+    try {
+        const res = await fetch(`/delete_booking/${encodeURIComponent(id)}?cycle_id=${encodeURIComponent(cid)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cycle_id: cid })
+        });
+        const data = await parseJsonResponse(res);
+        if (!res.ok || !data.success) {
+            showToast(data.message || 'Could not delete booking.', true);
+            return;
+        }
+        showToast('Booking deleted.');
+        setTimeout(() => location.reload(), 350);
+    } catch (err) {
+        const msg = err instanceof TypeError
+            ? 'Connection failed. Please check your internet and try again.'
+            : (err.message || 'Could not delete booking.');
+        showToast(msg, true);
+    }
+}
+
+/* ── Modal Helpers ── */
+function setModalError(msg) {
+    const box = document.getElementById('fbModalError');
+    if (msg) {
+        box.textContent = msg;
+        box.classList.add('show');
+    } else {
+        box.textContent = '';
+        box.classList.remove('show');
+    }
+}
+
+function fmtRupees(val) {
+    const n = Number(val || 0);
+    return '₹' + (Number.isInteger(n) ? n.toLocaleString('en-IN') : n.toFixed(2));
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function buildCategoryOptions(selectedCat) {
+    const cats = [...FB_CATEGORIES];
+    const sel = String(selectedCat || '').trim();
+    if (sel && !cats.some(c => c.toLowerCase() === sel.toLowerCase())) {
+        cats.unshift(sel);
+    }
+    let html = '<option value="">Select category…</option>';
+    for (const c of cats) {
+        const isSel = sel && c.toLowerCase() === sel.toLowerCase() ? ' selected' : '';
+        html += `<option value="${escapeHtml(c)}"${isSel}>${escapeHtml(c)}</option>`;
+    }
+    return html;
+}
+
+function addProductRow(prod = {}) {
+    const container = document.getElementById('fbProductRows');
+    const row = document.createElement('div');
+    row.className = 'fb-prod-row';
+    const isOverall = currentPricingMode === 'overall';
+
+    row.innerHTML = `
+        <div class="fb-prod-row-head">
+            <span class="fb-prod-idx">Item</span>
+            <button type="button" class="fb-prod-remove" onclick="removeProductRow(this)">Remove</button>
+        </div>
+        <div class="fb-prod-grid-top">
+            <select class="fb-input p-cat" required>${buildCategoryOptions(prod.category)}</select>
+            <input type="text" class="fb-input p-dress" placeholder="Dress / product name" value="${escapeHtml(prod.dress || '')}" required>
+        </div>
+        <div class="fb-prod-grid-bot ${isOverall ? 'overall-mode' : ''}">
+            <input type="number" class="fb-input p-qty" min="1" step="1" placeholder="Qty" value="${escapeHtml(prod.quantity || 1)}" oninput="recalcOrderSummary()" required>
+            <input type="number" class="fb-input p-rate" min="0" step="0.01" placeholder="Rate (₹)" value="${escapeHtml(prod.unit_price ?? '')}" oninput="recalcOrderSummary()" style="${isOverall ? 'display:none;' : ''}">
+            <input type="text" class="fb-input p-det" placeholder="Size / details (optional)" value="${escapeHtml(prod.details || '')}">
+        </div>
+    `;
+    container.appendChild(row);
+    renumberProductRows();
+    recalcOrderSummary();
+}
+
+function removeProductRow(btn) {
+    const container = document.getElementById('fbProductRows');
+    if (container.children.length <= 1) {
+        setModalError('An order must have at least one product.');
+        return;
+    }
+    btn.closest('.fb-prod-row').remove();
+    renumberProductRows();
+    recalcOrderSummary();
+}
+
+function renumberProductRows() {
+    document.querySelectorAll('#fbProductRows .fb-prod-row').forEach((row, i) => {
+        const lbl = row.querySelector('.fb-prod-idx');
+        if (lbl) lbl.textContent = `Item #${i + 1}`;
+    });
+}
+
+function setPricingMode(mode) {
+    currentPricingMode = mode === 'overall' ? 'overall' : 'per_item';
+    document.getElementById('modePerItem').classList.toggle('active', currentPricingMode === 'per_item');
+    document.getElementById('modeOverall').classList.toggle('active', currentPricingMode === 'overall');
+
+    const isOverall = currentPricingMode === 'overall';
+    document.getElementById('fbOverallPriceWrap').style.display = isOverall ? 'flex' : 'none';
+    document.querySelectorAll('#fbProductRows .fb-prod-row').forEach(row => {
+        const rateInput = row.querySelector('.p-rate');
+        const botGrid = row.querySelector('.fb-prod-grid-bot');
+        if (rateInput) rateInput.style.display = isOverall ? 'none' : '';
+        if (botGrid) botGrid.classList.toggle('overall-mode', isOverall);
+    });
+    recalcOrderSummary();
+}
+
+function recalcOrderSummary() {
+    let total = 0;
+    if (currentHasProducts) {
+        if (currentPricingMode === 'overall') {
+            total = parseFloat(document.getElementById('editOverallPrice').value || 0) || 0;
+        } else {
+            document.querySelectorAll('#fbProductRows .fb-prod-row').forEach(row => {
+                const qty = Math.max(0, parseInt(row.querySelector('.p-qty').value || 0, 10) || 0);
+                const rate = Math.max(0, parseFloat(row.querySelector('.p-rate').value || 0) || 0);
+                total += qty * rate;
+            });
+        }
+    } else {
+        total = parseFloat(document.getElementById('editPrice').value || 0) || 0;
+    }
+    total = Math.max(0, Math.round(total * 100) / 100);
+    document.getElementById('sumTotal').textContent = fmtRupees(total);
+}
+
+let fbStartPicker = null;
+let fbEndPicker = null;
+
+function ensureListingDatePickers() {
+    if (typeof window.initPlainDatePicker !== 'function') return;
+    if (!fbStartPicker) {
+        fbStartPicker = window.initPlainDatePicker('#editStart', {
+            altFormat: 'd-m-Y',
+            altInputClass: 'fb-input',
+            onChange: function(_, dateStr) {
+                if (fbEndPicker && dateStr) fbEndPicker.set('minDate', dateStr);
+            }
+        });
+    }
+    if (!fbEndPicker) {
+        fbEndPicker = window.initPlainDatePicker('#editEnd', {
+            altFormat: 'd-m-Y',
+            altInputClass: 'fb-input'
+        });
+    }
+}
+
+function openEditModal(bookingId) {
+    const rec = FB_BOOKINGS[bookingId];
+    if (!rec) {
+        showToast('Could not load booking data. Please refresh the page.', true);
+        return;
+    }
+    currentEditing = rec;
+    currentHasProducts = Boolean(rec.has_products);
+    currentPricingMode = rec.pricing_mode === 'overall' ? 'overall' : 'per_item';
+
+    setModalError('');
+    document.getElementById('editId').value = rec.id;
+    document.getElementById('editCycleId').value = rec.cycle_id || FB_CYCLE_ID;
+
+    // Populate read-only customer card (live synced from Fancy_Customers)
+    document.getElementById('roName').textContent = rec.customer_name || '-';
+    const extraMobs = (rec.customer_mobiles && rec.customer_mobiles.length > 1)
+        ? ` (+${rec.customer_mobiles.length - 1} more)` : '';
+    document.getElementById('roMobile').textContent = (rec.customer_mobile || '-') + extraMobs;
+    document.getElementById('roSchool').textContent = rec.customer_school || '-';
+    document.getElementById('roAddress').textContent = rec.customer_address || '-';
+    document.getElementById('roEditProfileLink').href = rec.customer_mobile
+        ? `/fancy-customers?search=${encodeURIComponent(rec.customer_mobile)}`
+        : '/fancy-customers';
+
+    // Populate order dates & notes (displayed as dd-mm-yyyy)
+    ensureListingDatePickers();
+    if (fbStartPicker) {
+        fbStartPicker.setDate(rec.start_date || '', false, 'Y-m-d');
+    } else {
+        document.getElementById('editStart').value = rec.start_date || '';
+    }
+    if (fbEndPicker) {
+        fbEndPicker.set('minDate', rec.start_date || null);
+        fbEndPicker.setDate(rec.end_date || '', false, 'Y-m-d');
+    } else {
+        document.getElementById('editEnd').value = rec.end_date || '';
+    }
+    document.getElementById('editNotes').value = rec.additional_info || '';
+
+    const prodSection = document.getElementById('fbProductsSection');
+    const legacySection = document.getElementById('fbLegacySection');
+    const prodRows = document.getElementById('fbProductRows');
+    prodRows.innerHTML = '';
+
+    if (currentHasProducts) {
+        prodSection.style.display = 'flex';
+        legacySection.style.display = 'none';
+        document.getElementById('editOverallPrice').value = rec.price ?? 0;
+        (rec.products || []).forEach(p => addProductRow(p));
+        setPricingMode(currentPricingMode);
+    } else {
+        prodSection.style.display = 'none';
+        legacySection.style.display = 'block';
+        document.getElementById('editCostume').value = rec.costume || '';
+        document.getElementById('editPrice').value = rec.price ?? 0;
+        document.getElementById('editDetails').value = rec.details || '';
+        recalcOrderSummary();
+    }
+
+    document.getElementById('fbEditModal').classList.add('open');
     document.body.style.overflow = 'hidden';
 }
 
 function closeEditModal() {
-    document.getElementById('editModal').classList.remove('open');
+    document.getElementById('fbEditModal').classList.remove('open');
     document.body.style.overflow = '';
 }
 
-document.getElementById('editModal').addEventListener('click', function(e) {
-    if (e.target === this) closeEditModal();
+document.getElementById('fbEditModal').addEventListener('click', e => {
+    if (e.target.id === 'fbEditModal') closeEditModal();
 });
 
-function saveBooking() {
+async function saveBooking(e) {
+    if (e) e.preventDefault();
+    setModalError('');
 
-    const data = {
-        id: document.getElementById('editId').value,
-        name: document.getElementById('editName').value,
-        mobile: document.getElementById('editMobile').value,
-        address: document.getElementById('editAddress').value,
-        school: document.getElementById('editSchool').value,
-        costume: document.getElementById('editCostume').value,
-        details: document.getElementById('editDetails').value,
-        price: document.getElementById('editPrice').value,
-        start_date: document.getElementById('editStart').value,
-        end_date: document.getElementById('editEnd').value
-    };
+    const id = document.getElementById('editId').value;
+    const cycleId = document.getElementById('editCycleId').value || FB_CYCLE_ID;
+    const startDate = document.getElementById('editStart').value;
+    const endDate = document.getElementById('editEnd').value;
+    const additionalInfo = document.getElementById('editNotes').value.trim();
 
-    fetch('/update_booking', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(data)
-})
-.then(r => r.json())
-.then(res => {
-
-    console.log("SERVER RESPONSE:", res);
-
-    if(res.success){
-        location.reload();
-    } else {
-        alert("Save Failed: " + (res.message || "Unknown error"));
+    if (!startDate || !endDate) {
+        setModalError('Please enter both start date and end date.');
+        return false;
+    }
+    if (startDate > endDate) {
+        setModalError('End date must be on or after start date.');
+        return false;
     }
 
-})
-.catch(err => {
-    console.error(err);
-    alert('Network Error');
-});
-    
+    const payload = {
+        id: id,
+        cycle_id: cycleId,
+        start_date: startDate,
+        end_date: endDate,
+        additional_info: additionalInfo,
+    };
+
+    if (currentHasProducts) {
+        const products = [];
+        const rows = document.querySelectorAll('#fbProductRows .fb-prod-row');
+        if (!rows.length) {
+            setModalError('Please add at least one product.');
+            return false;
+        }
+        for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            const category = r.querySelector('.p-cat').value.trim();
+            const dress = r.querySelector('.p-dress').value.trim();
+            const qty = parseInt(r.querySelector('.p-qty').value, 10);
+            const details = r.querySelector('.p-det').value.trim();
+            if (!category || !dress) {
+                setModalError(`Item #${i + 1}: Both category and product name are required.`);
+                return false;
+            }
+            if (!qty || qty < 1) {
+                setModalError(`Item #${i + 1}: Quantity must be at least 1.`);
+                return false;
+            }
+            const item = { category, dress, quantity: qty, details };
+            if (currentPricingMode === 'per_item') {
+                const rateRaw = r.querySelector('.p-rate').value;
+                const rate = rateRaw === '' ? 0 : parseFloat(rateRaw);
+                if (isNaN(rate) || rate < 0) {
+                    setModalError(`Item #${i + 1}: Please enter a valid non-negative rate.`);
+                    return false;
+                }
+                item.unit_price = rate;
+            }
+            products.push(item);
+        }
+        payload.products = products;
+        payload.pricing_mode = currentPricingMode;
+        if (currentPricingMode === 'overall') {
+            const ovRaw = document.getElementById('editOverallPrice').value;
+            const ov = parseFloat(ovRaw);
+            if (isNaN(ov) || ov < 0) {
+                setModalError('Please enter a valid non-negative overall total.');
+                return false;
+            }
+            payload.overall_amount = ov;
+        }
+    } else {
+        const costume = document.getElementById('editCostume').value.trim();
+        const priceRaw = document.getElementById('editPrice').value;
+        const priceVal = parseFloat(priceRaw === '' ? 0 : priceRaw);
+        const details = document.getElementById('editDetails').value.trim();
+        if (!costume) {
+            setModalError('Category / Costume is required.');
+            return false;
+        }
+        if (isNaN(priceVal) || priceVal < 0) {
+            setModalError('Please enter a valid non-negative price.');
+            return false;
+        }
+        payload.costume = costume;
+        payload.price = priceVal;
+        payload.details = details;
+    }
+
+    const saveBtn = document.getElementById('fbSaveBtn');
+    const origText = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+
+    try {
+        const res = await fetch('/update_booking', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await parseJsonResponse(res);
+        if (!res.ok || !data.success) {
+            setModalError(data.message || 'Could not save order changes.');
+            saveBtn.disabled = false;
+            saveBtn.textContent = origText;
+            return false;
+        }
+        closeEditModal();
+        showToast('Order updated successfully.');
+        setTimeout(() => location.reload(), 350);
+    } catch (err) {
+        const msg = err instanceof TypeError
+            ? 'Could not reach the server. Check your internet connection and try again.'
+            : (err.message || 'Failed to save order changes.');
+        setModalError(msg);
+        saveBtn.disabled = false;
+        saveBtn.textContent = origText;
+    }
+    return false;
 }
-
 </script>
-
 {% endblock %}

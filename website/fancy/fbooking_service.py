@@ -1177,3 +1177,128 @@ def build_legacy_summary_fields(resolved_products):
         detail_parts.append(part)
 
     return ", ".join(categories), " + ".join(detail_parts)
+
+
+def hydrate_bookings_with_customers(database, bookings):
+    """
+    Overlays latest customer profile details from Fancy_Customers onto a list of
+    booking dicts in a single batched MongoDB query (no N+1 queries).
+    Preserves all order fields (products, prices, dates, payments, status) untouched.
+    """
+    if not bookings:
+        return bookings
+
+    from bson.objectid import ObjectId
+
+    fcust_col = database["Fancy_Customers"]
+
+    cust_ids = []
+    seen_cids = set()
+    mobiles_set = set()
+
+    for b in bookings:
+        cid = b.get("customer_id")
+        if cid:
+            cid_str = str(cid).strip()
+            if cid_str and cid_str not in seen_cids:
+                try:
+                    cust_ids.append(ObjectId(cid_str))
+                    seen_cids.add(cid_str)
+                except Exception:
+                    pass
+        for m in extract_customer_mobiles(b):
+            num = m.get("number")
+            if num:
+                mobiles_set.add(num)
+
+    or_clauses = []
+    if cust_ids:
+        or_clauses.append({"_id": {"$in": cust_ids}})
+    if mobiles_set:
+        m_list = list(mobiles_set)
+        m_variants = []
+        for m in m_list:
+            m_variants.append(m)
+            m_variants.append(f"+91{m}")
+            m_variants.append(f"91{m}")
+            m_variants.append(f"0{m}")
+            if m.isdigit():
+                m_variants.append(int(m))
+        or_clauses.append({"mobile": {"$in": m_variants}})
+        or_clauses.append({"mobiles.number": {"$in": m_list}})
+        or_clauses.append({"mobiles": {"$in": m_variants}})
+
+    by_id = {}
+    by_mobile = {}
+    if or_clauses:
+        proj = {
+            "name": 1, "Name": 1,
+            "mobile": 1, "mobiles": 1,
+            "address": 1, "Address": 1, "addresses": 1,
+            "school": 1, "reference": 1,
+            "updated_at": 1,
+        }
+        # Oldest first so the most recently updated profile wins on any shared mobile
+        for c in fcust_col.find({"$or": or_clauses}, proj).sort("updated_at", 1):
+            by_id[str(c["_id"])] = c
+            for m in extract_customer_mobiles(c):
+                num = m.get("number")
+                if num:
+                    by_mobile[num] = c
+
+    for b in bookings:
+        cust = None
+        cid = b.get("customer_id")
+        if cid and str(cid).strip() in by_id:
+            cust = by_id[str(cid).strip()]
+        if cust is None:
+            for m in extract_customer_mobiles(b):
+                num = m.get("number")
+                if num and num in by_mobile:
+                    cust = by_mobile[num]
+                    break
+
+        if cust:
+            b["customer_id"] = str(cust["_id"])
+            c_name = (cust.get("name") or cust.get("Name") or "").strip()
+            if c_name:
+                b["name"] = c_name
+            c_mobiles = extract_customer_mobiles(cust)
+            if c_mobiles:
+                b["mobiles"] = c_mobiles
+                b["mobile"] = next(
+                    (m["number"] for m in c_mobiles if m.get("is_primary")),
+                    c_mobiles[0]["number"],
+                )
+            c_addrs = extract_customer_addresses(cust)
+            if c_addrs:
+                b["addresses"] = c_addrs
+                b["address"] = next(
+                    (a["text"] for a in c_addrs if a.get("is_primary")),
+                    c_addrs[0]["text"],
+                )
+            c_school = (cust.get("school") or "").strip()
+            if c_school:
+                b["school"] = c_school
+            c_ref = (cust.get("reference") or "").strip()
+            if c_ref:
+                b["reference"] = c_ref
+            b["customer_synced"] = True
+        else:
+            b_mobiles = extract_customer_mobiles(b)
+            if b_mobiles:
+                b["mobiles"] = b_mobiles
+                b["mobile"] = next(
+                    (m["number"] for m in b_mobiles if m.get("is_primary")),
+                    b_mobiles[0]["number"],
+                )
+            b_addrs = extract_customer_addresses(b)
+            if b_addrs:
+                b["addresses"] = b_addrs
+                b["address"] = next(
+                    (a["text"] for a in b_addrs if a.get("is_primary")),
+                    b_addrs[0]["text"],
+                )
+            b["customer_synced"] = False
+
+    return bookings

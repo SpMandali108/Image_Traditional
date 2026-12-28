@@ -254,7 +254,7 @@
                     <div class="booking-group fade-in" style="animation-delay: {{ loop.index0 * 0.1 }}s;">
                         <div class="date-badge">
                             <i class="fas fa-calendar-day me-2"></i>
-                            {{ day.date.strftime('%A, %B %d, %Y') if day.date.strftime else day.date }}
+                            {{ day.date.strftime('%d-%m-%Y (%A)') if day.date.strftime else day.date }}
                         </div>
                         <div class="row g-3">
                             {% for booking in day.bookings %}

@@ -881,7 +881,7 @@
                   {% endif %}
                 </td>
                 <td style="color:var(--muted);font-size:0.8rem">
-                  {% if customer.updated_at %}{{ customer.updated_at.strftime('%d %b %Y') }}{% else %}—{% endif %}
+                  {% if customer.updated_at %}{{ customer.updated_at.strftime('%d-%m-%Y') }}{% else %}—{% endif %}
                 </td>
                 <td class="text-end" onclick="event.stopPropagation()">
                   <div class="d-flex gap-2 justify-content-end">
@@ -939,7 +939,7 @@
               </div>
             </div>
             <span style="font-size:0.7rem;color:var(--muted)">
-              {% if customer.updated_at %}{{ customer.updated_at.strftime('%d %b %Y') }}{% else %}—{% endif %}
+              {% if customer.updated_at %}{{ customer.updated_at.strftime('%d-%m-%Y') }}{% else %}—{% endif %}
             </span>
           </div>
 

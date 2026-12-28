@@ -360,7 +360,7 @@ def log_action(name, mobile, action, details):
             pass
 
     now = get_ist_now()
-    date_stamp = now.strftime("%d/%m/%Y")
+    date_stamp = now.strftime("%d-%m-%Y")
     time_stamp = now.strftime("%H:%M:%S")
 
     log_entry = {
@@ -1314,7 +1314,7 @@ def sell_navaratri_product(code, password, buyer_name=None, buyer_mobile=None, p
                 "buyer_mobile": str(buyer_mobile or "").strip(),
                 "price": str(price or "").strip(),
                 "notes": str(notes or "").strip(),
-                "sold_at": get_ist_now().strftime("%d/%m/%Y %H:%M:%S")
+                "sold_at": get_ist_now().strftime("%d-%m-%Y %H:%M:%S")
             }
 
         navaratri_products.update_one(
@@ -1505,7 +1505,7 @@ def record_multiple_costume_sale(name, mobile, address, reference, codes, total_
                             "buyer_mobile": mobile,
                             "sale_id": str(sale_id),
                             "price": str(total_price),
-                            "sold_at": now.strftime("%d/%m/%Y %H:%M:%S")
+                            "sold_at": now.strftime("%d-%m-%Y %H:%M:%S")
                         }
                     }
                 }

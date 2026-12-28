@@ -721,7 +721,7 @@ def get_school_drilldown(school_name, bookings):
         peak_dt = safe_parse_date(peak_date_str)
         peak_day = {
             "date": peak_date_str,
-            "date_formatted": peak_dt.strftime("%d %b %Y") if peak_dt else peak_date_str,
+            "date_formatted": peak_dt.strftime("%d-%m-%Y") if peak_dt else peak_date_str,
             "revenue": round(daily_rev[peak_date_str], 2),
             "bookings": daily_bkgs[peak_date_str]
         }
@@ -780,7 +780,7 @@ def get_school_drilldown(school_name, bookings):
         dt_obj = safe_parse_date(d_str)
         peak_dates_table.append({
             "date": d_str,
-            "date_formatted": dt_obj.strftime("%d %b %Y") if dt_obj else d_str,
+            "date_formatted": dt_obj.strftime("%d-%m-%Y") if dt_obj else d_str,
             "bookings": d_stats["bookings"],
             "revenue": round(d_stats["revenue"], 2),
             "units": d_stats["units"]
@@ -827,9 +827,9 @@ def get_school_drilldown(school_name, bookings):
             "costume": (b.get("costume") or "").strip().title(),
             "details": (b.get("details") or "").strip(),
             "product_display": prod_display,
-            "start_date": sd.strftime("%d %b %Y") if sd else str(b.get("start_date", "")),
+            "start_date": sd.strftime("%d-%m-%Y") if sd else str(b.get("start_date", "")),
             "start_date_iso": sd.strftime("%Y-%m-%d") if sd else "",
-            "end_date": ed.strftime("%d %b %Y") if ed else str(b.get("end_date", "")),
+            "end_date": ed.strftime("%d-%m-%Y") if ed else str(b.get("end_date", "")),
             "price": round(b_price, 2),
             "units": b_units
         })
@@ -1076,7 +1076,7 @@ def get_month_drilldown(month_key, bookings):
         peak_dt = safe_parse_date(peak_date_str)
         peak_day = {
             "date": peak_date_str,
-            "date_formatted": peak_dt.strftime("%d %b %Y") if peak_dt else peak_date_str,
+            "date_formatted": peak_dt.strftime("%d-%m-%Y") if peak_dt else peak_date_str,
             "revenue": round(daily_rev[peak_date_str], 2),
             "bookings": daily_bkgs[peak_date_str]
         }
@@ -1178,9 +1178,9 @@ def get_month_drilldown(month_key, bookings):
             "costume": (b.get("costume") or "").strip().title(),
             "details": (b.get("details") or "").strip(),
             "product_display": prod_display,
-            "start_date": sd.strftime("%d %b %Y") if sd else str(b.get("start_date", "")),
+            "start_date": sd.strftime("%d-%m-%Y") if sd else str(b.get("start_date", "")),
             "start_date_iso": sd.strftime("%Y-%m-%d") if sd else "",
-            "end_date": ed.strftime("%d %b %Y") if ed else str(b.get("end_date", "")),
+            "end_date": ed.strftime("%d-%m-%Y") if ed else str(b.get("end_date", "")),
             "price": round(b_price, 2),
             "units": b_units
         })
