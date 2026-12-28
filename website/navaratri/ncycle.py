@@ -9,14 +9,14 @@ navaratri_cycles = db["navaratri_cycles"]
 
 def format_cycle_date(date_value):
     """
-    Convert any supported date format to DD-MM-YY
+    Convert any supported date format to DD-MM-YYYY
     """
 
     if date_value is None:
         return "-"
 
     if isinstance(date_value, datetime):
-        return date_value.strftime("%d-%m-%y")
+        return date_value.strftime("%d-%m-%Y")
 
     formats = [
         "%Y-%m-%d",
@@ -31,7 +31,7 @@ def format_cycle_date(date_value):
             return datetime.strptime(
                 str(date_value),
                 fmt
-            ).strftime("%d-%m-%y")
+            ).strftime("%d-%m-%Y")
         except:
             continue
 

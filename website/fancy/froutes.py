@@ -12,7 +12,7 @@ from .fservices import *
 from .fmodels import *
 from ..general.db import *
 from ..general.utils import sanitize_latin1
-from ..general.customer_manager import normalize_mobile
+from ..general.customer_manager import normalize_mobile, build_flexible_mobile_query
 from .fbooking_service import (
     normalize_and_validate_mobiles,
     normalize_and_validate_addresses,
@@ -33,6 +33,7 @@ from .fbooking_service import (
     validate_and_resolve_booking_products,
     compute_booking_financials,
     build_legacy_summary_fields,
+    hydrate_bookings_with_customers,
     parse_booking_date_safe,
 )
 
@@ -215,6 +216,7 @@ def fbook():
                 reference=reference,
                 additional_info=additional_info,
             )
+            booking_data['customer_id'] = str(cust_id)
 
             if school and school.lower() != 'none':
                 if school not in get_cached_schools(db):
@@ -299,13 +301,14 @@ def fbook():
             'timestamp': datetime.utcnow()
         }
 
-        upsert_fancy_customer_from_booking(
+        cust_id, _ = upsert_fancy_customer_from_booking(
             db,
             name=name,
             mobiles=[{"number": mobile, "is_primary": True}],
             addresses=[{"text": address_str or "-", "is_primary": True}],
             school=school,
         )
+        booking_data['customer_id'] = str(cust_id)
 
         if school and school.lower() != 'none':
             db.School_Master.update_one(
@@ -456,36 +459,203 @@ def api_fancy_products_map():
         "products_by_category": products_by_category,
     })
 
-@fancy.route("/fancy_listing",methods=['GET','POST'])
+@fancy.route("/fancy_listing", methods=['GET', 'POST'])
 def flisting():
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
-    
-    collection = get_selected_collection()
-    fbookings = list(collection.find())
 
-    return render_template("fancy/fancy_listing.html",fbookings = fbookings)
+    selected_cycle = get_selected_cycle()
+    cycle_id = str(selected_cycle["_id"]) if selected_cycle else ""
+    cycle_locked = is_selected_cycle_locked()
 
+    fbookings = []
+    categories = []
+    if selected_cycle and selected_cycle.get("collection_name"):
+        collection = db[selected_cycle["collection_name"]]
+        fbookings = list(collection.find().sort([("timestamp", -1), ("_id", -1)]))
+        hydrate_bookings_with_customers(db, fbookings)
+        categories = get_cycle_categories(db, selected_cycle)
 
+    def _to_iso_date(val):
+        d = parse_booking_date_safe(val)
+        return d.strftime('%Y-%m-%d') if d else ''
 
+    def _to_display_date(val):
+        d = parse_booking_date_safe(val)
+        return d.strftime('%d-%m-%Y') if d else str(val or '-')
+
+    total_value = 0.0
+    total_items_rented = 0
+    upcoming_count = 0
+    today_date = datetime.now().date()
+    bookings_edit_map = {}
+
+    for fb in fbookings:
+        bid = str(fb["_id"])
+        fin = compute_booking_financials(fb)
+        fb["financials"] = fin
+        total_value += fin["total_price"]
+
+        sd_obj = parse_booking_date_safe(fb.get("start_date"))
+        ed_obj = parse_booking_date_safe(fb.get("end_date"))
+        sd_iso = sd_obj.strftime('%Y-%m-%d') if sd_obj else ''
+        ed_iso = ed_obj.strftime('%Y-%m-%d') if ed_obj else ''
+        fb["start_date_iso"] = sd_iso
+        fb["end_date_iso"] = ed_iso
+        fb["start_date_display"] = sd_obj.strftime('%d-%m-%Y') if sd_obj else str(fb.get("start_date") or '-')
+        fb["end_date_display"] = ed_obj.strftime('%d-%m-%Y') if ed_obj else str(fb.get("end_date") or '-')
+
+        fb["is_upcoming"] = bool(ed_obj and ed_obj >= today_date)
+        if fb["is_upcoming"]:
+            upcoming_count += 1
+
+        raw_products = fb.get("products")
+        has_products = isinstance(raw_products, list) and len(raw_products) > 0
+        fb["has_products"] = has_products
+
+        pricing_mode_raw = str(fb.get("pricing_mode") or "").strip().lower()
+        if pricing_mode_raw in ("overall", "total"):
+            pricing_mode = "overall"
+        elif has_products and sum(float(p.get("line_total", 0) or 0) for p in raw_products if isinstance(p, dict)) == 0 and fin["total_price"] > 0:
+            pricing_mode = "overall"
+        else:
+            pricing_mode = "per_item"
+        fb["pricing_mode_resolved"] = pricing_mode
+
+        clean_products = []
+        if has_products:
+            for p in raw_products:
+                if isinstance(p, dict):
+                    qty = int(p.get("quantity", 1) or 1)
+                    total_items_rented += qty
+                    clean_products.append({
+                        "category": str(p.get("category") or "").strip(),
+                        "dress": str(p.get("dress") or "").strip(),
+                        "quantity": qty,
+                        "unit_price": round(float(p.get("unit_price", 0) or 0), 2),
+                        "line_total": round(float(p.get("line_total", 0) or 0), 2),
+                        "details": str(p.get("details") or "").strip(),
+                    })
+        else:
+            total_items_rented += 1
+
+        search_tokens = [
+            fb.get("name", ""),
+            fb.get("mobile", ""),
+            " ".join(m.get("number", "") for m in (fb.get("mobiles") or []) if isinstance(m, dict)),
+            fb.get("address", ""),
+            fb.get("school", ""),
+            fb.get("costume", ""),
+            fb.get("details", ""),
+            fb.get("additional_info", ""),
+            sd_iso,
+            ed_iso,
+            fb["start_date_display"],
+            fb["end_date_display"],
+            " ".join(f"{p['category']} {p['dress']} {p['details']}" for p in clean_products),
+        ]
+        fb["search_blob"] = " ".join(str(t) for t in search_tokens if t).lower()
+
+        bookings_edit_map[bid] = {
+            "id": bid,
+            "cycle_id": str(fb.get("cycle_id") or cycle_id),
+            "customer_id": str(fb.get("customer_id") or ""),
+            "customer_name": str(fb.get("name") or ""),
+            "customer_mobile": str(fb.get("mobile") or ""),
+            "customer_mobiles": [
+                {"number": str(m.get("number") or ""), "is_primary": bool(m.get("is_primary"))}
+                for m in (fb.get("mobiles") or []) if isinstance(m, dict)
+            ],
+            "customer_school": str(fb.get("school") or ""),
+            "customer_address": str(fb.get("address") or ""),
+            "customer_synced": bool(fb.get("customer_synced")),
+            "start_date": sd_iso,
+            "end_date": ed_iso,
+            "costume": str(fb.get("costume") or ""),
+            "details": str(fb.get("details") or ""),
+            "additional_info": str(fb.get("additional_info") or ""),
+            "pricing_mode": pricing_mode,
+            "price": round(fin["total_price"], 2),
+            "has_products": has_products,
+            "products": clean_products,
+        }
+
+    listing_stats = {
+        "total_bookings": len(fbookings),
+        "total_value": round(total_value, 2),
+        "avg_order_value": round(total_value / len(fbookings), 2) if fbookings else 0.0,
+        "total_items_rented": total_items_rented,
+        "upcoming_count": upcoming_count,
+    }
+
+    return render_template(
+        "fancy/fancy_listing.html",
+        fbookings=fbookings,
+        bookings_edit_map=bookings_edit_map,
+        categories=categories,
+        selected_cycle=selected_cycle,
+        cycle_id=cycle_id,
+        cycle_locked=cycle_locked,
+        listing_stats=listing_stats,
+    )
 
 
 @fancy.route('/delete_booking/<id>', methods=['POST'])
 def delete_booking(id):
-
     if not session.get('logged_in'):
-        return jsonify(success=False, message="Unauthorized"), 401
+        return jsonify(success=False, message="Session expired. Please log in again."), 401
 
-    if is_selected_cycle_locked():
-        return jsonify(success=False, message="Selected cycle is locked"), 403
+    try:
+        oid = ObjectId(id)
+    except Exception:
+        return jsonify(success=False, message="Invalid booking ID."), 400
 
-    collection = get_selected_collection()
+    req_json = request.get_json(silent=True) or {}
+    req_cycle_id = (
+        request.args.get('cycle_id')
+        or req_json.get('cycle_id')
+        or ''
+    ).strip() or None
 
-    collection.delete_one({
-        '_id': ObjectId(id)
-    })
+    target_cycle = None
+    if req_cycle_id:
+        try:
+            target_cycle = get_cycle_by_id(req_cycle_id)
+        except Exception:
+            return jsonify(success=False, message="Invalid cycle ID."), 400
+        if not target_cycle:
+            return jsonify(success=False, message="Selected cycle not found."), 404
+    else:
+        target_cycle = get_selected_cycle()
 
-    return jsonify(success=True)
+    if not target_cycle:
+        return jsonify(success=False, message="No Fancy cycle selected."), 400
+
+    if target_cycle.get("status") != "active" and not target_cycle.get("edit_override", False):
+        return jsonify(success=False, message="Selected cycle is locked."), 403
+
+    col_name = target_cycle.get("collection_name")
+    if not col_name:
+        return jsonify(success=False, message="Invalid cycle collection."), 400
+
+    collection = db[col_name]
+    existing = collection.find_one({'_id': oid})
+    if not existing:
+        return jsonify(success=False, message="Booking not found in this cycle."), 404
+
+    collection.delete_one({'_id': oid})
+
+    try:
+        log_fancy_action(
+            existing.get("name", ""),
+            existing.get("mobile", ""),
+            "delete_booking",
+            f"Deleted booking ({existing.get('costume', '')} | ₹{existing.get('price', 0)})",
+        )
+    except Exception:
+        pass
+
+    return jsonify(success=True, message="Booking deleted successfully.")
 
 
 def _find_fancy_booking_and_cycle(booking_id, cycle_id=None):
@@ -525,6 +695,13 @@ def fancy_bill_page(booking_id):
     if not booking:
         return "Booking not found", 404
 
+    hydrate_bookings_with_customers(db, [booking])
+    sd_b = parse_booking_date_safe(booking.get("start_date"))
+    ed_b = parse_booking_date_safe(booking.get("end_date"))
+    if sd_b:
+        booking["start_date"] = sd_b.strftime("%d-%m-%Y")
+    if ed_b:
+        booking["end_date"] = ed_b.strftime("%d-%m-%Y")
     financials = compute_booking_financials(booking)
     mobiles = extract_customer_mobiles(booking)
     addresses = extract_customer_addresses(booking)
@@ -574,6 +751,13 @@ def fancy_bill_pdf(booking_id):
     if not booking:
         return "Booking not found", 404
 
+    hydrate_bookings_with_customers(db, [booking])
+    sd_b = parse_booking_date_safe(booking.get("start_date"))
+    ed_b = parse_booking_date_safe(booking.get("end_date"))
+    if sd_b:
+        booking["start_date"] = sd_b.strftime("%d-%m-%Y")
+    if ed_b:
+        booking["end_date"] = ed_b.strftime("%d-%m-%Y")
     financials = compute_booking_financials(booking)
     mobiles = extract_customer_mobiles(booking)
     addresses = extract_customer_addresses(booking)
@@ -612,7 +796,7 @@ def fancy_bill_pdf(booking_id):
             self.set_xy(135, 16)
             self.cell(60, 5, "Fancy Dress Rental Invoice", align='R', ln=1)
             self.set_xy(135, 22)
-            self.cell(60, 5, f"Date: {datetime.now().strftime('%d-%b-%Y')}", align='R', ln=1)
+            self.cell(60, 5, f"Date: {datetime.now().strftime('%d-%m-%Y')}", align='R', ln=1)
             self.ln(18)
 
         def footer(self):
@@ -750,40 +934,54 @@ def fancy_bill_pdf(booking_id):
 @fancy.route('/fancy/collect_payment/<booking_id>', methods=['POST'])
 def fancy_collect_payment(booking_id):
     if not session.get('logged_in'):
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"success": False, "error": "Session expired. Please log in again."}), 401
 
-    if is_selected_cycle_locked():
-        return jsonify({"error": "Selected cycle is locked"}), 403
-
-    selected_cycle = get_selected_cycle()
-    if not selected_cycle:
-        return jsonify({"error": "No Fancy cycle selected"}), 400
-
-    collection = get_selected_collection()
     try:
         oid = ObjectId(booking_id)
     except Exception:
-        return jsonify({"error": "Invalid booking ID"}), 400
-
-    booking = collection.find_one({"_id": oid})
-    if not booking:
-        return jsonify({"error": "Booking not found in selected cycle"}), 404
+        return jsonify({"success": False, "error": "Invalid booking ID"}), 400
 
     data = request.get_json(silent=True) or request.form or {}
+    req_cycle_id = str(data.get("cycle_id") or request.args.get("cycle_id") or "").strip() or None
+
+    target_cycle = None
+    if req_cycle_id:
+        try:
+            target_cycle = get_cycle_by_id(req_cycle_id)
+        except Exception:
+            return jsonify({"success": False, "error": "Invalid cycle ID"}), 400
+        if not target_cycle:
+            return jsonify({"success": False, "error": "Selected cycle not found"}), 404
+    else:
+        target_cycle = get_selected_cycle()
+
+    if not target_cycle or not target_cycle.get("collection_name"):
+        return jsonify({"success": False, "error": "No Fancy cycle selected"}), 400
+
+    if target_cycle.get("status") != "active" and not target_cycle.get("edit_override", False):
+        return jsonify({"success": False, "error": "Selected cycle is locked"}), 403
+
+    collection = db[target_cycle["collection_name"]]
+    booking = collection.find_one({"_id": oid})
+    if not booking:
+        return jsonify({"success": False, "error": "Booking not found in selected cycle"}), 404
+
     raw_amt = data.get("amount")
     note = str(data.get("note") or "Balance payment").strip()
 
     try:
-        collect_amt = round(float(raw_amt), 2)
+        cleaned_amt = re.sub(r'[₹,\s]', '', str(raw_amt or ''))
+        collect_amt = round(float(cleaned_amt), 2)
     except (TypeError, ValueError):
-        return jsonify({"error": "Invalid payment amount"}), 400
+        return jsonify({"success": False, "error": "Invalid payment amount"}), 400
 
     if collect_amt <= 0:
-        return jsonify({"error": "Payment amount must be greater than zero"}), 400
+        return jsonify({"success": False, "error": "Payment amount must be greater than zero"}), 400
 
     financials = compute_booking_financials(booking)
-    if collect_amt > financials["remaining_balance"]:
+    if collect_amt > financials["remaining_balance"] + 0.009:
         return jsonify({
+            "success": False,
             "error": f"Payment (₹{collect_amt:.2f}) exceeds remaining balance (₹{financials['remaining_balance']:.2f})."
         }), 400
 
@@ -824,65 +1022,208 @@ def fancy_collect_payment(booking_id):
         pass
 
     return jsonify({
+        "success": True,
         "status": "success",
         "total_price": financials["total_price"],
         "amount_paid": new_paid,
         "remaining_balance": new_remaining,
     })
 
+
+@fancy.route('/api/fancy/customer/<customer_id>/update', methods=['POST'])
+def api_fancy_customer_update(customer_id):
+    """Updates customer master details (multi-mobile, multi-address, school, reference, notes)."""
+    if not session.get('logged_in'):
+        return jsonify(success=False, message="Session expired. Please log in again."), 401
+
+    try:
+        cid = ObjectId(customer_id)
+    except Exception:
+        return jsonify(success=False, message="Invalid customer ID."), 400
+
+    customer = fcustomers.find_one({"_id": cid})
+    if not customer:
+        return jsonify(success=False, message="Customer not found."), 404
+
+    data = request.get_json(silent=True) or {}
+    name = re.sub(r"\s+", " ", str(data.get("name") or "").strip())
+    if not name:
+        return jsonify(success=False, message="Customer name is required."), 400
+
+    try:
+        mobiles = normalize_and_validate_mobiles(data.get("mobiles"))
+        addresses = normalize_and_validate_addresses(data.get("addresses"))
+    except ValueError as ve:
+        return jsonify(success=False, message=str(ve)), 400
+
+    primary_mobile = next(m["number"] for m in mobiles if m["is_primary"])
+    primary_address = next(a["text"] for a in addresses if a["is_primary"])
+    school = str(data.get("school") or "").strip()
+    reference = str(data.get("reference") or "").strip()
+    additional_info = str(data.get("additional_info") or "").strip()
+
+    now = datetime.utcnow()
+    fcustomers.update_one(
+        {"_id": cid},
+        {
+            "$set": {
+                "name": name,
+                "mobile": primary_mobile,
+                "mobiles": mobiles,
+                "address": primary_address,
+                "addresses": addresses,
+                "school": school,
+                "reference": reference,
+                "additional_info": additional_info,
+                "updated_at": now,
+            }
+        },
+    )
+
+    if school and school.lower() != 'none':
+        try:
+            if school not in get_cached_schools(db):
+                db.School_Master.update_one(
+                    {"name": school},
+                    {"$setOnInsert": {"name": school}},
+                    upsert=True,
+                )
+                record_school_in_cache(db, school)
+        except Exception:
+            pass
+
+    try:
+        log_fancy_action(
+            name,
+            primary_mobile,
+            "update_customer",
+            f"Updated customer profile ({len(mobiles)} mobile(s), {len(addresses)} address(es))",
+        )
+    except Exception:
+        pass
+
+    return jsonify(
+        success=True,
+        message="Customer profile updated successfully.",
+        profile_url=url_for('fancy.fancy_profile', mobile=primary_mobile),
+        primary_mobile=primary_mobile,
+    )
+
 @fancy.route('/update_booking', methods=['POST'])
 def update_booking():
+    """
+    Updates ORDER details only for an existing Fancy booking.
+    Customer profile fields (name, mobile, mobiles, address, addresses, school,
+    reference, customer_id) are intentionally immutable here and must be edited
+    from Customer Profile / Fancy Customers.
+    """
     if not session.get('logged_in'):
-        return jsonify(success=False, message="Unauthorized"), 401
-
-    if is_selected_cycle_locked():
-        return jsonify(success=False, message="Selected cycle is locked"), 403
+        return jsonify(success=False, message="Session expired. Please log in again."), 401
 
     try:
         data = request.get_json(silent=True) or {}
-        if not data.get('id'):
-            return jsonify(success=False, message="Booking ID is required"), 400
+        if not isinstance(data, dict) or not data.get('id'):
+            return jsonify(success=False, message="Booking ID is required."), 400
 
-        selected_cycle = get_selected_cycle()
-        collection = get_selected_collection()
-        existing = collection.find_one({'_id': ObjectId(data['id'])})
+        try:
+            oid = ObjectId(str(data['id']).strip())
+        except Exception:
+            return jsonify(success=False, message="Invalid booking ID."), 400
+
+        req_cycle_id = str(data.get('cycle_id') or '').strip() or None
+        target_cycle = None
+        if req_cycle_id:
+            try:
+                target_cycle = get_cycle_by_id(req_cycle_id)
+            except Exception:
+                return jsonify(success=False, message="Invalid cycle ID."), 400
+            if not target_cycle:
+                return jsonify(success=False, message="Selected cycle not found."), 404
+        else:
+            target_cycle = get_selected_cycle()
+
+        if not target_cycle or not target_cycle.get("collection_name"):
+            return jsonify(success=False, message="No Fancy cycle selected."), 400
+
+        if target_cycle.get("status") != "active" and not target_cycle.get("edit_override", False):
+            return jsonify(success=False, message="Selected cycle is locked. Unlock it from Fancy Admin to edit orders."), 403
+
+        collection = db[target_cycle["collection_name"]]
+        existing = collection.find_one({'_id': oid})
         if not existing:
-            return jsonify(success=False, message="Booking not found in selected cycle"), 404
+            return jsonify(success=False, message="Booking not found in this cycle."), 404
+
+        raw_start = data.get('start_date') if data.get('start_date') not in (None, '') else existing.get('start_date')
+        raw_end = data.get('end_date') if data.get('end_date') not in (None, '') else existing.get('end_date')
+        req_start = parse_booking_date_safe(raw_start)
+        req_end = parse_booking_date_safe(raw_end)
+        if not req_start or not req_end:
+            return jsonify(success=False, message="Valid start date and end date are required."), 400
+        if req_start > req_end:
+            return jsonify(success=False, message="End date must be on or after start date."), 400
+
+        start_str = req_start.strftime('%Y-%m-%d')
+        end_str = req_end.strftime('%Y-%m-%d')
+
+        def _parse_money(raw_val, default=0.0):
+            if raw_val in (None, ''):
+                return round(float(default or 0), 2)
+            cleaned = re.sub(r'[₹,\s]', '', str(raw_val))
+            if not cleaned:
+                return 0.0
+            val = round(float(cleaned), 2)
+            if val < 0:
+                raise ValueError("Price cannot be negative.")
+            return val
+
+        additional_info = (
+            str(data.get('additional_info') or '').strip()
+            if 'additional_info' in data
+            else str(existing.get('additional_info') or '').strip()
+        )
+
+        fin = compute_booking_financials(existing)
+        amount_paid = fin['amount_paid']
+        now = datetime.utcnow()
 
         if isinstance(data.get('products'), list):
             raw_pricing_mode = str(data.get('pricing_mode') or 'per_item').strip().lower()
             pricing_mode = 'overall' if raw_pricing_mode in ('overall', 'total') else 'per_item'
-            overall_amount = data.get('overall_amount', data.get('total_price', data.get('price')))
+            overall_raw = data.get('overall_amount', data.get('total_price', data.get('price')))
+            overall_amount = _parse_money(overall_raw, 0.0) if pricing_mode == 'overall' else None
 
-            mobiles = normalize_and_validate_mobiles(data.get('mobiles') if data.get('mobiles') is not None else data.get('mobile'))
-            addresses = normalize_and_validate_addresses(data.get('addresses') if data.get('addresses') is not None else data.get('address'))
             resolved_products, total_price = validate_and_resolve_booking_products(
                 db,
-                selected_cycle,
+                target_cycle,
                 data.get('products'),
-                data.get('start_date'),
-                data.get('end_date'),
-                submitted_cycle_id=data.get('cycle_id'),
+                start_str,
+                end_str,
+                submitted_cycle_id=str(target_cycle['_id']),
                 exclude_booking_id=existing['_id'],
                 pricing_mode=pricing_mode,
                 overall_amount=overall_amount,
             )
-            fin = compute_booking_financials(existing)
-            amount_paid = fin['amount_paid']
+
+            existing_cats_low = {c.lower() for c in get_cycle_categories(db, target_cycle)}
+            for p in resolved_products:
+                cat = p.get("category")
+                dress_name = p.get("dress")
+                if cat and cat.lower() not in existing_cats_low:
+                    db.Costume_Category_Master.update_one(
+                        {"name": cat},
+                        {"$setOnInsert": {"name": cat}},
+                        upsert=True
+                    )
+                    record_category_in_cache(db, target_cycle, cat)
+                    existing_cats_low.add(cat.lower())
+                if cat and dress_name:
+                    upsert_product_to_master(db, cat, dress_name)
+                    record_product_in_catalog_cache(db, target_cycle, cat, dress_name)
+
             remaining_balance = round(max(0.0, total_price - amount_paid), 2)
             costume_summary, details_summary = build_legacy_summary_fields(resolved_products)
-            primary_mobile = next(m['number'] for m in mobiles if m['is_primary'])
-            primary_address = next(a['text'] for a in addresses if a['is_primary'])
 
             upd = {
-                'name': str(data.get('name') or existing.get('name', '')).strip().title(),
-                'mobile': primary_mobile,
-                'mobiles': mobiles,
-                'address': primary_address,
-                'addresses': addresses,
-                'school': str(data.get('school') or '').strip().title(),
-                'reference': str(data.get('reference') or existing.get('reference', '')).strip(),
-                'additional_info': str(data.get('additional_info') or existing.get('additional_info', '')).strip(),
                 'costume': costume_summary,
                 'details': details_summary,
                 'products': resolved_products,
@@ -892,51 +1233,78 @@ def update_booking():
                 'amount_paid': amount_paid,
                 'given_price': amount_paid,
                 'remaining_balance': remaining_balance,
-                'start_date': data['start_date'],
-                'end_date': data['end_date'],
-                'updated_at': datetime.utcnow(),
+                'start_date': start_str,
+                'end_date': end_str,
+                'additional_info': additional_info,
+                'updated_at': now,
             }
             collection.update_one({'_id': existing['_id']}, {'$set': upd})
-            return jsonify(success=True, total_price=total_price, remaining_balance=remaining_balance)
 
-        # Legacy single-product edit modal compatibility
-        norm_mob = normalize_mobile(data.get('mobile') or existing.get('mobile', ''))
-        if not norm_mob or len(norm_mob) != 10:
-            return jsonify(success=False, message="Invalid 10-digit mobile number"), 400
+            try:
+                log_fancy_action(
+                    existing.get("name", ""),
+                    existing.get("mobile", ""),
+                    "update_booking",
+                    f"Updated order ({len(resolved_products)} item(s): {costume_summary}) | Total: ₹{total_price:.2f}",
+                )
+            except Exception:
+                pass
 
-        new_price = round(float(data.get('price', existing.get('price', 0)) or 0), 2)
-        if new_price < 0:
-            return jsonify(success=False, message="Price cannot be negative"), 400
+            return jsonify(
+                success=True,
+                message="Order updated successfully.",
+                total_price=total_price,
+                amount_paid=amount_paid,
+                remaining_balance=remaining_balance,
+            )
 
-        fin = compute_booking_financials(existing)
-        paid = fin['amount_paid']
-        remaining_balance = round(max(0.0, new_price - paid), 2)
+        # Legacy single-product order-only update path
+        new_price = _parse_money(data.get('price', existing.get('price', 0)), existing.get('price', 0))
+        costume_val = str(data.get('costume') if 'costume' in data else existing.get('costume', '')).strip()
+        if not costume_val:
+            return jsonify(success=False, message="Costume / category is required."), 400
+        details_val = str(data.get('details') if 'details' in data else existing.get('details', '')).strip()
+        remaining_balance = round(max(0.0, new_price - amount_paid), 2)
 
         upd = {
-            'name': str(data.get('name') or existing.get('name', '')).strip(),
-            'mobile': norm_mob,
-            'address': str(data.get('address') or '').strip(),
-            'school': str(data.get('school') or '').strip(),
-            'costume': str(data.get('costume') or '').strip(),
-            'details': str(data.get('details') or '').strip(),
+            'costume': costume_val,
+            'details': details_val,
             'price': new_price,
             'total_price': new_price,
             'remaining_balance': remaining_balance,
-            'start_date': data.get('start_date', existing.get('start_date', '')),
-            'end_date': data.get('end_date', existing.get('end_date', '')),
-            'updated_at': datetime.utcnow(),
+            'start_date': start_str,
+            'end_date': end_str,
+            'additional_info': additional_info,
+            'updated_at': now,
         }
         if isinstance(existing.get('products'), list) and len(existing.get('products')) > 0:
             upd['pricing_mode'] = 'overall'
 
         collection.update_one({'_id': existing['_id']}, {'$set': upd})
-        return jsonify(success=True)
+
+        try:
+            log_fancy_action(
+                existing.get("name", ""),
+                existing.get("mobile", ""),
+                "update_booking",
+                f"Updated order ({costume_val}) | Total: ₹{new_price:.2f}",
+            )
+        except Exception:
+            pass
+
+        return jsonify(
+            success=True,
+            message="Order updated successfully.",
+            total_price=new_price,
+            amount_paid=amount_paid,
+            remaining_balance=remaining_balance,
+        )
 
     except ValueError as ve:
         return jsonify(success=False, message=str(ve)), 400
     except Exception as e:
-        current_app.logger.error(f"ERROR: {e}")
-        return jsonify(success=False, message=str(e)), 500
+        current_app.logger.error(f"UPDATE BOOKING ERROR: {e}", exc_info=True)
+        return jsonify(success=False, message="Failed to save order changes. Please try again."), 500
 
 @fancy.route("/get_customer")
 def get_customer():
@@ -1586,137 +1954,358 @@ def delete_fancy_inventory(id):
 
 @fancy.route('/fancy_profile')
 def fancy_profile():
-
     if not session.get('logged_in'):
         return redirect(url_for('auth.login'))
 
-    mobile = request.args.get('mobile')
+    mobile = (request.args.get('mobile') or '').strip()
+    cust_id_param = (request.args.get('id') or '').strip()
 
-    if not mobile:
-        return "Mobile number missing", 400
+    customer = None
+    if cust_id_param:
+        try:
+            customer = fcustomers.find_one({"_id": ObjectId(cust_id_param)})
+        except Exception:
+            customer = None
 
-    # Customer master (match primary or secondary mobiles)
-    customer = fcustomers.find_one(build_fancy_customer_mobile_query(mobile))
+    if not customer and mobile:
+        customer = fcustomers.find_one(build_fancy_customer_mobile_query(mobile))
 
+    if not customer and not mobile and not cust_id_param:
+        return "Mobile number or customer ID missing", 400
     if not customer:
         return "Customer not found", 404
 
+    customer_id_str = str(customer["_id"])
     customer_mobiles = extract_customer_mobiles(customer)
     customer_addresses = extract_customer_addresses(customer)
+    primary_mobile = next(
+        (m["number"] for m in customer_mobiles if m.get("is_primary")),
+        customer_mobiles[0]["number"] if customer_mobiles else str(customer.get("mobile") or ""),
+    )
 
-    # Match bookings across all cycles by any mobile belonging to this customer
-    all_mobile_clauses = []
-    search_nums = {m["number"] for m in customer_mobiles} | {normalize_mobile(mobile)}
+    # Match bookings across all cycles by customer_id OR any primary/secondary mobile
+    or_clauses = [{"customer_id": customer_id_str}]
+    search_nums = {m["number"] for m in customer_mobiles if m.get("number")}
+    if mobile:
+        nm = normalize_mobile(mobile)
+        if nm:
+            search_nums.add(nm)
     for num in search_nums:
-        if num:
-            q = build_fancy_customer_mobile_query(num)
-            all_mobile_clauses.extend(q.get("$or", [q]))
-    booking_query = {"$or": all_mobile_clauses} if all_mobile_clauses else {"mobile": mobile}
+        q = build_fancy_customer_mobile_query(num)
+        or_clauses.extend(q.get("$or", [q]))
+    booking_query = {"$or": or_clauses}
 
+    today_date = datetime.now().date()
     all_bookings = []
+    seen_booking_keys = set()
+    category_counter = Counter()
+    product_counter = Counter()
+    season_map = {}
+    seasons_seen = []
+    all_categories_set = set()
+    schools_seen = []
+    refs_seen = []
+    booking_notes = []
+    total_items_rented = 0
+    duration_days_list = []
+    date_objs = []
 
-    # ---------- FETCH FROM ALL CYCLES ----------
+    def _add_unique(target_list, val):
+        clean = str(val or "").strip()
+        if clean and clean.lower() != "none" and not any(x.lower() == clean.lower() for x in target_list):
+            target_list.append(clean)
+
+    _add_unique(schools_seen, customer.get("school"))
+    _add_unique(refs_seen, customer.get("reference"))
+
     for cycle in get_all_cycles():
+        col_name = cycle.get("collection_name")
+        if not col_name:
+            continue
+        cid_str = str(cycle["_id"])
+        cycle_locked = (cycle.get("status") != "active" and not cycle.get("edit_override", False))
+        collection = db[col_name]
 
-        collection = db[
-            cycle["collection_name"]
-        ]
+        for b in collection.find(booking_query):
+            bkey = (cid_str, str(b["_id"]))
+            if bkey in seen_booking_keys:
+                continue
+            seen_booking_keys.add(bkey)
 
-        bookings = list(collection.find(booking_query))
-
-        for b in bookings:
-
-            b["season"] = cycle["name"]
-            b["cycle_id"] = str(
-                cycle["_id"]
-            )
+            b["season"] = cycle.get("name", "")
+            b["cycle_id"] = cid_str
+            b["cycle_locked"] = cycle_locked
             b["financials"] = compute_booking_financials(b)
 
-            # Normalize start_date
-            sd = b.get("start_date")
+            if b["season"] and b["season"] not in seasons_seen:
+                seasons_seen.append(b["season"])
 
-            if isinstance(sd, datetime):
+            _add_unique(schools_seen, b.get("school"))
+            _add_unique(refs_seen, b.get("reference"))
 
-                b["start_date"] = sd.strftime(
-                    "%d-%m-%Y"
-                )
+            sd_obj = parse_booking_date_safe(b.get("start_date"))
+            ed_obj = parse_booking_date_safe(b.get("end_date"))
+            b["start_date_iso"] = sd_obj.strftime("%Y-%m-%d") if sd_obj else ""
+            b["end_date_iso"] = ed_obj.strftime("%Y-%m-%d") if ed_obj else ""
+            b["start_date"] = sd_obj.strftime("%d-%m-%Y") if sd_obj else str(b.get("start_date") or "-")
+            b["end_date"] = ed_obj.strftime("%d-%m-%Y") if ed_obj else str(b.get("end_date") or "-")
 
-            elif isinstance(sd, str):
+            if sd_obj and ed_obj and ed_obj >= sd_obj:
+                dur = (ed_obj - sd_obj).days + 1
+                b["duration_days"] = dur
+                duration_days_list.append(dur)
+            else:
+                b["duration_days"] = None
 
-                formats = [
-                    "%Y-%m-%d",
-                    "%d-%m-%Y",
-                    "%d-%m-%y"
-                ]
+            if sd_obj:
+                date_objs.append(sd_obj)
 
-                for fmt in formats:
-                    try:
-                        b["start_date"] = (
-                            datetime.strptime(
-                                sd,
-                                fmt
-                            ).strftime(
-                                "%d-%m-%Y"
-                            )
-                        )
-                        break
-                    except:
-                        pass
+            b["is_upcoming"] = bool(ed_obj and ed_obj >= today_date)
 
-            # Normalize end_date
-            ed = b.get("end_date")
+            b_note = str(b.get("additional_info") or "").strip()
+            if b_note:
+                booking_notes.append({
+                    "note": b_note,
+                    "date": b["start_date"],
+                    "season": b["season"],
+                })
 
-            if isinstance(ed, datetime):
+            raw_products = b.get("products")
+            has_products = isinstance(raw_products, list) and len(raw_products) > 0
+            b["has_products"] = has_products
 
-                b["end_date"] = ed.strftime(
-                    "%d-%m-%Y"
-                )
+            pricing_mode_raw = str(b.get("pricing_mode") or "").strip().lower()
+            if pricing_mode_raw in ("overall", "total"):
+                pricing_mode = "overall"
+            elif has_products and sum(float(p.get("line_total", 0) or 0) for p in raw_products if isinstance(p, dict)) == 0 and b["financials"]["total_price"] > 0:
+                pricing_mode = "overall"
+            else:
+                pricing_mode = "per_item"
+            b["pricing_mode_resolved"] = pricing_mode
 
-            elif isinstance(ed, str):
+            order_items_count = 0
+            clean_products = []
+            if has_products:
+                for p in raw_products:
+                    if isinstance(p, dict):
+                        qty = int(p.get("quantity", 1) or 1)
+                        cat = str(p.get("category") or "").strip()
+                        dress = str(p.get("dress") or "").strip()
+                        order_items_count += qty
+                        total_items_rented += qty
+                        if cat:
+                            category_counter[cat.title()] += qty
+                            all_categories_set.add(cat)
+                        if dress:
+                            product_counter[dress.title()] += qty
+                        clean_products.append({
+                            "category": cat,
+                            "dress": dress,
+                            "quantity": qty,
+                            "unit_price": round(float(p.get("unit_price", 0) or 0), 2),
+                            "line_total": round(float(p.get("line_total", 0) or 0), 2),
+                            "details": str(p.get("details") or "").strip(),
+                        })
+            else:
+                order_items_count = 1
+                total_items_rented += 1
+                raw_cat = str(b.get("costume") or "").strip()
+                raw_det = str(b.get("details") or "").strip()
+                if raw_cat:
+                    for part in [pt.strip() for pt in raw_cat.split(",") if pt.strip()]:
+                        category_counter[part.title()] += 1
+                        all_categories_set.add(part)
+                if raw_det:
+                    product_counter[raw_det.title()[:40]] += 1
+            b["clean_products"] = clean_products
 
-                formats = [
-                    "%Y-%m-%d",
-                    "%d-%m-%Y",
-                    "%d-%m-%y"
-                ]
+            s_entry = season_map.setdefault(b["season"], {"season": b["season"], "count": 0, "total": 0.0, "items": 0})
+            s_entry["count"] += 1
+            s_entry["total"] = round(s_entry["total"] + b["financials"]["total_price"], 2)
+            s_entry["items"] += order_items_count
 
-                for fmt in formats:
-                    try:
-                        b["end_date"] = (
-                            datetime.strptime(
-                                ed,
-                                fmt
-                            ).strftime(
-                                "%d-%m-%Y"
-                            )
-                        )
-                        break
-                    except:
-                        pass
+            payments_display = []
+            for pm in (b.get("payments") or []):
+                if isinstance(pm, dict):
+                    p_dt = pm.get("date")
+                    p_dt_str = p_dt.strftime("%d-%m-%Y") if isinstance(p_dt, datetime) else str(p_dt or "-")
+                    payments_display.append({
+                        "amount": round(float(pm.get("amount", 0) or 0), 2),
+                        "date": p_dt_str,
+                        "note": str(pm.get("note") or "Payment").strip(),
+                    })
+            b["payments_display"] = payments_display
 
-        all_bookings.extend(bookings)
+            b["search_blob"] = " ".join([
+                str(b.get("season") or ""),
+                str(b.get("costume") or ""),
+                str(b.get("details") or ""),
+                str(b.get("school") or ""),
+                str(b.get("reference") or ""),
+                str(b.get("additional_info") or ""),
+                b["start_date"],
+                b["end_date"],
+                b["start_date_iso"],
+                b["end_date_iso"],
+                " ".join(f"{p['category']} {p['dress']} {p['details']}" for p in clean_products),
+            ]).lower()
 
-    # ---------- SORT LATEST FIRST ----------
+            all_bookings.append(b)
+
+    # Sort latest first
     all_bookings.sort(
-        key=lambda x: x.get(
-            "timestamp",
-            datetime.min
-        ),
-        reverse=True
+        key=lambda x: (x.get("timestamp") or datetime.min, x.get("start_date_iso") or ""),
+        reverse=True,
     )
 
-    total_spent = sum(
-        b["financials"]["total_price"]
-        for b in all_bookings
-    )
+    total_spent = round(sum(b["financials"]["total_price"] for b in all_bookings), 2)
+    upcoming_count = sum(1 for b in all_bookings if b["is_upcoming"])
+    avg_order_value = round(total_spent / len(all_bookings), 2) if all_bookings else 0.0
+    highest_order = round(max((b["financials"]["total_price"] for b in all_bookings), default=0.0), 2)
+    avg_items_per_order = round(total_items_rented / len(all_bookings), 1) if all_bookings else 0.0
+    avg_duration_days = round(sum(duration_days_list) / len(duration_days_list), 1) if duration_days_list else 0.0
+
+    last_dt = max(date_objs) if date_objs else None
+    last_activity_label = "—"
+    if last_dt:
+        delta = (today_date - last_dt).days
+        if delta < 0:
+            last_activity_label = f"in {abs(delta)}d"
+        elif delta == 0:
+            last_activity_label = "today"
+        elif delta == 1:
+            last_activity_label = "yesterday"
+        elif delta < 30:
+            last_activity_label = f"{delta}d ago"
+        elif delta < 365:
+            last_activity_label = f"{delta // 30}mo ago"
+        else:
+            last_activity_label = f"{delta // 365}y ago"
+
+    # Resolve customer locality using Fancy localities + Custom_Localities
+    locality = str(customer.get("locality") or "").strip()
+    if not locality:
+        try:
+            from website.general.utils import resolve_customer_locality
+            from website.general.db import custom_localities
+            active_locs = list(KNOWN_LOCALITIES_FANCY)
+            for cl in custom_localities.find({}, {"name": 1}):
+                cname = cl.get("name")
+                if cname and cname not in active_locs:
+                    active_locs.insert(0, cname)
+            locality = resolve_customer_locality(customer, active_locs) or ""
+        except Exception:
+            locality = ""
+
+    created_dt = customer.get("created_at")
+    updated_dt = customer.get("updated_at")
+    created_display = created_dt.strftime("%d-%m-%Y") if isinstance(created_dt, datetime) else (min(date_objs).strftime("%d-%m-%Y") if date_objs else "—")
+    updated_display = updated_dt.strftime("%d-%m-%Y") if isinstance(updated_dt, datetime) else "—"
+
+    season_breakdown = [season_map[s] for s in seasons_seen if s in season_map]
+
+    profile_stats = {
+        "total_bookings": len(all_bookings),
+        "total_spent": total_spent,
+        "upcoming_count": upcoming_count,
+        "avg_order_value": avg_order_value,
+        "highest_order": highest_order,
+        "avg_items_per_order": avg_items_per_order,
+        "avg_duration_days": avg_duration_days,
+        "last_activity_label": last_activity_label,
+        "seasons_count": len(seasons_seen),
+        "total_items_rented": total_items_rented,
+        "first_booking_display": min(date_objs).strftime("%d-%m-%Y") if date_objs else "—",
+        "last_booking_display": last_dt.strftime("%d-%m-%Y") if last_dt else "—",
+        "created_display": created_display,
+        "updated_display": updated_display,
+        "locality": locality,
+        "all_schools": schools_seen,
+        "all_references": refs_seen,
+        "booking_notes": booking_notes[:6],
+        "top_categories": [
+            {"name": cat, "count": cnt}
+            for cat, cnt in category_counter.most_common(6)
+        ],
+        "top_products": [
+            {"name": name, "count": cnt}
+            for name, cnt in product_counter.most_common(6)
+        ],
+        "season_breakdown": season_breakdown,
+    }
+
+    # Include selected cycle categories + any categories used in this customer's history
+    selected_cycle = get_selected_cycle()
+    for cat in get_cycle_categories(db, selected_cycle):
+        all_categories_set.add(cat)
+    categories_list = sorted(all_categories_set, key=lambda s: s.lower())
+
+    # Cross-check Navaratri customer presence (read-only info + link)
+    navaratri_mobile = ""
+    navaratri_info = None
+    try:
+        for num in search_nums:
+            nc = ncustomers.find_one(build_flexible_mobile_query(num))
+            if nc:
+                navaratri_mobile = normalize_mobile(nc.get("mobile")) or num
+                navaratri_info = {
+                    "mobile": navaratri_mobile,
+                    "group": str(nc.get("group") or "").strip(),
+                    "reference": str(nc.get("reference") or "").strip(),
+                }
+                break
+    except Exception:
+        pass
+    except Exception:
+        pass
+
+    bookings_edit_map = {}
+    for b in all_bookings:
+        bid = str(b["_id"])
+        fin = b["financials"]
+        bookings_edit_map[bid] = {
+            "id": bid,
+            "cycle_id": b["cycle_id"],
+            "cycle_locked": b["cycle_locked"],
+            "season": b["season"],
+            "start_date": b["start_date_iso"],
+            "end_date": b["end_date_iso"],
+            "costume": str(b.get("costume") or ""),
+            "details": str(b.get("details") or ""),
+            "additional_info": str(b.get("additional_info") or ""),
+            "pricing_mode": b["pricing_mode_resolved"],
+            "has_products": b["has_products"],
+            "products": b["clean_products"],
+            "price": round(fin["total_price"], 2),
+        }
+
+    customer_edit_data = {
+        "id": customer_id_str,
+        "name": str(customer.get("name") or ""),
+        "school": str(customer.get("school") or ""),
+        "reference": str(customer.get("reference") or ""),
+        "additional_info": str(customer.get("additional_info") or ""),
+        "mobiles": customer_mobiles or ([{"number": primary_mobile, "is_primary": True}] if primary_mobile else []),
+        "addresses": customer_addresses or ([{"text": str(customer.get("address") or ""), "is_primary": True}] if customer.get("address") else []),
+    }
 
     return render_template(
         "fancy/fancy_profile.html",
         customer=customer,
+        customer_id=customer_id_str,
+        primary_mobile=primary_mobile,
         customer_mobiles=customer_mobiles,
         customer_addresses=customer_addresses,
+        customer_edit_data=customer_edit_data,
         bookings=all_bookings,
-        total_spent=total_spent
+        bookings_edit_map=bookings_edit_map,
+        profile_stats=profile_stats,
+        seasons=seasons_seen,
+        categories=categories_list,
+        schools_list=get_cached_schools(db),
+        navaratri_mobile=navaratri_mobile,
+        navaratri_info=navaratri_info,
+        total_spent=total_spent,
     )
 
 @fancy.route("/fancy_cycles")
@@ -2101,6 +2690,11 @@ def fancy_customer(customer_id):
         return "Customer Not Found"
 
     if request.method == "POST":
+        raw_name = (request.form.get("name") or "").strip()
+        if not raw_name:
+            flash("Customer name cannot be empty.", "error")
+            return redirect(url_for("fancy.fancy_customers"))
+
         raw_mobile = request.form.get("mobile", "")
         norm_mob = normalize_mobile(raw_mobile) or raw_mobile.strip()
         raw_addr = (request.form.get("address") or "").strip()
@@ -2127,10 +2721,10 @@ def fancy_customer(customer_id):
             {"_id": ObjectId(customer_id)},
             {
                 "$set": {
-                    "name": request.form.get("name"),
+                    "name": raw_name,
                     "mobile": norm_mob,
                     "mobiles": existing_mobiles,
-                    "school": request.form.get("school"),
+                    "school": (request.form.get("school") or "").strip(),
                     "address": raw_addr,
                     "addresses": existing_addresses,
                     "updated_at": datetime.utcnow()
@@ -2144,9 +2738,8 @@ def fancy_customer(customer_id):
             url_for("fancy.fancy_customers")
         )
 
-    return render_template(
-        "fancy/fancy_customer_edit.html",
-        customer=customer
+    return redirect(
+        url_for("fancy.fancy_customers", search=customer.get("mobile", ""))
     )
 
 @fancy.route(
@@ -2188,7 +2781,7 @@ def log_fancy_action(name, mobile, action, details):
         "mobile": mobile or "",
         "action": action,
         "details": details,
-        "date_stamp": now.strftime("%d/%m/%Y"),
+        "date_stamp": now.strftime("%d-%m-%Y"),
         "time_stamp": now.strftime("%H:%M:%S"),
         "timestamp": now
     }

@@ -1,713 +1,1465 @@
 {% extends "general/base.html" %}
 
-{% block title %}Fancy Customer Profile{% endblock %}
+{% block title %}{{ customer.name or 'Customer' }} — Fancy Profile | Image Traditional{% endblock %}
 
 {% block logo_link %}
-<a href="/admin" class="logo">
-    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Logo">
+<a href="/fancy_admin" class="logo">
+    <img src="{{ url_for('static', filename='Home_Img/favicon.png') }}" alt="Image Traditional Logo">
     <span class="logo-text">Image Traditional</span>
 </a>
 {% endblock %}
+
 {% block robots %}
 <meta name="robots" content="noindex, nofollow" />
 {% endblock %}
-{% block content %}
 
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* ── Design Tokens ───────────────────────────────────────────── */
 :root {
-    --dark-blue:      #0a1929;
-    --medium-blue:    #1a2942;
-    --light-blue:     #2d3f5f;
-    --gold:           #d4af37;
-    --light-gold:     #f4d35e;
-    --gold-dark:      #b8941e;
-    --text-light:     #e8eaf6;
-    --text-muted:     rgba(232, 234, 246, 0.55);
-    --border-subtle:  rgba(212, 175, 55, 0.18);
-    --border-strong:  rgba(212, 175, 55, 0.38);
-    --success:        #2ecc71;
-    --warning:        #f59e0b;
-    --shadow-card:    0 4px 28px rgba(0, 0, 0, 0.4);
-    --radius-card:    10px;
-    --radius-sm:      5px;
+    --bg-dark:       #060c17;
+    --bg-card:       rgba(14, 25, 44, 0.88);
+    --bg-card-hover: rgba(22, 38, 64, 0.95);
+    --bg-input:      #0a1424;
+    --line:          rgba(255, 255, 255, 0.08);
+    --line-strong:   rgba(255, 255, 255, 0.14);
+    --gold:          #c9a227;
+    --gold-lt:       #f3d068;
+    --gold-line:     rgba(201, 162, 39, 0.35);
+    --gold-glow:     rgba(201, 162, 39, 0.18);
+    --white:         #ffffff;
+    --text:          #e2e8f0;
+    --muted:         #a3b8cc;
+    --sky:           #60a5fa;
+    --green:         #22c55e;
+    --red:           #ef4444;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-/* ── Page Wrapper ────────────────────────────────────────────── */
-.profile-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 2.75rem 2rem 5rem;
-    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-    color: var(--text-light);
+html, body { overflow-x: clip; }
+body {
+    background: var(--bg-dark) !important;
+    color: var(--white);
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+        radial-gradient(circle at 12% 8%, rgba(201, 162, 39, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(59, 130, 246, 0.06), transparent 36%);
 }
 
-/* ── Profile Card ────────────────────────────────────────────── */
-.profile-card {
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-    margin-bottom: 1.75rem;
+.main-content {
+    padding: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    overflow-x: clip;
 }
 
-.profile-card-accent {
-    height: 3px;
-    background: linear-gradient(90deg, var(--gold) 0%, var(--light-gold) 60%, transparent 100%);
-}
-
-.profile-card-body {
-    padding: 2rem 2.5rem 2.5rem;
-}
-
-/* ── Profile Header ──────────────────────────────────────────── */
-.profile-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 1.75rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.profile-header-identity {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-}
-
-.profile-eyebrow {
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--gold);
-}
-
-.profile-name {
-    font-size: 1.85rem;
-    font-weight: 700;
-    color: var(--text-light);
-    letter-spacing: -0.01em;
-    line-height: 1.15;
-    margin: 0;
-}
-
-.profile-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.4rem 1.1rem;
-    border: 1px solid var(--border-strong);
-    border-radius: 20px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--gold);
-    background: rgba(212, 175, 55, 0.08);
-}
-
-/* ── Info Rows ───────────────────────────────────────────────── */
-.profile-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-bottom: 2rem;
-}
-
-.profile-info-row {
-    display: flex;
-    align-items: baseline;
-    gap: 0.65rem;
-    font-size: 0.9rem;
-    color: var(--text-light);
-}
-
-.info-label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    white-space: nowrap;
-    min-width: 70px;
-}
-
-/* ── Stats Grid ──────────────────────────────────────────────── */
-.stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1rem;
-}
-
-.stat-box {
-    background: rgba(10, 25, 41, 0.5);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    padding: 1.6rem 1.5rem 1.4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+/* ── Full-bleed Top Header ── */
+.fp-topline {
     position: relative;
-    overflow: hidden;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    background: linear-gradient(180deg, rgba(14, 25, 44, 0.96) 0%, #060c17 100%);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px 18px;
 }
-
-.stat-box-accent {
+.fp-topline::after {
+    content: '';
     position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--gold), var(--light-gold));
-    opacity: 0.75;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold) 50%, transparent);
+    opacity: 0.7;
 }
-
-.stat-box:hover {
-    border-color: var(--border-strong);
-    box-shadow: 0 6px 24px rgba(212, 175, 55, 0.12);
+.fp-inner {
+    max-width: 1280px;
+    margin: 0 auto;
 }
-
-.stat-value {
-    font-size: 2.25rem;
-    font-weight: 700;
-    color: var(--gold);
-    line-height: 1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
+.fp-crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 12px;
 }
-
-.stat-label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+.fp-crumb a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s;
 }
+.fp-crumb a:hover { color: var(--gold-lt); }
+.fp-crumb .sep { opacity: 0.35; }
+.fp-crumb .cur { color: var(--white); font-weight: 600; }
 
-/* ── Table Card ──────────────────────────────────────────────── */
-.table-card {
-    background: var(--medium-blue);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-    margin-bottom: 1.75rem;
-}
-
-.table-card-header {
+.fp-head-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.1rem 1.75rem;
-    background: rgba(10, 25, 41, 0.4);
-    border-bottom: 1px solid var(--border-subtle);
+    gap: 16px;
+    flex-wrap: wrap;
 }
-
-.table-card-title {
+.fp-identity {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 14px;
+    min-width: 0;
+}
+.fp-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-lt));
+    color: #060c17;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 1.12rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 22px var(--gold-glow);
+}
+.fp-eyebrow {
+    font-family: 'Outfit', sans-serif;
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.13em;
     text-transform: uppercase;
-    color: var(--gold);
+    color: var(--gold-lt);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
 }
-
-.title-bar {
-    width: 3px;
-    height: 14px;
-    background: var(--gold);
-    border-radius: 2px;
-    flex-shrink: 0;
-}
-
-.formal-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.formal-table thead th {
-    padding: 0.85rem 1.75rem;
-    font-size: 0.63rem;
+.fp-name {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.65rem;
     font-weight: 700;
-    letter-spacing: 0.18em;
+    color: var(--white);
+    margin: 0;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+}
+.fp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--text-muted);
-    text-align: left;
-    border-bottom: 1px solid var(--border-subtle);
-    background: rgba(10, 25, 41, 0.25);
+    text-decoration: none;
+}
+.fp-badge-gold { background: rgba(201, 162, 39, 0.16); color: var(--gold-lt); border: 1px solid var(--gold-line); }
+.fp-badge-blue { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+.fp-badge-muted { background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--line-strong); }
+.fp-badge-muted:hover { border-color: var(--gold-line); color: var(--gold-lt); }
+
+.fp-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.fp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    transition: all 0.16s ease;
     white-space: nowrap;
 }
+.fp-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.25); color: var(--white); }
+.fp-btn-gold {
+    background: linear-gradient(135deg, var(--gold), var(--gold-lt));
+    border-color: var(--gold-lt);
+    color: #060c17;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(201, 162, 39, 0.25);
+}
+.fp-btn-gold:hover { filter: brightness(1.06); color: #060c17; }
+.fp-btn-wa {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.38);
+    color: #4ade80;
+}
+.fp-btn-wa:hover { background: rgba(34, 197, 94, 0.22); color: #86efac; }
 
-.formal-table tbody td {
-    padding: 1rem 1.75rem;
-    font-size: 0.9rem;
-    color: var(--text-light);
-    border-bottom: 1px solid rgba(212, 175, 55, 0.08);
+/* ── Main Body Container ── */
+.fp-body {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 24px 56px;
+}
+
+/* ── Compact KPI Strip (matches navaratri_booking.html stat-chips) ── */
+.fp-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.fp-stat-sub {
+    font-size: 0.69rem;
+    color: var(--muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fp-stat {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 15px;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.fp-stat:hover { border-color: var(--gold-line); transform: translateY(-1px); }
+.fp-stat-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    background: rgba(201, 162, 39, 0.14);
+    color: var(--gold-lt);
+}
+.fp-stat-ico.blue { background: rgba(59, 130, 246, 0.14); color: #93c5fd; }
+.fp-stat-ico.green { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+.fp-stat-lbl {
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    line-height: 1.2;
+}
+.fp-stat-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--white);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.fp-stat-val.gold { color: var(--gold-lt); }
+
+/* ── Compact Horizontal Details Panel ── */
+.fp-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 14px;
+}
+.fp-details-strip {
+    display: grid;
+    grid-template-columns: minmax(195px, 0.9fr) minmax(240px, 1.4fr) minmax(210px, 1fr);
+}
+.fp-detail-col {
+    padding: 13px 18px;
+    border-right: 1px solid var(--line);
+    min-width: 0;
+}
+.fp-detail-col:last-child { border-right: none; }
+.fp-col-lbl {
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold-lt);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.fp-drow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+}
+.fp-dval {
+    font-size: 0.84rem;
+    color: var(--white);
+    line-height: 1.4;
+    word-break: break-word;
+}
+.fp-dval.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: 0.85rem; }
+.fp-prim {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--gold-lt);
+    background: rgba(201, 162, 39, 0.15);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 5px;
     vertical-align: middle;
 }
-
-.formal-table tbody tr:last-child td { border-bottom: none; }
-
-.formal-table tbody tr {
-    transition: background 0.15s;
-}
-
-.formal-table tbody tr:hover {
-    background: rgba(212, 175, 55, 0.055);
-}
-
-/* ── Table Components ────────────────────────────────────────── */
-.season-badge {
-    display: inline-block;
-    padding: 0.2rem 0.75rem;
-    border-radius: 20px;
-    background: rgba(212, 175, 55, 0.12);
-    border: 1px solid var(--border-strong);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--gold);
-}
-
-.costume-box {
-    display: inline-block;
-    padding: 0.25rem 0.85rem;
-    border-radius: var(--radius-sm);
-    background: rgba(45, 63, 95, 0.8);
-    border: 1px solid var(--border-subtle);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--light-gold);
-    letter-spacing: 0.02em;
-}
-
-.price-text {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--success);
-    letter-spacing: 0.02em;
-}
-
-.empty-state {
-    padding: 3rem 1.75rem;
-    text-align: center;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-
-/* ── Back Button ─────────────────────────────────────────────── */
-.back-link {
+.fp-mini {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    padding: 0.65rem 1.4rem;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.fp-ico-btn {
+    border: none;
     background: transparent;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--gold);
-    font-size: 0.75rem;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 0.82rem;
+    line-height: 1;
+    text-decoration: none;
+    border-radius: 5px;
+    transition: color 0.14s, background 0.14s;
+}
+.fp-ico-btn:hover { color: var(--gold-lt); background: rgba(201, 162, 39, 0.12); }
+
+.fp-kv {
+    font-size: 0.83rem;
+    color: var(--text);
+    line-height: 1.5;
+    word-break: break-word;
+}
+.fp-kv span {
+    color: var(--muted);
+    font-size: 0.74rem;
+    margin-right: 6px;
+}
+.fp-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+.fp-cat-pill {
+    font-size: 0.7rem;
+    color: var(--text);
+    background: var(--bg-input);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 7px;
+}
+.fp-cat-pill b { color: var(--gold-lt); margin-left: 3px; }
+.fp-cat-pill.prod { background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.22); }
+.fp-cat-pill.prod b { color: #93c5fd; }
+.fp-sub-lbl {
+    font-size: 0.63rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); margin: 9px 0 4px;
+}
+.fp-note-box {
+    margin-top: 7px;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: rgba(201, 162, 39, 0.07);
+    border: 1px solid rgba(201, 162, 39, 0.2);
+    font-size: 0.78rem;
+    color: var(--text);
+    line-height: 1.42;
+}
+.fp-note-box.empty {
+    background: rgba(255, 255, 255, 0.02);
+    border-style: dashed;
+    border-color: var(--line-strong);
+    color: var(--muted);
+}
+.fp-note-edit {
+    background: none; border: none; padding: 0; margin-left: 6px;
+    color: var(--gold-lt); font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    text-decoration: underline;
+}
+.fp-order-notes-mini {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.fp-onote-line {
+    font-size: 0.74rem;
+    color: var(--muted);
+    line-height: 1.35;
+}
+.fp-onote-line b { color: var(--gold-lt); font-weight: 600; }
+.fp-season-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+}
+.fp-season-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.76rem;
+    padding: 3px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+}
+.fp-season-row:last-child { border-bottom: none; }
+.fp-season-row .sn { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-season-row .sv { color: var(--gold-lt); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fp-season-row .sc { color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
+.fp-dur {
+    display: inline-block;
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-left: 5px;
+    font-family: 'Inter', sans-serif;
+}
+
+/* ── Booking History Panel ── */
+.fp-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    background: rgba(10, 20, 36, 0.7);
+    border-bottom: 1px solid var(--line);
+}
+.fp-bar-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.92rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.fp-bar-title i { color: var(--gold-lt); }
+.fp-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--gold-lt);
+    background: rgba(201, 162, 39, 0.14);
+    border: 1px solid var(--gold-line);
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+.fp-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.fp-search-wrap { position: relative; }
+.fp-search-wrap i {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.78rem;
+    pointer-events: none;
+}
+.fp-search {
+    height: 34px;
+    width: 230px;
+    padding: 0 10px 0 30px;
+    background: var(--bg-input);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--white);
+    font-size: 0.8rem;
+    font-family: inherit;
+    transition: border-color 0.15s;
+}
+.fp-search::placeholder { color: #7187a1; }
+.fp-search:focus { outline: none; border-color: var(--gold); }
+.fp-sel {
+    height: 34px;
+    padding: 0 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--white);
+    font-size: 0.79rem;
+    font-family: inherit;
+}
+.fp-sel:focus { outline: none; border-color: var(--gold); }
+.fp-sel option { background: #0e192c; }
+.fp-seg {
+    display: inline-flex;
+    background: var(--bg-input);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+}
+.fp-chip {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: inherit;
+    padding: 3px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s;
+}
+.fp-chip:hover { color: var(--white); }
+.fp-chip.active { background: var(--gold); color: #060c17; font-weight: 700; }
+
+/* ── Table ── */
+.fp-twrap { overflow-x: auto; }
+.fp-table { width: 100%; border-collapse: collapse; }
+.fp-table thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: rgba(6, 12, 23, 0.5);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+.fp-table tbody td {
+    padding: 11px 16px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.83rem;
+}
+.fp-table tbody tr:last-child td { border-bottom: none; }
+.fp-table tbody tr { transition: background 0.14s; }
+.fp-table tbody tr:hover { background: var(--bg-card-hover); }
+
+.fp-date {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.81rem;
+    color: var(--text);
+    white-space: nowrap;
+}
+.fp-up {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 4px;
+    padding: 1px 6px;
+}
+.fp-item {
+    color: var(--white);
+    line-height: 1.48;
+}
+.fp-item .cat {
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.12);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-right: 5px;
+}
+.fp-item .qty { color: var(--gold-lt); font-weight: 700; font-size: 0.78rem; }
+.fp-item .det { color: var(--muted); font-size: 0.76rem; }
+.fp-note { color: var(--gold-lt); font-size: 0.76rem; margin-top: 4px; }
+.fp-amt {
+    text-align: right;
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--gold-lt);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.fp-row-acts { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.fp-ab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 29px;
+    padding: 0 9px;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-family: inherit;
     text-decoration: none;
-    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.14s;
+    white-space: nowrap;
+}
+.fp-ab.bill { background: rgba(201, 162, 39, 0.14); border-color: var(--gold-line); color: var(--gold-lt); }
+.fp-ab.bill:hover { background: rgba(201, 162, 39, 0.28); }
+.fp-ab.edit { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.35); color: #93c5fd; }
+.fp-ab.edit:hover { background: rgba(59, 130, 246, 0.28); }
+.fp-ab.del  { background: rgba(239, 68, 68, 0.13); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+.fp-ab.del:hover { background: rgba(239, 68, 68, 0.26); }
+.fp-ab:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.fp-empty {
+    padding: 36px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
 
-.back-link:hover {
-    background: rgba(212, 175, 55, 0.1);
-    border-color: var(--gold);
-    color: var(--light-gold);
-    transform: translateX(-3px);
-    text-decoration: none;
+/* ── Modals ── */
+.fp-mo {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(3, 8, 18, 0.82);
+    backdrop-filter: blur(6px);
+    overflow-y: auto;
+    padding: 20px 12px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--white);
+}
+.fp-mo.open { display: flex; align-items: flex-start; justify-content: center; }
+.fp-modal {
+    width: 100%;
+    max-width: 640px;
+    background: #0e192c;
+    border: 1px solid var(--gold-line);
+    border-radius: 14px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+    overflow: hidden;
+    margin: auto;
+}
+.fp-mhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 18px;
+    background: #0a1424;
+    border-bottom: 1px solid var(--line);
+}
+.fp-mhead h2 {
+    margin: 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gold-lt);
+}
+.fp-x {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: transparent;
+    color: var(--muted); font-size: 1.15rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+.fp-x:hover { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.12); }
+.fp-mbody {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+}
+.fp-merr {
+    display: none;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+    font-size: 0.8rem;
+}
+.fp-merr.show { display: block; }
+.fp-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fp-f { display: flex; flex-direction: column; gap: 4px; }
+.fp-f.full { grid-column: 1 / -1; }
+.fp-l { font-size: 0.72rem; font-weight: 600; color: var(--text); }
+.fp-in {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--white);
+    font-size: 0.83rem;
+    font-family: inherit;
+}
+.fp-in:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-glow); }
+textarea.fp-in { height: auto; min-height: 58px; padding: 8px 10px; resize: vertical; }
+select.fp-in option { background: #0e192c; }
+
+.fp-rep { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.fp-rep .fp-in { flex: 1; }
+.fp-prim-chk {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 36px; padding: 0 10px; border-radius: 8px;
+    background: var(--bg-input); border: 1px solid var(--line-strong);
+    font-size: 0.72rem; color: var(--text); white-space: nowrap; cursor: pointer;
+}
+.fp-prim-chk input { accent-color: var(--gold); }
+.fp-rm {
+    height: 36px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.1);
+    color: #fca5a5; font-size: 0.85rem; cursor: pointer;
+}
+.fp-add {
+    align-self: flex-start; background: none; border: none; padding: 2px 0;
+    color: var(--gold-lt); font-size: 0.77rem; font-weight: 600; cursor: pointer;
+}
+.fp-add:hover { text-decoration: underline; }
+.fp-mode { display: inline-flex; background: var(--bg-input); border: 1px solid var(--line-strong); border-radius: 7px; padding: 2px; }
+.fp-mode button {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 5px; cursor: pointer;
+}
+.fp-mode button.active { background: var(--gold); color: #060c17; }
+.fp-prow {
+    padding: 9px; border-radius: 9px; background: rgba(10, 20, 36, 0.85);
+    border: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; margin-bottom: 7px;
+}
+.fp-pt { display: grid; grid-template-columns: 1fr 1.3fr; gap: 7px; }
+.fp-pb { display: grid; grid-template-columns: 74px 110px 1fr; gap: 7px; }
+.fp-pb.ov { grid-template-columns: 74px 1fr; }
+.fp-tot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 13px; border-radius: 9px;
+    background: var(--bg-input); border: 1px solid var(--gold-line);
+    font-size: 0.78rem; color: var(--muted);
+}
+.fp-tot strong { font-size: 1.15rem; color: var(--gold-lt); font-variant-numeric: tabular-nums; }
+.fp-mfoot {
+    display: flex; justify-content: flex-end; gap: 8px;
+    padding: 12px 18px; background: #0a1424; border-top: 1px solid var(--line);
 }
 
-/* ── Actions Buttons ─────────────────────────────────────────── */
-.btn-edit {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.4rem 1rem; background: #f4d35e; color: #0a1929;
-    border-radius: 6px; font-size: 0.82rem; font-weight: 700;
-    border: none; cursor: pointer; margin-right: 6px;
-    transition: opacity 0.15s;
+/* ── Toast ── */
+.fp-toast {
+    position: fixed;
+    bottom: 18px; right: 18px; z-index: 10050;
+    padding: 9px 14px; border-radius: 9px;
+    background: #0e192c; border: 1px solid rgba(34, 197, 94, 0.5);
+    color: var(--white); font-size: 0.81rem; font-weight: 600;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    opacity: 0; pointer-events: none; transition: opacity 0.18s;
 }
-.btn-edit:hover { opacity: 0.85; }
-.btn-delete {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.4rem 1rem; background: #dc3545; color: #fff;
-    border-radius: 6px; font-size: 0.82rem; font-weight: 700;
-    border: none; cursor: pointer;
-    transition: opacity 0.15s;
-}
-.btn-delete:hover { opacity: 0.85; }
+.fp-toast.show { opacity: 1; }
+.fp-toast.err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
 
-/* ── Responsive ──────────────────────────────────────────────── */
-@media (max-width: 768px) {
-    .profile-container { padding: 1.25rem 1rem 3rem; }
-    .profile-card-body { padding: 1.5rem; }
-    .profile-name { font-size: 1.45rem; }
-    .stats-grid { grid-template-columns: 1fr 1fr; }
-    .formal-table thead th,
-    .formal-table tbody td { padding: 0.8rem 1rem; }
-    .table-card-header { padding: 1rem; }
+@media (max-width: 1120px) {
+    .fp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-
-@media (max-width: 480px) {
-    .stats-grid { grid-template-columns: 1fr; }
-    .profile-container { padding: 0.75rem 0.75rem 3rem; }
+@media (max-width: 960px) {
+    .fp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fp-details-strip { grid-template-columns: 1fr; }
+    .fp-detail-col { border-right: none; border-bottom: 1px solid var(--line); }
+    .fp-detail-col:last-child { border-bottom: none; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .stat-box, .back-link, .formal-table tbody tr { transition: none; }
+@media (max-width: 700px) {
+    .fp-topline { padding: 12px 14px 15px; }
+    .fp-body { padding: 14px 12px 44px; }
+    .fp-name { font-size: 1.38rem; }
+    .fp-avatar { width: 44px; height: 44px; font-size: 1rem; border-radius: 12px; }
+    .fp-tools { width: 100%; }
+    .fp-search-wrap, .fp-search { width: 100%; }
+    .fp-g2, .fp-pt, .fp-pb, .fp-pb.ov { grid-template-columns: 1fr; }
+    .fp-table thead { display: none; }
+    .fp-table, .fp-table tbody, .fp-table tr, .fp-table td { display: block; width: 100%; }
+    .fp-table tbody tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .fp-table tbody td { padding: 3px 0; border: none; text-align: left !important; }
+    .fp-row-acts { margin-top: 6px; justify-content: flex-start; }
 }
 </style>
+{% endblock %}
 
-<div class="profile-container">
+{% block content %}
+{% set np = (customer.name or '').strip().split() %}
+{% set initials = (np[0][0] ~ np[1][0])|upper if np|length >= 2 else (np[0][:2]|upper if np|length == 1 else 'FC') %}
 
-    <!-- ── Customer Info Card ────────────────────────────────── -->
-    <div class="profile-card">
-        <div class="profile-card-accent"></div>
-        <div class="profile-card-body">
+<!-- Full-Bleed Header matching Navaratri Workspace -->
+<div class="fp-topline">
+    <div class="fp-inner">
+        <div class="fp-crumb">
+            <a href="/fancy_listing"><i class="bi bi-arrow-left"></i> Fancy Bookings</a>
+            <span class="sep">/</span>
+            <a href="/fancy-customers">Customers</a>
+            <span class="sep">/</span>
+            <span class="cur">{{ customer.name or 'Profile' }}</span>
+        </div>
 
-            <div class="profile-header">
-                <div class="profile-header-identity">
-                    <span class="profile-eyebrow">Image Traditional &mdash; Customer Profile</span>
-                    <h2 class="profile-name">{{ customer.name }}</h2>
+        <div class="fp-head-row">
+            <div class="fp-identity">
+                <div class="fp-avatar">{{ initials }}</div>
+                <div style="min-width:0;">
+                    <div class="fp-eyebrow">
+                        <span>Fancy Customer Profile</span>
+                        {% if profile_stats.total_bookings >= 5 %}
+                        <span class="fp-badge fp-badge-gold"><i class="bi bi-star-fill"></i> VIP</span>
+                        {% elif profile_stats.total_bookings >= 2 %}
+                        <span class="fp-badge fp-badge-blue">Repeat</span>
+                        {% endif %}
+                        {% if navaratri_mobile %}
+                        <a href="{{ url_for('navaratri.profile', mobile=navaratri_mobile) }}" class="fp-badge fp-badge-muted">Navaratri <i class="bi bi-arrow-up-right"></i></a>
+                        {% endif %}
+                    </div>
+                    <h1 class="fp-name">{{ customer.name or 'Unnamed Customer' }}</h1>
+                    <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <span><i class="bi bi-hash"></i>{{ customer_id[-8:] }}</span>
+                        <span><i class="bi bi-calendar3"></i> Customer since {{ profile_stats.created_display }}</span>
+                        {% if profile_stats.updated_display != '—' %}
+                        <span><i class="bi bi-clock"></i> Updated {{ profile_stats.updated_display }}</span>
+                        {% endif %}
+                        {% if profile_stats.locality %}
+                        <span style="color:var(--gold-lt);"><i class="bi bi-geo-alt-fill"></i> {{ profile_stats.locality }}</span>
+                        {% endif %}
+                    </div>
                 </div>
-                <span class="profile-badge">Fancy Customer</span>
             </div>
 
-            <div class="profile-info">
-                <div class="profile-info-row">
-                    <span class="info-label">Mobiles</span>
-                    <span>
-                        {% if customer_mobiles %}
-                            {% for m in customer_mobiles %}
-                                <span style="display:inline-block;margin-right:0.65rem;">{{ m.number }}{% if m.is_primary %} <strong style="color:var(--gold);font-size:0.75rem;">(Primary)</strong>{% endif %}</span>
-                            {% endfor %}
-                        {% else %}
-                            {{ customer.mobile }}
-                        {% endif %}
-                    </span>
+            <div class="fp-actions">
+                <button type="button" class="fp-btn fp-btn-gold" onclick="openProfileEditModal()">
+                    <i class="bi bi-pencil-square"></i> Edit Profile
+                </button>
+                <a href="/fancy" class="fp-btn">
+                    <i class="bi bi-plus-lg"></i> New Booking
+                </a>
+                {% if primary_mobile %}
+                <a href="tel:+91{{ primary_mobile }}" class="fp-btn">
+                    <i class="bi bi-telephone"></i> Call
+                </a>
+                {% set wa_msg = (
+                    '*Image Traditional — Customer Summary*\n\nDear *' ~ (customer.name or 'Customer') ~ '*,\n'
+                    ~ 'Total Bookings: ' ~ profile_stats.total_bookings ~ '\n'
+                    ~ 'Total Spent: ₹' ~ ('%.0f'|format(profile_stats.total_spent)) ~ '\n\n'
+                    ~ 'Thank you for choosing Image Traditional!'
+                ) %}
+                <a href="https://wa.me/91{{ primary_mobile }}?text={{ wa_msg | urlencode }}" target="_blank" rel="noopener" class="fp-btn fp-btn-wa">
+                    <i class="bi bi-whatsapp"></i> WhatsApp
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="fp-body">
+    <!-- Compact KPI Strip -->
+    <div class="fp-stats">
+        <div class="fp-stat">
+            <div class="fp-stat-ico"><i class="bi bi-calendar2-check"></i></div>
+            <div style="min-width:0;">
+                <div class="fp-stat-lbl">Bookings</div>
+                <div class="fp-stat-val">{{ profile_stats.total_bookings }}</div>
+                <div class="fp-stat-sub">{{ profile_stats.seasons_count }} season{% if profile_stats.seasons_count != 1 %}s{% endif %}{% if profile_stats.upcoming_count > 0 %} &middot; {{ profile_stats.upcoming_count }} upcoming{% endif %}</div>
+            </div>
+        </div>
+        <div class="fp-stat">
+            <div class="fp-stat-ico"><i class="bi bi-currency-rupee"></i></div>
+            <div style="min-width:0;">
+                <div class="fp-stat-lbl">Total Spent</div>
+                <div class="fp-stat-val gold">&#8377;{{ "%.0f"|format(profile_stats.total_spent) }}</div>
+                <div class="fp-stat-sub">highest &#8377;{{ "%.0f"|format(profile_stats.highest_order) }}</div>
+            </div>
+        </div>
+        <div class="fp-stat">
+            <div class="fp-stat-ico green"><i class="bi bi-graph-up-arrow"></i></div>
+            <div style="min-width:0;">
+                <div class="fp-stat-lbl">Avg / Order</div>
+                <div class="fp-stat-val">&#8377;{{ "%.0f"|format(profile_stats.avg_order_value) }}</div>
+                <div class="fp-stat-sub">avg {{ profile_stats.avg_duration_days }}d rental</div>
+            </div>
+        </div>
+        <div class="fp-stat">
+            <div class="fp-stat-ico blue"><i class="bi bi-bag-check"></i></div>
+            <div style="min-width:0;">
+                <div class="fp-stat-lbl">Items Rented</div>
+                <div class="fp-stat-val">{{ profile_stats.total_items_rented }}</div>
+                <div class="fp-stat-sub">avg {{ profile_stats.avg_items_per_order }} / order</div>
+            </div>
+        </div>
+        <div class="fp-stat">
+            <div class="fp-stat-ico blue"><i class="bi bi-clock-history"></i></div>
+            <div style="min-width:0;">
+                <div class="fp-stat-lbl">Last Activity</div>
+                <div class="fp-stat-val" style="font-size:0.98rem;">{{ profile_stats.last_booking_display }}</div>
+                <div class="fp-stat-sub">{{ profile_stats.last_activity_label }} &middot; first {{ profile_stats.first_booking_display }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rich Compact Details Strip -->
+    <div class="fp-panel">
+        <div class="fp-details-strip">
+            <!-- Col 1: Contacts & Area -->
+            <div class="fp-detail-col">
+                <div class="fp-col-lbl"><i class="bi bi-telephone"></i> Contacts &amp; Location</div>
+                {% if customer_mobiles %}
+                    {% for m in customer_mobiles %}
+                    <div class="fp-drow">
+                        <span class="fp-dval mono">{{ m.number }}{% if m.is_primary %}<span class="fp-prim">Primary</span>{% endif %}</span>
+                        <span class="fp-mini">
+                            <button type="button" class="fp-ico-btn" title="Copy" onclick="copyText('{{ m.number }}')"><i class="bi bi-copy"></i></button>
+                            <a href="tel:+91{{ m.number }}" class="fp-ico-btn" title="Call"><i class="bi bi-telephone-outbound"></i></a>
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% else %}<div class="fp-kv"><span>Mobile:</span>Not recorded</div>{% endif %}
+
+                <div class="fp-sub-lbl">Addresses ({{ customer_addresses|length }})</div>
+                {% if customer_addresses %}
+                    {% for a in customer_addresses %}
+                    <div class="fp-drow">
+                        <span class="fp-dval">{{ a.text }}{% if a.is_primary %}<span class="fp-prim">Primary</span>{% endif %}</span>
+                        <button type="button" class="fp-ico-btn" title="Copy" data-copy="{{ a.text|e }}" onclick="copyText(this.dataset.copy)"><i class="bi bi-copy"></i></button>
+                    </div>
+                    {% endfor %}
+                {% else %}<div class="fp-kv"><span>Address:</span>Not recorded</div>{% endif %}
+
+                {% if profile_stats.locality %}
+                <div class="fp-kv" style="margin-top:6px;"><span>Area / Locality:</span><strong style="color:var(--gold-lt);">{{ profile_stats.locality }}</strong></div>
+                {% endif %}
+            </div>
+
+            <!-- Col 2: Background, School, Reference, Notes -->
+            <div class="fp-detail-col">
+                <div class="fp-col-lbl"><i class="bi bi-person-lines-fill"></i> Customer Info &amp; Notes</div>
+                <div class="fp-kv">
+                    <span>School(s):</span>
+                    {% if profile_stats.all_schools %}{{ profile_stats.all_schools | join(', ') }}{% else %}<em style="color:var(--muted);">Not added</em>{% endif %}
                 </div>
-                <div class="profile-info-row">
-                    <span class="info-label">Addresses</span>
-                    <span>
-                        {% if customer_addresses %}
-                            {% for a in customer_addresses %}
-                                <div style="margin-bottom:0.2rem;">{{ a.text }}{% if a.is_primary %} <strong style="color:var(--gold);font-size:0.75rem;">(Primary)</strong>{% endif %}</div>
-                            {% endfor %}
-                        {% else %}
-                            {{ customer.address }}
-                        {% endif %}
-                    </span>
+                <div class="fp-kv">
+                    <span>Reference(s):</span>
+                    {% if profile_stats.all_references %}{{ profile_stats.all_references | join(', ') }}{% else %}<em style="color:var(--muted);">Not added</em>{% endif %}
                 </div>
-                <div class="profile-info-row">
-                    <span class="info-label">School</span>
-                    <span>{{ customer.school }}</span>
+                {% if navaratri_info %}
+                <div class="fp-kv">
+                    <span>Navaratri:</span>
+                    <a href="{{ url_for('navaratri.profile', mobile=navaratri_info.mobile) }}" style="color:#93c5fd;text-decoration:none;font-weight:600;">
+                        Registered{% if navaratri_info.group %} ({{ navaratri_info.group }}){% endif %} <i class="bi bi-box-arrow-up-right" style="font-size:0.7rem;"></i>
+                    </a>
                 </div>
-                {% if customer.reference %}
-                <div class="profile-info-row">
-                    <span class="info-label">Reference</span>
-                    <span>{{ customer.reference }}</span>
+                {% endif %}
+
+                <div class="fp-sub-lbl">
+                    Profile Note / Additional Info
+                    <button type="button" class="fp-note-edit" onclick="openProfileEditModal('cpNotes')">
+                        {% if customer.additional_info %}Edit{% else %}+ Add note{% endif %}
+                    </button>
+                </div>
+                {% if customer.additional_info %}
+                <div class="fp-note-box">{{ customer.additional_info }}</div>
+                {% else %}
+                <div class="fp-note-box empty">No customer notes added yet. Click "+ Add note" to save preferences or remarks.</div>
+                {% endif %}
+
+                {% if profile_stats.booking_notes %}
+                <div class="fp-sub-lbl">Past Order Notes ({{ profile_stats.booking_notes|length }})</div>
+                <div class="fp-order-notes-mini">
+                    {% for bn in profile_stats.booking_notes[:4] %}
+                    <div class="fp-onote-line"><b>{{ bn.date }}:</b> {{ bn.note }}</div>
+                    {% endfor %}
                 </div>
                 {% endif %}
             </div>
 
-            <!-- Stats -->
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <div class="stat-box-accent"></div>
-                    <div class="stat-value">{{ bookings|length }}</div>
-                    <div class="stat-label">Total Bookings</div>
+            <!-- Col 3: Preferences & Season Spend -->
+            <div class="fp-detail-col">
+                <div class="fp-col-lbl"><i class="bi bi-stars"></i> Preferences &amp; Season Spend</div>
+                <div class="fp-sub-lbl" style="margin-top:0;">Top Categories</div>
+                {% if profile_stats.top_categories %}
+                <div class="fp-cats" style="margin-top:2px;">
+                    {% for tc in profile_stats.top_categories[:6] %}
+                    <span class="fp-cat-pill">{{ tc.name }}<b>&times;{{ tc.count }}</b></span>
+                    {% endfor %}
                 </div>
-                <div class="stat-box">
-                    <div class="stat-box-accent"></div>
-                    <div class="stat-value">&#8377;{{ total_spent }}</div>
-                    <div class="stat-label">Total Amount Spent</div>
+                {% else %}<div class="fp-kv"><span>—</span></div>{% endif %}
+
+                {% if profile_stats.top_products %}
+                <div class="fp-sub-lbl">Most Rented Dresses</div>
+                <div class="fp-cats" style="margin-top:2px;">
+                    {% for tp in profile_stats.top_products[:6] %}
+                    <span class="fp-cat-pill prod">{{ tp.name }}<b>&times;{{ tp.count }}</b></span>
+                    {% endfor %}
                 </div>
-            </div>
+                {% endif %}
 
-            <!-- WhatsApp Actions -->
-            <div style="margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem;">
-                <a href="https://wa.me/91{{ customer.mobile }}?text={{ ('*Image Traditional - Customer Profile*\n\nDear *' ~ customer.name ~ '*,\nThank you for your business with Image Traditional!\nTotal Spent: ₹' ~ total_spent) | urlencode }}"
-                   target="_blank" class="back-link" style="border-color:rgba(37,211,102,0.5); color:#25D366; text-transform:none; font-size:0.85rem; padding:0.65rem 1.25rem;">
-                    💬 Send Text Bill Link via WhatsApp
-                </a>
+                {% if profile_stats.season_breakdown %}
+                <div class="fp-sub-lbl">Season Breakdown</div>
+                <div class="fp-season-list">
+                    {% for sb in profile_stats.season_breakdown %}
+                    <div class="fp-season-row">
+                        <span class="sn" title="{{ sb.season }}">{{ sb.season }}</span>
+                        <span class="sc">{{ sb.count }} order{% if sb.count != 1 %}s{% endif %} &middot; {{ sb.items }} item{% if sb.items != 1 %}s{% endif %}</span>
+                        <span class="sv">&#8377;{{ "%.0f"|format(sb.total) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
-
         </div>
     </div>
 
-    <!-- ── Bookings Table ─────────────────────────────────────── -->
-    <div class="table-card">
-        <div class="table-card-header">
-            <span class="table-card-title">
-                <span class="title-bar"></span>
+    <!-- Booking History Panel -->
+    <div class="fp-panel" style="margin-bottom:0;">
+        <div class="fp-bar">
+            <div class="fp-bar-title">
+                <i class="bi bi-clock-history"></i>
                 Booking History
-            </span>
+                <span class="fp-count" id="fpCount">{{ bookings|length }}</span>
+            </div>
             {% if bookings %}
-            <span style="font-size:0.65rem;font-weight:700;letter-spacing:0.1em;color:var(--text-muted);text-transform:uppercase;">
-                {{ bookings|length }} records
-            </span>
+            <div class="fp-tools">
+                <div class="fp-search-wrap">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="fpSearch" class="fp-search" placeholder="Search items, dates, notes…">
+                </div>
+                <select id="fpSeason" class="fp-sel" aria-label="Filter season">
+                    <option value="">All Seasons</option>
+                    {% for s in seasons %}<option value="{{ s|lower|e }}">{{ s }}</option>{% endfor %}
+                </select>
+                <div class="fp-seg">
+                    <button type="button" class="fp-chip active" data-filter="all">All</button>
+                    <button type="button" class="fp-chip" data-filter="upcoming">Upcoming</button>
+                </div>
+            </div>
             {% endif %}
         </div>
 
-        <table class="formal-table">
-            <thead>
-                <tr>
-                    <th>Season</th>
-                    <th>Costume</th>
-                    <th>Start Date</th>
-                    <th>End Date</th>
-                    <th>Price</th>
-                    <th>Details</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-
-{% for fb in bookings %}
-
-<tr class="booking-row"
-    data-search="{{ fb.name }} {{ fb.mobile }} {{ fb.address }} {{ fb.school }} {{ fb.costume }} {{ fb.details }}">
-
-    <td><span class="season-badge">{{ fb.season }}</span></td>
-    <td><span class="costume-box">{{ fb.costume }}</span></td>
-    <td>{{ fb.start_date }}</td>
-    <td>{{ fb.end_date }}</td>
-    <td>
-        <span class="price-text">₹{{ fb.price }}</span>
-        {% if fb.financials and fb.financials.remaining_balance > 0 %}
-            <div style="font-size:0.74rem;color:#f59e0b;">Due: ₹{{ "%.2f"|format(fb.financials.remaining_balance) }}</div>
-        {% endif %}
-    </td>
-    <td>
-        {% if fb.products and fb.products|length > 0 %}
-            {% for p in fb.products %}
-                <div style="font-size:0.84rem;">• {{ p.dress }} ({{ p.category }}) &times;{{ p.quantity }}{% if p.line_total and p.line_total|float > 0 %} (₹{{ p.line_total }}){% endif %}</div>
-            {% endfor %}
+        {% if bookings %}
+        <div class="fp-twrap">
+            <table class="fp-table">
+                <thead>
+                    <tr>
+                        <th>Season</th>
+                        <th>Rental Dates</th>
+                        <th>Items &amp; Details</th>
+                        <th style="text-align:right;">Amount</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fb in bookings %}
+                    {% set bid = fb._id|string %}
+                    {% set fin = fb.financials %}
+                    <tr class="fp-row"
+                        data-search="{{ fb.search_blob|e }}"
+                        data-season="{{ fb.season|lower|e }}"
+                        data-upcoming="{{ '1' if fb.is_upcoming else '0' }}">
+                        <td style="white-space:nowrap;">
+                            <span class="fp-badge fp-badge-gold">{{ fb.season }}</span>
+                            {% if fb.cycle_locked %}<div style="font-size:0.68rem;color:var(--muted);margin-top:4px;"><i class="bi bi-lock"></i> Locked</div>{% endif %}
+                        </td>
+                        <td>
+                            <div class="fp-date">{{ fb.start_date }} &rarr; {{ fb.end_date }}{% if fb.duration_days %}<span class="fp-dur">({{ fb.duration_days }}d)</span>{% endif %}</div>
+                            {% if fb.is_upcoming %}<span class="fp-up">Upcoming</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if fb.has_products %}
+                                {% for p in fb.clean_products %}
+                                <div class="fp-item">
+                                    {% if p.category %}<span class="cat">{{ p.category }}</span>{% endif %}
+                                    <strong>{{ p.dress }}</strong>{% if p.quantity > 1 %} <span class="qty">&times;{{ p.quantity }}</span>{% endif %}
+                                    {% if p.details %}<span class="det"> &middot; {{ p.details }}</span>{% endif %}
+                                    {% if p.line_total > 0 %}<span class="det"> (&#8377;{{ "%.0f"|format(p.line_total) }})</span>{% endif %}
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="fp-item">
+                                    {% if fb.costume %}<span class="cat">{{ fb.costume }}</span>{% endif %}
+                                    {{ fb.details or '—' }}
+                                </div>
+                            {% endif %}
+                            {% if fb.additional_info %}<div class="fp-note"><i class="bi bi-sticky"></i> {{ fb.additional_info }}</div>{% endif %}
+                        </td>
+                        <td class="fp-amt">&#8377;{{ "%.2f"|format(fin.total_price) if (fin.total_price % 1) else "%.0f"|format(fin.total_price) }}</td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <div class="fp-row-acts">
+                                <a class="fp-ab bill" href="{{ url_for('fancy.fancy_bill_page', booking_id=bid, cycle_id=fb.cycle_id) }}"><i class="bi bi-receipt"></i> Bill</a>
+                                <button type="button" class="fp-ab edit" {% if fb.cycle_locked %}disabled{% endif %} onclick="openEditOrderModal('{{ bid }}')"><i class="bi bi-pencil"></i> Edit</button>
+                                <button type="button" class="fp-ab del" {% if fb.cycle_locked %}disabled{% endif %} onclick="deleteBooking('{{ bid }}', '{{ fb.cycle_id }}')"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div id="fpNoMatch" class="fp-empty" style="display:none;">
+            No matching bookings.
+            <button type="button" class="fp-btn" style="margin-left:8px;height:30px;" onclick="resetFilters()">Clear</button>
+        </div>
         {% else %}
-            {{ fb.details or '-' }}
+        <div class="fp-empty">No bookings recorded for this customer yet.</div>
         {% endif %}
-    </td>
-
-    <td>
-        <a class="btn-edit" style="background:rgba(212,175,55,0.16);color:#f4d35e;border:1px solid rgba(212,175,55,0.45);text-decoration:none;"
-           href="{{ url_for('fancy.fancy_bill_page', booking_id=fb._id|string, cycle_id=fb.cycle_id) }}">
-            Bill
-        </a>
-        <button class="btn-edit"
-        onclick="openEditModal(
-        '{{ fb._id }}',
-        '{{ fb.name|default('')|e }}',
-        '{{ fb.mobile|default('')|e }}',
-        '{{ (fb.address or fb.Address or '')|e }}',
-        '{{ fb.school|default('')|e }}',
-        '{{ fb.costume|default('')|e }}',
-        '{{ fb.details|default('')|e }}',
-        '{{ fb.price|default('') }}',
-        '{{ fb.start_date|default('') }}',
-        '{{ fb.end_date|default('') }}'
-        )">
-            Edit
-        </button>
-
-        <button class="btn-delete"
-        onclick="deleteBooking('{{ fb._id }}')">
-            Delete
-        </button>
-    </td>
-
-</tr>
-
-{% endfor %}
-
-</tbody>
-        </table>
     </div>
-
-    <!-- ── Back ──────────────────────────────────────────────── -->
-    <a href="/fancy_listing" class="back-link">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-        </svg>
-        Back to Fancy Bookings
-    </a>
-
-</div>
-<div id="editModal"
-style="
-display:none;
-position:fixed;
-top:0;
-left:0;
-width:100%;
-height:100%;
-background:rgba(0,0,0,.7);
-justify-content:center;
-align-items:center;
-">
-
-<div style="
-background:white;
-padding:20px;
-width:700px;
-max-width:95%;
-">
-
-<h2>Edit Booking</h2>
-
-<input type="hidden" id="id">
-
-<p>Name</p>
-<input id="name">
-
-<p>Mobile</p>
-<input id="mobile" type="tel" maxlength="10" inputmode="numeric" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="10-digit mobile number">
-
-<p>Address</p>
-<input id="address">
-
-<p>School</p>
-<input id="school">
-
-<p>Costume</p>
-<input id="costume">
-
-<p>Price</p>
-<input id="price">
-
-<p>Start Date</p>
-<input id="start_date">
-
-<p>End Date</p>
-<input id="end_date">
-
-<p>Details</p>
-<textarea id="details"></textarea>
-
-<br><br>
-
-<button onclick="saveBooking()">
-Save
-</button>
-
-<button onclick="closeEditModal()">
-Cancel
-</button>
-
 </div>
 
+<!-- Edit Profile Modal -->
+<div id="fpProfileModal" class="fp-mo" role="dialog" aria-modal="true">
+    <div class="fp-modal">
+        <div class="fp-mhead">
+            <h2>Edit Customer Profile</h2>
+            <button type="button" class="fp-x" onclick="closeModal('fpProfileModal')" aria-label="Close">&times;</button>
+        </div>
+        <form onsubmit="return saveCustomerProfile(event);">
+            <div class="fp-mbody">
+                <div id="fpProfileErr" class="fp-merr" role="alert"></div>
+                <div class="fp-g2">
+                    <div class="fp-f full">
+                        <label class="fp-l" for="cpName">Customer Name *</label>
+                        <input id="cpName" class="fp-in" required>
+                    </div>
+                    <div class="fp-f">
+                        <label class="fp-l" for="cpSchool">School / Organization</label>
+                        <input id="cpSchool" class="fp-in" list="fpSchoolsList">
+                        <datalist id="fpSchoolsList">{% for sc in schools_list %}<option value="{{ sc }}">{% endfor %}</datalist>
+                    </div>
+                    <div class="fp-f">
+                        <label class="fp-l" for="cpRef">Reference</label>
+                        <input id="cpRef" class="fp-in">
+                    </div>
+                </div>
+                <div class="fp-f">
+                    <span class="fp-l">Mobile Numbers *</span>
+                    <div id="cpMobilesList"></div>
+                    <button type="button" class="fp-add" onclick="addMobileRow()">+ Add mobile</button>
+                </div>
+                <div class="fp-f">
+                    <span class="fp-l">Addresses *</span>
+                    <div id="cpAddressesList"></div>
+                    <button type="button" class="fp-add" onclick="addAddressRow()">+ Add address</button>
+                </div>
+                <div class="fp-f">
+                    <label class="fp-l" for="cpNotes">Notes</label>
+                    <textarea id="cpNotes" class="fp-in"></textarea>
+                </div>
+            </div>
+            <div class="fp-mfoot">
+                <button type="button" class="fp-btn" onclick="closeModal('fpProfileModal')">Cancel</button>
+                <button type="submit" id="cpSaveBtn" class="fp-btn fp-btn-gold">Save Profile</button>
+            </div>
+        </form>
+    </div>
 </div>
+
+<!-- Edit Order Modal (Order Only) -->
+<div id="fpOrderModal" class="fp-mo" role="dialog" aria-modal="true">
+    <div class="fp-modal">
+        <div class="fp-mhead">
+            <h2>Edit Order Details</h2>
+            <button type="button" class="fp-x" onclick="closeModal('fpOrderModal')" aria-label="Close">&times;</button>
+        </div>
+        <form onsubmit="return saveOrder(event);">
+            <div class="fp-mbody">
+                <div id="fpOrderErr" class="fp-merr" role="alert"></div>
+                <input type="hidden" id="eoId">
+                <input type="hidden" id="eoCycleId">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--muted);">
+                    <span><strong style="color:var(--white);">{{ customer.name }}</strong> &middot; {{ primary_mobile }}</span>
+                    <span id="eoSeasonTag" class="fp-badge fp-badge-gold"></span>
+                </div>
+                <div class="fp-g2">
+                    <div class="fp-f">
+                        <label class="fp-l" for="eoStart">Start Date *</label>
+                        <input id="eoStart" type="text" class="fp-in" placeholder="dd-mm-yyyy" autocomplete="off" required>
+                    </div>
+                    <div class="fp-f">
+                        <label class="fp-l" for="eoEnd">End Date *</label>
+                        <input id="eoEnd" type="text" class="fp-in" placeholder="dd-mm-yyyy" autocomplete="off" required>
+                    </div>
+                </div>
+                <div id="eoProdSection" style="display:none;flex-direction:column;gap:6px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="fp-l">Ordered Products</span>
+                        <div class="fp-mode">
+                            <button type="button" id="eoModePer" onclick="setOrderMode('per_item')">Per Item</button>
+                            <button type="button" id="eoModeOv" onclick="setOrderMode('overall')">Overall</button>
+                        </div>
+                    </div>
+                    <div id="eoProdRows"></div>
+                    <button type="button" class="fp-add" onclick="addOrderProductRow()">+ Add product</button>
+                    <div id="eoOverallWrap" class="fp-f" style="display:none;max-width:210px;">
+                        <label class="fp-l" for="eoOverallPrice">Overall Total (&#8377;) *</label>
+                        <input id="eoOverallPrice" type="number" step="0.01" min="0" class="fp-in" oninput="recalcTotals()">
+                    </div>
+                </div>
+                <div id="eoLegacySection" style="display:none;">
+                    <div class="fp-g2">
+                        <div class="fp-f">
+                            <label class="fp-l" for="eoCostume">Costume / Category *</label>
+                            <input id="eoCostume" class="fp-in">
+                        </div>
+                        <div class="fp-f">
+                            <label class="fp-l" for="eoPrice">Total Price (&#8377;) *</label>
+                            <input id="eoPrice" type="number" step="0.01" min="0" class="fp-in" oninput="recalcTotals()">
+                        </div>
+                        <div class="fp-f full">
+                            <label class="fp-l" for="eoDetails">Details</label>
+                            <textarea id="eoDetails" class="fp-in"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="fp-f">
+                    <label class="fp-l" for="eoNotes">Order Notes</label>
+                    <textarea id="eoNotes" class="fp-in"></textarea>
+                </div>
+                <div class="fp-tot">
+                    <span>Order Total (Advance Payment)</span>
+                    <strong id="eoSumTotal">&#8377;0</strong>
+                </div>
+            </div>
+            <div class="fp-mfoot">
+                <button type="button" class="fp-btn" onclick="closeModal('fpOrderModal')">Cancel</button>
+                <button type="submit" id="eoSaveBtn" class="fp-btn fp-btn-gold">Save Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="fpToast" class="fp-toast"></div>
+
+<script type="application/json" id="fpCustomerJson">{{ customer_edit_data | tojson }}</script>
+<script type="application/json" id="fpBookingsJson">{{ bookings_edit_map | tojson }}</script>
+<script type="application/json" id="fpCategoriesJson">{{ categories | tojson }}</script>
 
 <script>
+const FP_CUSTOMER = JSON.parse(document.getElementById('fpCustomerJson').textContent || '{}');
+const FP_BOOKINGS = JSON.parse(document.getElementById('fpBookingsJson').textContent || '{}');
+const FP_CATEGORIES = JSON.parse(document.getElementById('fpCategoriesJson').textContent || '[]');
+const FP_TOTAL = {{ bookings | length }};
+let fpFilter = 'all', eoHasProducts = false, eoPricingMode = 'per_item', toastT = null;
+let eoStartPicker = null, eoEndPicker = null;
 
-function openEditModal(
-id,
-name,
-mobile,
-address,
-school,
-costume,
-details,
-price,
-start_date,
-end_date
-){
-
-document.getElementById('id').value=id;
-document.getElementById('name').value=name;
-document.getElementById('mobile').value=mobile;
-document.getElementById('address').value=address;
-document.getElementById('school').value=school;
-document.getElementById('costume').value=costume;
-document.getElementById('details').value=details;
-document.getElementById('price').value=price;
-document.getElementById('start_date').value=start_date;
-document.getElementById('end_date').value=end_date;
-
-document.getElementById('editModal').style.display='flex';
-
+function showToast(msg, isErr = false) {
+    const el = document.getElementById('fpToast');
+    el.textContent = msg;
+    el.classList.toggle('err', isErr);
+    el.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove('show'), 2500);
 }
-
-function closeEditModal(){
-
-document.getElementById('editModal').style.display='none';
-
+function copyText(t) {
+    if (!t) return;
+    navigator.clipboard.writeText(t).then(() => showToast('Copied!')).catch(() => showToast('Copy failed', true));
 }
-
-function saveBooking(){
-
-fetch('/update_booking',{
-
-method:'POST',
-
-headers:{
-'Content-Type':'application/json'
-},
-
-body:JSON.stringify({
-
-id:document.getElementById('id').value,
-name:document.getElementById('name').value,
-mobile:document.getElementById('mobile').value,
-address:document.getElementById('address').value,
-school:document.getElementById('school').value,
-costume:document.getElementById('costume').value,
-details:document.getElementById('details').value,
-price:document.getElementById('price').value,
-start_date:document.getElementById('start_date').value,
-end_date:document.getElementById('end_date').value
-
-})
-
-})
-.then(r=>r.json())
-.then(data=>{
-
-if(data.success){
-
-location.reload();
-
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtRs(v) { const n = Number(v || 0); return '₹' + (Number.isInteger(n) ? n.toLocaleString('en-IN') : n.toFixed(2)); }
+async function parseJson(res) {
+    if ((res.headers.get('content-type') || '').toLowerCase().includes('application/json')) return await res.json();
+    if (res.status === 401 || res.redirected) throw new Error('Session expired. Please log in again.');
+    throw new Error(`Unexpected server response (HTTP ${res.status}).`);
 }
-
+function setErr(id, msg) { const e = document.getElementById(id); e.textContent = msg || ''; e.classList.toggle('show', Boolean(msg)); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow = ''; }
+['fpProfileModal', 'fpOrderModal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
 });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal('fpProfileModal'); closeModal('fpOrderModal'); } });
 
+/* Filters */
+const sEl = document.getElementById('fpSearch'), seaEl = document.getElementById('fpSeason'), cEl = document.getElementById('fpCount'), nmEl = document.getElementById('fpNoMatch');
+function applyFilters() {
+    const q = (sEl ? sEl.value : '').trim().toLowerCase();
+    const s = (seaEl ? seaEl.value : '').trim().toLowerCase();
+    let vis = 0;
+    document.querySelectorAll('.fp-row').forEach(r => {
+        const show = (!q || (r.dataset.search || '').includes(q)) && (!s || (r.dataset.season || '') === s) && (fpFilter === 'all' || r.dataset.upcoming === '1');
+        r.style.display = show ? '' : 'none';
+        if (show) vis++;
+    });
+    if (cEl) cEl.textContent = vis === FP_TOTAL ? `${FP_TOTAL}` : `${vis} / ${FP_TOTAL}`;
+    if (nmEl) nmEl.style.display = (FP_TOTAL > 0 && vis === 0) ? 'block' : 'none';
+}
+function resetFilters() {
+    if (sEl) sEl.value = ''; if (seaEl) seaEl.value = ''; fpFilter = 'all';
+    document.querySelectorAll('.fp-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === 'all'));
+    applyFilters();
+}
+if (sEl) sEl.addEventListener('input', applyFilters);
+if (seaEl) seaEl.addEventListener('change', applyFilters);
+document.querySelectorAll('.fp-chip').forEach(b => b.addEventListener('click', () => {
+    fpFilter = b.dataset.filter || 'all';
+    document.querySelectorAll('.fp-chip').forEach(c => c.classList.toggle('active', c === b));
+    applyFilters();
+}));
+
+/* Edit Profile Modal */
+function addMobileRow(num = '', prim = false) {
+    const l = document.getElementById('cpMobilesList'), d = document.createElement('div');
+    d.className = 'fp-rep';
+    d.innerHTML = `<input type="tel" class="fp-in cp-mob" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,10)" placeholder="10-digit mobile" value="${esc(num)}" required><label class="fp-prim-chk"><input type="radio" name="cpPrimMob" ${prim || !l.children.length ? 'checked' : ''}> Primary</label><button type="button" class="fp-rm" onclick="rmRep(this,'cpMobilesList','cpPrimMob')">&times;</button>`;
+    l.appendChild(d);
+}
+function addAddressRow(txt = '', prim = false) {
+    const l = document.getElementById('cpAddressesList'), d = document.createElement('div');
+    d.className = 'fp-rep';
+    d.innerHTML = `<input type="text" class="fp-in cp-addr" placeholder="Address" value="${esc(txt)}" required><label class="fp-prim-chk"><input type="radio" name="cpPrimAddr" ${prim || !l.children.length ? 'checked' : ''}> Primary</label><button type="button" class="fp-rm" onclick="rmRep(this,'cpAddressesList','cpPrimAddr')">&times;</button>`;
+    l.appendChild(d);
+}
+function rmRep(btn, lid, rname) {
+    const l = document.getElementById(lid);
+    if (l.children.length <= 1) { setErr('fpProfileErr', 'At least one entry is required.'); return; }
+    btn.closest('.fp-rep').remove();
+    if (!l.querySelector(`input[name="${rname}"]:checked`) && l.firstElementChild) l.firstElementChild.querySelector(`input[name="${rname}"]`).checked = true;
+}
+function openProfileEditModal(focusFieldId) {
+    setErr('fpProfileErr', '');
+    document.getElementById('cpName').value = FP_CUSTOMER.name || '';
+    document.getElementById('cpSchool').value = FP_CUSTOMER.school || '';
+    document.getElementById('cpRef').value = FP_CUSTOMER.reference || '';
+    document.getElementById('cpNotes').value = FP_CUSTOMER.additional_info || '';
+    document.getElementById('cpMobilesList').innerHTML = '';
+    ((FP_CUSTOMER.mobiles && FP_CUSTOMER.mobiles.length) ? FP_CUSTOMER.mobiles : [{ number: '', is_primary: true }]).forEach(m => addMobileRow(m.number, m.is_primary));
+    document.getElementById('cpAddressesList').innerHTML = '';
+    ((FP_CUSTOMER.addresses && FP_CUSTOMER.addresses.length) ? FP_CUSTOMER.addresses : [{ text: '', is_primary: true }]).forEach(a => addAddressRow(a.text, a.is_primary));
+    document.getElementById('fpProfileModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (focusFieldId) {
+        const tgt = document.getElementById(focusFieldId);
+        if (tgt) setTimeout(() => tgt.focus(), 60);
+    }
+}
+async function saveCustomerProfile(e) {
+    e.preventDefault(); setErr('fpProfileErr', '');
+    const name = document.getElementById('cpName').value.trim();
+    if (!name) { setErr('fpProfileErr', 'Customer name is required.'); return false; }
+    const mobiles = Array.from(document.querySelectorAll('#cpMobilesList .fp-rep')).map(r => ({ number: r.querySelector('.cp-mob').value.trim(), is_primary: r.querySelector('input[name="cpPrimMob"]').checked }));
+    const addresses = Array.from(document.querySelectorAll('#cpAddressesList .fp-rep')).map(r => ({ text: r.querySelector('.cp-addr').value.trim(), is_primary: r.querySelector('input[name="cpPrimAddr"]').checked }));
+    const btn = document.getElementById('cpSaveBtn'), orig = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+        const res = await fetch(`/api/fancy/customer/${encodeURIComponent(FP_CUSTOMER.id)}/update`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, mobiles, addresses, school: document.getElementById('cpSchool').value.trim(), reference: document.getElementById('cpRef').value.trim(), additional_info: document.getElementById('cpNotes').value.trim() })
+        });
+        const data = await parseJson(res);
+        if (!res.ok || !data.success) { setErr('fpProfileErr', data.message || 'Could not update profile.'); btn.disabled = false; btn.textContent = orig; return false; }
+        showToast('Profile saved'); setTimeout(() => { window.location.href = data.profile_url || window.location.href; }, 250);
+    } catch (err) { setErr('fpProfileErr', err.message || 'Failed to save profile.'); btn.disabled = false; btn.textContent = orig; }
+    return false;
 }
 
-function deleteBooking(id){
-
-if(!confirm('Delete booking?')){
-return;
+/* Edit Order Modal */
+function ensureDatePickers() {
+    if (typeof window.initPlainDatePicker !== 'function') return;
+    if (!eoStartPicker) eoStartPicker = window.initPlainDatePicker('#eoStart', { altFormat: 'd-m-Y', altInputClass: 'fp-in', onChange: (_, s) => { if (eoEndPicker && s) eoEndPicker.set('minDate', s); } });
+    if (!eoEndPicker) eoEndPicker = window.initPlainDatePicker('#eoEnd', { altFormat: 'd-m-Y', altInputClass: 'fp-in' });
+}
+function catOpts(sel) {
+    const cats = [...FP_CATEGORIES], s = String(sel || '').trim();
+    if (s && !cats.some(c => c.toLowerCase() === s.toLowerCase())) cats.unshift(s);
+    return '<option value="">Category…</option>' + cats.map(c => `<option value="${esc(c)}"${s && c.toLowerCase() === s.toLowerCase() ? ' selected' : ''}>${esc(c)}</option>`).join('');
+}
+function addOrderProductRow(p = {}) {
+    const box = document.getElementById('eoProdRows'), ov = eoPricingMode === 'overall', d = document.createElement('div');
+    d.className = 'fp-prow';
+    d.innerHTML = `<div class="fp-pt"><select class="fp-in ep-cat" required>${catOpts(p.category)}</select><div style="display:flex;gap:6px;"><input class="fp-in ep-dress" placeholder="Dress / product" value="${esc(p.dress || '')}" required><button type="button" class="fp-rm" onclick="rmOrderProd(this)">&times;</button></div></div><div class="fp-pb ${ov ? 'ov' : ''}"><input type="number" class="fp-in ep-qty" min="1" step="1" placeholder="Qty" value="${esc(p.quantity || 1)}" oninput="recalcTotals()" required><input type="number" class="fp-in ep-rate" min="0" step="0.01" placeholder="Rate ₹" value="${esc(p.unit_price ?? '')}" oninput="recalcTotals()" style="${ov ? 'display:none;' : ''}"><input class="fp-in ep-det" placeholder="Size / details" value="${esc(p.details || '')}"></div>`;
+    box.appendChild(d); recalcTotals();
+}
+function rmOrderProd(btn) {
+    const b = document.getElementById('eoProdRows');
+    if (b.children.length <= 1) { setErr('fpOrderErr', 'At least one product is required.'); return; }
+    btn.closest('.fp-prow').remove(); recalcTotals();
+}
+function setOrderMode(m) {
+    eoPricingMode = m === 'overall' ? 'overall' : 'per_item';
+    const ov = eoPricingMode === 'overall';
+    document.getElementById('eoModePer').classList.toggle('active', !ov);
+    document.getElementById('eoModeOv').classList.toggle('active', ov);
+    document.getElementById('eoOverallWrap').style.display = ov ? 'flex' : 'none';
+    document.querySelectorAll('#eoProdRows .fp-prow').forEach(r => { r.querySelector('.ep-rate').style.display = ov ? 'none' : ''; r.querySelector('.fp-pb').classList.toggle('ov', ov); });
+    recalcTotals();
+}
+function recalcTotals() {
+    let t = 0;
+    if (eoHasProducts) {
+        if (eoPricingMode === 'overall') t = parseFloat(document.getElementById('eoOverallPrice').value || 0) || 0;
+        else document.querySelectorAll('#eoProdRows .fp-prow').forEach(r => { t += (parseInt(r.querySelector('.ep-qty').value || 0, 10) || 0) * (parseFloat(r.querySelector('.ep-rate').value || 0) || 0); });
+    } else t = parseFloat(document.getElementById('eoPrice').value || 0) || 0;
+    document.getElementById('eoSumTotal').textContent = fmtRs(Math.max(0, Math.round(t * 100) / 100));
+}
+function openEditOrderModal(bid) {
+    const rec = FP_BOOKINGS[bid]; if (!rec) return;
+    setErr('fpOrderErr', ''); eoHasProducts = Boolean(rec.has_products); eoPricingMode = rec.pricing_mode === 'overall' ? 'overall' : 'per_item';
+    document.getElementById('eoId').value = rec.id; document.getElementById('eoCycleId').value = rec.cycle_id;
+    document.getElementById('eoSeasonTag').textContent = rec.season || '';
+    ensureDatePickers();
+    if (eoStartPicker) eoStartPicker.setDate(rec.start_date || '', false, 'Y-m-d'); else document.getElementById('eoStart').value = rec.start_date || '';
+    if (eoEndPicker) { eoEndPicker.set('minDate', rec.start_date || null); eoEndPicker.setDate(rec.end_date || '', false, 'Y-m-d'); } else document.getElementById('eoEnd').value = rec.end_date || '';
+    document.getElementById('eoNotes').value = rec.additional_info || '';
+    document.getElementById('eoProdRows').innerHTML = '';
+    if (eoHasProducts) {
+        document.getElementById('eoProdSection').style.display = 'flex'; document.getElementById('eoLegacySection').style.display = 'none';
+        document.getElementById('eoOverallPrice').value = rec.price ?? 0;
+        (rec.products || []).forEach(p => addOrderProductRow(p)); setOrderMode(eoPricingMode);
+    } else {
+        document.getElementById('eoProdSection').style.display = 'none'; document.getElementById('eoLegacySection').style.display = 'block';
+        document.getElementById('eoCostume').value = rec.costume || ''; document.getElementById('eoPrice').value = rec.price ?? 0;
+        document.getElementById('eoDetails').value = rec.details || ''; recalcTotals();
+    }
+    document.getElementById('fpOrderModal').classList.add('open'); document.body.style.overflow = 'hidden';
+}
+async function saveOrder(e) {
+    e.preventDefault(); setErr('fpOrderErr', '');
+    const sd = document.getElementById('eoStart').value, ed = document.getElementById('eoEnd').value;
+    if (!sd || !ed) { setErr('fpOrderErr', 'Start and end dates are required.'); return false; }
+    if (sd > ed) { setErr('fpOrderErr', 'End date must be on or after start date.'); return false; }
+    const payload = { id: document.getElementById('eoId').value, cycle_id: document.getElementById('eoCycleId').value, start_date: sd, end_date: ed, additional_info: document.getElementById('eoNotes').value.trim() };
+    if (eoHasProducts) {
+        const products = [], rows = document.querySelectorAll('#eoProdRows .fp-prow');
+        for (let i = 0; i < rows.length; i++) {
+            const r = rows[i], category = r.querySelector('.ep-cat').value.trim(), dress = r.querySelector('.ep-dress').value.trim(), quantity = parseInt(r.querySelector('.ep-qty').value, 10), details = r.querySelector('.ep-det').value.trim();
+            if (!category || !dress) { setErr('fpOrderErr', `Item #${i+1}: Category and product are required.`); return false; }
+            const it = { category, dress, quantity, details };
+            if (eoPricingMode === 'per_item') it.unit_price = parseFloat(r.querySelector('.ep-rate').value || 0);
+            products.push(it);
+        }
+        payload.products = products; payload.pricing_mode = eoPricingMode;
+        if (eoPricingMode === 'overall') payload.overall_amount = parseFloat(document.getElementById('eoOverallPrice').value || 0);
+    } else {
+        const costume = document.getElementById('eoCostume').value.trim();
+        if (!costume) { setErr('fpOrderErr', 'Costume / category is required.'); return false; }
+        payload.costume = costume; payload.price = parseFloat(document.getElementById('eoPrice').value || 0); payload.details = document.getElementById('eoDetails').value.trim();
+    }
+    const btn = document.getElementById('eoSaveBtn'), orig = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+        const res = await fetch('/update_booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await parseJson(res);
+        if (!res.ok || !data.success) { setErr('fpOrderErr', data.message || 'Could not save order.'); btn.disabled = false; btn.textContent = orig; return false; }
+        showToast('Order updated'); setTimeout(() => location.reload(), 250);
+    } catch (err) { setErr('fpOrderErr', err.message || 'Failed to save order.'); btn.disabled = false; btn.textContent = orig; }
+    return false;
 }
 
-fetch('/delete_booking/'+id,{
-method:'POST'
-})
-.then(r=>r.json())
-.then(data=>{
-
-if(data.success){
-
-location.reload();
-
+/* Delete */
+async function deleteBooking(bid, cid) {
+    if (!confirm('Delete this booking?')) return;
+    try {
+        const res = await fetch(`/delete_booking/${encodeURIComponent(bid)}?cycle_id=${encodeURIComponent(cid || '')}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cycle_id: cid || '' }) });
+        const data = await parseJson(res);
+        if (!res.ok || !data.success) { showToast(data.message || 'Delete failed', true); return; }
+        showToast('Deleted'); setTimeout(() => location.reload(), 250);
+    } catch (err) { showToast(err.message || 'Delete failed', true); }
 }
-
-});
-
-}
-
-
 </script>
-
 {% endblock %}

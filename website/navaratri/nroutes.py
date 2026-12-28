@@ -2277,7 +2277,7 @@ def parse_booking_date(date_str):
     clean_str = str(date_str).split('[')[0].strip()
     for fmt in (
         "%d-%m-%y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%d/%m/%y",
-        "%d-%b-%Y", "%d-%b-%y", "%d %b %Y", "%d %B %Y"
+        "%d-%m-%Y", "%d-%b-%y", "%d %b %Y", "%d %B %Y"
     ):
         try:
             return datetime.strptime(clean_str, fmt)
@@ -2362,7 +2362,7 @@ def download_customer():
             self.cell(55, 5, inv_title, align='R', ln=1)
             
             self.set_xy(140, 23)
-            self.cell(55, 5, f"Date: {datetime.now().strftime('%d-%b-%Y')}", align='R', ln=1)
+            self.cell(55, 5, f"Date: {datetime.now().strftime('%d-%m-%Y')}", align='R', ln=1)
             
             # Space below header banner
             self.ln(25)
@@ -3104,16 +3104,16 @@ def export_calendar_pdf():
         from datetime import timedelta
         date_obj = datetime.strptime(date, "%Y-%m-%d")
         formatted_date = date_obj.strftime("%d-%m-%y")
-        formatted_date_display = date_obj.strftime("%d-%b-%Y")
+        formatted_date_display = date_obj.strftime("%d-%m-%Y")
         date_str_today = date_obj.strftime("%d-%m-%Y")
-        full_date_display = date_obj.strftime("%d %B %Y (%A)")
+        full_date_display = date_obj.strftime("%d-%m-%Y (%A)")
     except ValueError:
         try:
             date_obj = datetime.strptime(date, "%d-%m-%y")
             formatted_date = date
-            formatted_date_display = date_obj.strftime("%d-%b-%Y")
+            formatted_date_display = date_obj.strftime("%d-%m-%Y")
             date_str_today = date_obj.strftime("%d-%m-%Y")
-            full_date_display = date_obj.strftime("%d %B %Y (%A)")
+            full_date_display = date_obj.strftime("%d-%m-%Y (%A)")
         except ValueError:
             return "Invalid date format. Expected YYYY-MM-DD", 400
 
@@ -3121,7 +3121,7 @@ def export_calendar_pdf():
     from datetime import timedelta
     yesterday_obj = date_obj - timedelta(days=1)
     yesterday_date_str = yesterday_obj.strftime("%d-%m-%y")
-    yesterday_date_display = yesterday_obj.strftime("%d-%b-%Y")
+    yesterday_date_display = yesterday_obj.strftime("%d-%m-%Y")
     date_str_yesterday = yesterday_obj.strftime("%d-%m-%Y")
     
     tomorrow_obj = date_obj + timedelta(days=1)
@@ -5254,7 +5254,7 @@ class AvailableStockPDF(FPDF):
             now_dt = get_ist_now()
         except Exception:
             now_dt = datetime.now()
-        self.print_time = now_dt.strftime("%d-%b-%Y %I:%M %p")
+        self.print_time = now_dt.strftime("%d-%m-%Y %I:%M %p")
 
     def header(self):
         # Ultra-slim single-line header (no banners, no large logos)

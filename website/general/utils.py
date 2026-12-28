@@ -33,7 +33,7 @@ def get_ist_now():
 
 def format_log_timestamp(ts, date_stamp="", time_stamp=""):
     """
-    Formats log timestamp to date (dd/mm/yyyy) and 24-hr time (HH:MM:SS) in IST.
+    Formats log timestamp to date (dd-mm-yyyy) and 24-hr time (HH:MM:SS) in IST.
     Returns (date_str, time_str, sort_ts_ms).
     """
     if isinstance(ts, datetime):
@@ -42,21 +42,23 @@ def format_log_timestamp(ts, date_stamp="", time_stamp=""):
             ts_ist = ts.replace(tzinfo=timezone.utc).astimezone(IST)
         else:
             ts_ist = ts.astimezone(IST)
-        return ts_ist.strftime("%d/%m/%Y"), ts_ist.strftime("%H:%M:%S"), int(ts_ist.timestamp() * 1000)
+        return ts_ist.strftime("%d-%m-%Y"), ts_ist.strftime("%H:%M:%S"), int(ts_ist.timestamp() * 1000)
 
     # Fallback if ts is not a datetime object
     d_str = str(date_stamp or "").strip()
     t_str = str(time_stamp or "").strip()
 
-    # Convert YYYY-MM-DD to DD/MM/YYYY if applicable
+    # Normalize YYYY-MM-DD / YYYY/MM/DD / DD/MM/YYYY to DD-MM-YYYY
     if "-" in d_str:
         parts = d_str.split("-")
         if len(parts) == 3 and len(parts[0]) == 4:
-            d_str = f"{parts[2]}/{parts[1]}/{parts[0]}"
+            d_str = f"{parts[2]}-{parts[1]}-{parts[0]}"
     elif "/" in d_str:
         parts = d_str.split("/")
         if len(parts) == 3 and len(parts[0]) == 4:
-            d_str = f"{parts[2]}/{parts[1]}/{parts[0]}"
+            d_str = f"{parts[2]}-{parts[1]}-{parts[0]}"
+        elif len(parts) == 3 and len(parts[2]) == 4:
+            d_str = f"{parts[0]}-{parts[1]}-{parts[2]}"
 
     return d_str, t_str, 0
 
