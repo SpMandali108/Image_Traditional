@@ -2655,12 +2655,25 @@ def fancy_customers():
             item_map["lng"] = active_coords[loc][1]
             map_localities.append(item_map)
 
+    from website.general.geo_ai import enrich_customers_with_geo
+    customer_pins, map_localities, geo_stats = enrich_customers_with_geo(all_customers, active_coords, system="fancy")
+    total_with_addr = geo_stats["total_mapped"]
+    unmapped_count = geo_stats["unmapped"]
+    top_areas = [{"area": m["area"], "count": m["count"], "percentage": m["percentage"]} for m in map_localities[:5]]
+
     id_to_loc = {str(c["_id"]): c.get("mapped_locality", "") for c in all_customers}
+    id_to_geo = {str(c["_id"]): c.get("geo") for c in all_customers if c.get("geo")}
+    id_to_area_geo = {str(c["_id"]): c.get("area_geo") for c in all_customers if c.get("area_geo")}
 
     if search:
         customers = list(fcustomers.find(query).sort("updated_at", -1))
         for c in customers:
-            c["mapped_locality"] = id_to_loc.get(str(c["_id"]), "")
+            cid = str(c["_id"])
+            c["mapped_locality"] = id_to_loc.get(cid, "")
+            if cid in id_to_geo and not c.get("geo"):
+                c["geo"] = id_to_geo[cid]
+            elif cid in id_to_area_geo:
+                c["area_geo"] = id_to_area_geo[cid]
     else:
         customers = all_customers
 
@@ -2673,6 +2686,8 @@ def fancy_customers():
         top_areas=top_areas,
         map_localities=map_localities,
         area_map_data=map_localities,
+        customer_pins=customer_pins,
+        geo_stats=geo_stats,
         search=search
     )
 

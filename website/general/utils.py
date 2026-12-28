@@ -338,51 +338,83 @@ BUILDING_SUFFIX_REGEX = re.compile(
     re.IGNORECASE
 )
 
+# Prevents highway/road destination names (e.g. "Vadodara Express Highway", "Gandhinagar Road",
+# "CTM Vadodra Express Highwaay") from hijacking locality matching away from the real area ("CTM").
+HIGHWAY_SUFFIX_REGEX = re.compile(
+    r'^\s*(?:to\s+\w+\s+)?(express\s*way|express\s*high\s*w[a-z]*y|expresswy|express|expy|high\s*w[a-z]*y|hwy|road|rd|marg|cross\s*road|cross|char\s*rasta|circle|bridge|flyover|bypass|chowk|gate|ring\s*road|nh\b|sh\b)',
+    re.IGNORECASE
+)
+
+EXTERNAL_CITY_NAMES = {
+    "vadodara", "vadodra", "baroda", "surat", "rajkot", "anand", "nadiad",
+    "gandhinagar", "kheda", "bharuch", "ankleshwar", "mumbai", "delhi",
+    "pune", "jaipur", "udaipur", "bhavnagar", "jamnagar", "mehsana", "godhra",
+    "ahmedabad", "amdavad", "ahmadabad", "ahmedabaad",
+}
+
+
+def _find_best_locality_match(text_lower, active_localities):
+    """Match specific neighborhood localities before external/parent city names,
+    skipping building/society prefixes and highway/expressway destination names."""
+    specific = sorted(
+        [l for l in active_localities if l.lower() not in EXTERNAL_CITY_NAMES],
+        key=len,
+        reverse=True,
+    )
+    cities = sorted(
+        [l for l in active_localities if l.lower() in EXTERNAL_CITY_NAMES],
+        key=len,
+        reverse=True,
+    )
+
+    for pool in (specific, cities):
+        for loc in pool:
+            pattern = r'\b' + re.escape(loc.lower()) + r'\b'
+            for m in re.finditer(pattern, text_lower):
+                remainder = text_lower[m.end():]
+                if BUILDING_SUFFIX_REGEX.match(remainder):
+                    continue
+                if loc.lower() in EXTERNAL_CITY_NAMES and HIGHWAY_SUFFIX_REGEX.match(remainder):
+                    continue
+                return loc
+    return None
+
+
 def resolve_customer_locality(customer, active_localities):
     """
     Resolves the exact locality of a customer from explicit locality or address text,
-    ensuring building/society names (like 'Anand Apartment', 'Anand Flat', 'Anand Society')
-    do not falsely match locality names ('Anand').
+    ensuring building/society names (like 'Anand Apartment') and highway destination
+    names (like 'CTM Vadodara Express Highway') do not falsely override the true locality ('CTM').
     """
     loc_val = (customer.get("locality") or "").strip()
     addr_val = (customer.get("address") or "").strip()
 
-    # 1. First check explicit locality field
+    # If explicit locality was erroneously set to a highway-destination city while address names a neighborhood, prefer address
+    if loc_val and addr_val and addr_val != "-":
+        loc_low = loc_val.lower()
+        if loc_low in EXTERNAL_CITY_NAMES:
+            addr_match = _find_best_locality_match(addr_val.lower(), active_localities)
+            if addr_match and addr_match.lower() not in EXTERNAL_CITY_NAMES:
+                return addr_match
+
+    # 1. Check explicit locality field
     if loc_val:
         loc_val_lower = loc_val.lower()
-        # Exact match first
         for loc in active_localities:
             if loc.lower() == loc_val_lower:
                 return loc
 
-        # Word boundary match on explicit locality field (preferring longer locality names)
-        sorted_locs = sorted(active_localities, key=len, reverse=True)
-        for loc in sorted_locs:
-            pattern = r'\b' + re.escape(loc.lower()) + r'\b'
-            m = re.search(pattern, loc_val_lower)
-            if m:
-                remainder = loc_val_lower[m.end():]
-                if BUILDING_SUFFIX_REGEX.match(remainder):
-                    continue
-                return loc
+        matched = _find_best_locality_match(loc_val_lower, active_localities)
+        if matched:
+            return matched
 
-        # Explicit locality is present on customer record - respect it as settled
-        if not BUILDING_SUFFIX_REGEX.match(loc_val_lower):
+        if not BUILDING_SUFFIX_REGEX.match(loc_val_lower) and not HIGHWAY_SUFFIX_REGEX.match(loc_val_lower):
             return loc_val
 
     # 2. Check address field
     if addr_val and addr_val != "-":
-        addr_lower = addr_val.lower()
-        sorted_locs = sorted(active_localities, key=len, reverse=True)
-
-        for loc in sorted_locs:
-            pattern = r'\b' + re.escape(loc.lower()) + r'\b'
-            m = re.search(pattern, addr_lower)
-            if m:
-                remainder = addr_lower[m.end():]
-                if BUILDING_SUFFIX_REGEX.match(remainder):
-                    # Matched building/society prefix (e.g., "Anand Apartment"), skip it and look for actual locality name
-                    continue
-                return loc
+        matched = _find_best_locality_match(addr_val.lower(), active_localities)
+        if matched:
+            return matched
 
     return None
