@@ -25,6 +25,7 @@ from .fbooking_service import (
     get_all_cycle_products_map,
     get_last_entry_dates,
     get_cached_schools,
+    invalidate_schools_cache,
     record_school_in_cache,
     record_category_in_cache,
     record_product_in_catalog_cache,
@@ -220,6 +221,11 @@ def fbook():
             booking_data['customer_id'] = str(cust_id)
 
             if school and school.lower() != 'none':
+                try:
+                    from website.general.school_manager import upsert_fancy_school_from_booking
+                    upsert_fancy_school_from_booking(db, school)
+                except Exception:
+                    pass
                 if school not in get_cached_schools(db):
                     db.School_Master.update_one(
                         {"name": school},
@@ -312,6 +318,11 @@ def fbook():
         booking_data['customer_id'] = str(cust_id)
 
         if school and school.lower() != 'none':
+            try:
+                from website.general.school_manager import upsert_fancy_school_from_booking
+                upsert_fancy_school_from_booking(db, school)
+            except Exception:
+                pass
             db.School_Master.update_one(
                 {"name": school},
                 {"$setOnInsert": {"name": school}},
@@ -1083,6 +1094,11 @@ def api_fancy_customer_update(customer_id):
 
     if school and school.lower() != 'none':
         try:
+            from website.general.school_manager import upsert_fancy_school_from_booking
+            upsert_fancy_school_from_booking(db, school)
+        except Exception:
+            pass
+        try:
             if school not in get_cached_schools(db):
                 db.School_Master.update_one(
                     {"name": school},
@@ -1664,6 +1680,14 @@ def fancy_dashboard():
         print(f"[FANCY DASHBOARD INSIGHTS NOTICE] {_ins_err}", flush=True)
         insights = None
 
+    # School Intelligence (unified Fancy_Schools analysis cross-joined with Customer Insights)
+    try:
+        from website.general.school_insights import build_school_insights_with_localities
+        school_insights = build_school_insights_with_localities(db, customer_insights=insights)
+    except Exception as _sch_err:
+        print(f"[FANCY DASHBOARD SCHOOL INSIGHTS NOTICE] {_sch_err}", flush=True)
+        school_insights = None
+
     return render_template(
         'fancy/fancy_dashboard.html',
         # Strict Primary KPIs (as requested by user)
@@ -1697,6 +1721,7 @@ def fancy_dashboard():
         total_stock=total_stock,
         advanced_stats=metrics.get("advanced_stats", {}),
         insights=insights,
+        school_insights=school_insights,
     )
 
 
@@ -2924,3 +2949,459 @@ def clear_fancy_logs():
         pass
 
     return jsonify({"success": True, "message": "✅ All Fancy action logs cleared successfully!"})
+
+
+# ------------------ FANCY SCHOOLS DIRECTORY & INTELLIGENCE ------------------
+@fancy.route("/fancy-schools")
+def fancy_schools():
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+
+    search = request.args.get("search", "").strip()
+
+    all_schools = list(fschools.find().sort("name", 1))
+
+    # Dynamic Custom Localities Merge
+    from website.general.db import custom_localities
+    active_localities = list(KNOWN_LOCALITIES_FANCY)
+    active_coords = dict(AREA_COORDINATES_FANCY)
+    try:
+        for cloc in custom_localities.find():
+            cname = cloc.get("name")
+            clat = cloc.get("lat")
+            clng = cloc.get("lng")
+            if cname and clat is not None and clng is not None:
+                if cname not in active_localities:
+                    active_localities.insert(0, cname)
+                active_coords[cname] = [float(clat), float(clng)]
+    except Exception:
+        pass
+
+    # Pre-resolve customer localities so schools inherit majority student locality
+    from website.general.utils import resolve_customer_locality
+    all_cust_lite = list(fcustomers.find({}, {"mobile": 1, "mobiles": 1, "address": 1, "addresses": 1, "locality": 1}))
+    for c in all_cust_lite:
+        c["mapped_locality"] = resolve_customer_locality(c, active_localities) or ""
+
+    # Pre-resolve school's own explicit locality from its address/locality field
+    for s in all_schools:
+        matched_loc = resolve_customer_locality(s, active_localities)
+        if matched_loc:
+            s["mapped_locality"] = matched_loc
+        else:
+            s["mapped_locality"] = ""
+
+    # Cross-join customer insights so /fancy-schools shows area demand, walk-in upside & targeting
+    from website.general.customer_insights import compute_fancy_customer_insights
+    try:
+        cust_insights = compute_fancy_customer_insights(db, all_cust_lite)
+    except Exception as _ci_err:
+        print(f"[FANCY SCHOOLS CUST INSIGHTS NOTICE] {_ci_err}", flush=True)
+        cust_insights = None
+
+    # Compute rich school stats, count-integrity area coverage & targeting scores
+    from website.general.school_insights import compute_fancy_school_insights
+    try:
+        school_insights = compute_fancy_school_insights(
+            db,
+            all_schools,
+            customers=all_cust_lite,
+            customer_insights=cust_insights,
+        )
+    except Exception as _sch_err:
+        print(f"[FANCY SCHOOLS INSIGHTS NOTICE] {_sch_err}", flush=True)
+        school_insights = None
+
+    area_intel_list = (school_insights.get("target_areas") or []) if school_insights else []
+    area_intel_map = {a["locality"].lower(): a for a in area_intel_list if a.get("locality")}
+
+    # Geo enrichment (saved exact pins + locality area bubbles)
+    from website.general.geo_ai import enrich_schools_with_geo
+    school_pins, map_localities, geo_stats = enrich_schools_with_geo(all_schools, active_coords)
+    for ml in map_localities:
+        ai = area_intel_map.get((ml.get("area") or "").lower())
+        if ai:
+            ml["primary_schools"] = ai.get("primary_schools", 0)
+            ml["primary_active_cycle"] = ai.get("primary_active_cycle", 0)
+            ml["primary_dormant"] = ai.get("primary_dormant", 0)
+            ml["primary_untouched"] = ai.get("primary_untouched", 0)
+            ml["footprint_schools"] = ai.get("footprint_schools", 0)
+            ml["target_score"] = ai.get("target_score", 0)
+            ml["target_action"] = ai.get("target_action", "")
+            ml["cust_total"] = ai.get("cust_total", 0)
+            ml["school_capture_pct"] = ai.get("school_capture_pct", 0)
+    top_areas = [{"area": m["area"], "count": m["count"], "percentage": m["percentage"]} for m in map_localities[:5]]
+
+    # Sort schools by revenue desc, bookings desc, name asc
+    all_schools.sort(
+        key=lambda s: (
+            -((s.get("stats") or {}).get("spend") or 0),
+            -((s.get("stats") or {}).get("bookings") or 0),
+            (s.get("name") or "").lower(),
+        )
+    )
+
+    if search:
+        sl = search.lower()
+        schools_filtered = [
+            s for s in all_schools
+            if sl in (s.get("name") or "").lower()
+            or sl in (s.get("school_type") or "").lower()
+            or sl in (s.get("board") or "").lower()
+            or sl in (s.get("contact_name") or "").lower()
+            or sl in (s.get("contact_phone") or "").lower()
+            or sl in (s.get("address") or "").lower()
+            or sl in (s.get("mapped_locality") or s.get("locality") or "").lower()
+            or any(sl in str(al).lower() for al in (s.get("aliases") or []))
+        ]
+    else:
+        schools_filtered = all_schools
+
+    return render_template(
+        "fancy/fancy_schools.html",
+        schools=schools_filtered,
+        total_count=len(all_schools),
+        total_with_addr=geo_stats["total_mapped"],
+        unmapped_count=geo_stats["unmapped"],
+        top_areas=top_areas,
+        map_localities=map_localities,
+        school_pins=school_pins,
+        geo_stats=geo_stats,
+        school_insights=school_insights,
+        area_intel_map=area_intel_map,
+        known_localities=sorted(active_localities),
+        search=search,
+    )
+
+
+@fancy.route("/fancy-school/add", methods=["POST"])
+def add_fancy_school():
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+
+    from website.general.school_manager import normalize_school_display, normalize_school_key, _merge_aliases
+    raw_name = (request.form.get("name") or "").strip()
+    if not raw_name:
+        flash("School name cannot be empty.", "error")
+        return redirect(url_for("fancy.fancy_schools"))
+
+    canon, is_valid = normalize_school_display(raw_name)
+    display_name = canon if is_valid else raw_name
+    key = normalize_school_key(display_name) or re.sub(r"[^a-z0-9]+", "", display_name.lower())
+
+    existing = fschools.find_one({"$or": [{"canonical_key": key}, {"name": {"$regex": f"^{re.escape(display_name)}$", "$options": "i"}}]})
+    if existing:
+        flash(f"School '{existing.get('name')}' already exists.", "error")
+        return redirect(url_for("fancy.fancy_schools", search=existing.get("name", "")))
+
+    raw_aliases = [a.strip() for a in (request.form.get("aliases") or "").split(",") if a.strip()]
+    aliases = _merge_aliases([], raw_aliases + ([raw_name] if raw_name != display_name else []), display_name)
+    now = datetime.utcnow()
+
+    fschools.insert_one({
+        "canonical_key": key,
+        "name": display_name,
+        "aliases": aliases,
+        "school_type": (request.form.get("school_type") or "").strip(),
+        "board": (request.form.get("board") or "").strip(),
+        "contact_name": (request.form.get("contact_name") or "").strip(),
+        "contact_phone": normalize_mobile(request.form.get("contact_phone") or "") or (request.form.get("contact_phone") or "").strip(),
+        "email": (request.form.get("email") or "").strip(),
+        "address": (request.form.get("address") or "").strip(),
+        "locality": (request.form.get("locality") or "").strip(),
+        "notes": (request.form.get("notes") or "").strip(),
+        "created_at": now,
+        "updated_at": now,
+    })
+
+    try:
+        db.School_Master.update_one({"name": display_name}, {"$setOnInsert": {"name": display_name}}, upsert=True)
+        invalidate_schools_cache(db)
+    except Exception:
+        pass
+
+    flash(f"School '{display_name}' added.", "success")
+    return redirect(url_for("fancy.fancy_schools"))
+
+
+@fancy.route("/fancy-school/<school_id>", methods=["POST"])
+def update_fancy_school(school_id):
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+
+    if not ObjectId.is_valid(school_id):
+        flash("Invalid school ID.", "error")
+        return redirect(url_for("fancy.fancy_schools"))
+
+    school = fschools.find_one({"_id": ObjectId(school_id)})
+    if not school:
+        flash("School not found.", "error")
+        return redirect(url_for("fancy.fancy_schools"))
+
+    raw_name = (request.form.get("name") or "").strip()
+    if not raw_name:
+        flash("School name cannot be empty.", "error")
+        return redirect(url_for("fancy.fancy_schools"))
+
+    from website.general.school_manager import normalize_school_key, _merge_aliases
+    old_name = (school.get("name") or "").strip()
+    raw_aliases = [a.strip() for a in (request.form.get("aliases") or "").split(",") if a.strip()]
+    extra = [old_name] if old_name and old_name.lower() != raw_name.lower() else []
+    merged_aliases = _merge_aliases(raw_aliases, extra, raw_name)
+    new_key = normalize_school_key(raw_name) or re.sub(r"[^a-z0-9]+", "", raw_name.lower())
+
+    fschools.update_one(
+        {"_id": ObjectId(school_id)},
+        {
+            "$set": {
+                "canonical_key": new_key,
+                "name": raw_name,
+                "aliases": merged_aliases,
+                "school_type": (request.form.get("school_type") or "").strip(),
+                "board": (request.form.get("board") or "").strip(),
+                "contact_name": (request.form.get("contact_name") or "").strip(),
+                "contact_phone": normalize_mobile(request.form.get("contact_phone") or "") or (request.form.get("contact_phone") or "").strip(),
+                "email": (request.form.get("email") or "").strip(),
+                "address": (request.form.get("address") or "").strip(),
+                "locality": (request.form.get("locality") or "").strip(),
+                "notes": (request.form.get("notes") or "").strip(),
+                "updated_at": datetime.utcnow(),
+            }
+        },
+    )
+
+    try:
+        db.School_Master.update_one({"name": raw_name}, {"$setOnInsert": {"name": raw_name}}, upsert=True)
+        invalidate_schools_cache(db)
+    except Exception:
+        pass
+
+    flash(f"School '{raw_name}' updated.", "success")
+    return redirect(url_for("fancy.fancy_schools"))
+
+
+@fancy.route("/fancy-school/delete/<school_id>", methods=["POST"])
+def delete_fancy_school(school_id):
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+
+    if ObjectId.is_valid(school_id):
+        fschools.delete_one({"_id": ObjectId(school_id)})
+        invalidate_schools_cache(db)
+        flash("School Deleted", "success")
+    return redirect(url_for("fancy.fancy_schools"))
+
+
+@fancy.route("/api/schools/<school_id>/bookings", methods=["GET"])
+def api_school_bookings(school_id):
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    if not ObjectId.is_valid(school_id):
+        return jsonify({"success": False, "error": "Invalid school ID"}), 400
+
+    school = fschools.find_one({"_id": ObjectId(school_id)})
+    if not school:
+        return jsonify({"success": False, "error": "School not found"}), 404
+
+    from website.general.school_insights import _build_school_lookup, _match_school_idx
+    from website.general.customer_insights import _to_float, _parse_date, _extract_fancy_items, _fmt_dmy, _extract_customer_mobiles, _extract_booking_mobiles, _pct
+    from website.general.utils import resolve_customer_locality
+    key_to_sidx, alias_to_sidx = _build_school_lookup([school])
+
+    # Build mobile -> locality lookup so the quick-view shows exact student area spread
+    active_locs = list(KNOWN_LOCALITIES_FANCY)
+    try:
+        for cloc in db["Custom_Localities"].find({}, {"name": 1}):
+            cname = cloc.get("name")
+            if cname and cname not in active_locs:
+                active_locs.insert(0, cname)
+    except Exception:
+        pass
+    mob_to_loc = {}
+    for cdoc in fcustomers.find({}, {"mobile": 1, "mobiles": 1, "address": 1, "addresses": 1, "locality": 1}):
+        cloc = resolve_customer_locality(cdoc, active_locs) or ""
+        if cloc:
+            for cm in _extract_customer_mobiles(cdoc):
+                mob_to_loc.setdefault(cm, cloc)
+
+    bookings_out = []
+    cat_counts = Counter()
+    area_counts = Counter()
+    area_revs = {}
+    cycle_summary = {}
+    unique_mobiles = set()
+    total_rev = 0.0
+    total_items = 0
+
+    for cyc in get_all_cycles():
+        cname = cyc.get("name") or cyc.get("collection_name")
+        col_name = cyc.get("collection_name")
+        if not col_name:
+            continue
+        cy_b = 0
+        cy_rev = 0.0
+        for doc in db[col_name].find():
+            if _match_school_idx(doc.get("school"), key_to_sidx, alias_to_sidx) != 0:
+                continue
+            amt = _to_float(doc.get("total_price")) or _to_float(doc.get("price"))
+            dt = _parse_date(doc.get("start_date")) or _parse_date(doc.get("timestamp"))
+            items_list, qty = _extract_fancy_items(doc)
+            for cat, dress, q, _ in items_list:
+                cat_counts[cat] += q
+            mob = normalize_mobile(doc.get("mobile"))
+            st_loc = ""
+            for bm in _extract_booking_mobiles(doc):
+                if bm in mob_to_loc:
+                    st_loc = mob_to_loc[bm]
+                    break
+            bk_area = st_loc or (school.get("locality") or "").strip() or "Unmapped / Other"
+            area_counts[bk_area] += 1
+            area_revs[bk_area] = area_revs.get(bk_area, 0.0) + amt
+            if mob:
+                unique_mobiles.add(mob)
+            total_rev += amt
+            total_items += qty
+            cy_b += 1
+            cy_rev += amt
+            costume_lbl = ", ".join(
+                f"{d or c}" + (f" ×{q}" if q > 1 else "")
+                for c, d, q, _ in items_list[:3]
+            )
+            if len(items_list) > 3:
+                costume_lbl += f" +{len(items_list) - 3}"
+            bookings_out.append({
+                "name": doc.get("name") or "—",
+                "mobile": mob or str(doc.get("mobile") or ""),
+                "area": bk_area,
+                "date": _fmt_dmy(dt),
+                "sort_ts": dt.timestamp() if dt else 0,
+                "costume": costume_lbl or str(doc.get("costume") or "—"),
+                "qty": qty,
+                "amount": round(amt, 0),
+                "cycle": cname,
+            })
+        if cy_b > 0:
+            cycle_summary[cname] = {"cycle": cname, "bookings": cy_b, "revenue": round(cy_rev, 0)}
+
+    bookings_out.sort(key=lambda x: x["sort_ts"], reverse=True)
+    area_breakdown = [
+        {
+            "area": ar,
+            "bookings": cnt,
+            "revenue": round(area_revs.get(ar, 0.0), 0),
+            "share_pct": _pct(cnt, len(bookings_out)),
+        }
+        for ar, cnt in area_counts.most_common(12)
+    ]
+    mapped_areas = [a for a in area_breakdown if a["area"] != "Unmapped / Other"]
+    explicit_loc = (school.get("locality") or "").strip()
+    loc_status = "verified" if explicit_loc else ("multi_area_ambiguous" if len(mapped_areas) >= 2 else ("inferred_single" if len(mapped_areas) == 1 else "unknown"))
+
+    geo_obj = school.get("geo") if isinstance(school.get("geo"), dict) else None
+    safe_geo = None
+    if geo_obj and geo_obj.get("lat") is not None and geo_obj.get("lng") is not None:
+        safe_geo = {
+            "lat": float(geo_obj["lat"]),
+            "lng": float(geo_obj["lng"]),
+            "precision": geo_obj.get("precision") or "area",
+            "source": geo_obj.get("source") or "",
+            "pincode": geo_obj.get("pincode") or "",
+        }
+
+    return jsonify({
+        "success": True,
+        "school": {
+            "id": str(school["_id"]),
+            "name": school.get("name") or "",
+            "school_type": school.get("school_type") or "",
+            "board": school.get("board") or "",
+            "contact_name": school.get("contact_name") or "",
+            "contact_phone": school.get("contact_phone") or "",
+            "email": school.get("email") or "",
+            "locality": explicit_loc,
+            "address": school.get("address") or "",
+            "aliases": list(school.get("aliases") or []),
+            "notes": school.get("notes") or "",
+            "sources": list(school.get("sources") or []),
+            "is_csv_prospect": bool(school.get("is_csv_prospect")),
+            "outside_ahmedabad": bool(school.get("outside_ahmedabad")),
+            "geo": safe_geo,
+            "location_status": loc_status,
+            "mapped_areas_count": len(mapped_areas),
+        },
+        "stats": {
+            "bookings": len(bookings_out),
+            "students": len(unique_mobiles),
+            "items": total_items,
+            "revenue": round(total_rev, 0),
+            "avg_spend": round(total_rev / max(len(bookings_out), 1), 0) if bookings_out else 0,
+        },
+        "area_breakdown": area_breakdown,
+        "top_categories": [{"name": k, "qty": v} for k, v in cat_counts.most_common(6)],
+        "cycles": list(cycle_summary.values()),
+        "bookings": bookings_out[:50],
+    })
+
+
+@fancy.route("/api/schools/import-csv", methods=["POST"])
+def api_import_schools_csv():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    import csv
+    import io
+    from website.general.school_manager import import_schools_from_csv_rows, import_preschools_csv_file
+
+    active_localities = list(KNOWN_LOCALITIES_FANCY)
+    try:
+        for cloc in db["Custom_Localities"].find({}, {"name": 1}):
+            cname = cloc.get("name")
+            if cname and cname not in active_localities:
+                active_localities.insert(0, cname)
+    except Exception:
+        pass
+
+    uploaded = request.files.get("file")
+    if uploaded and uploaded.filename:
+        try:
+            raw_bytes = uploaded.read()
+            text = raw_bytes.decode("utf-8-sig", errors="replace")
+            rows = list(csv.DictReader(io.StringIO(text)))
+            if not rows:
+                return jsonify({"success": False, "empty_file": True, "error": "The uploaded CSV has headers only and 0 school rows."}), 400
+            stats = import_schools_from_csv_rows(
+                db,
+                rows,
+                source_label=uploaded.filename[:60],
+                active_localities=active_localities,
+            )
+            stats["file_found"] = True
+            stats["empty_file"] = False
+            invalidate_schools_cache(db)
+            return jsonify({"success": True, "stats": stats})
+        except Exception as e:
+            return jsonify({"success": False, "error": f"Failed to parse CSV: {e}"}), 400
+
+    # Fallback: read root preschools.csv
+    root_csv = os.path.join(os.path.dirname(current_app.root_path), "preschools.csv")
+    stats = import_preschools_csv_file(db, csv_path=root_csv, active_localities=active_localities)
+    if not stats.get("file_found"):
+        return jsonify({"success": False, "empty_file": True, "error": "preschools.csv was not found in the project root folder."}), 404
+    if stats.get("empty_file"):
+        return jsonify({"success": False, "empty_file": True, "error": "preschools.csv currently has only the header row ('Name,Address') and 0 school rows."}), 400
+    invalidate_schools_cache(db)
+    return jsonify({"success": True, "stats": stats})
+
+
+@fancy.route("/api/schools/csv-template", methods=["GET"])
+def api_schools_csv_template():
+    if not session.get('logged_in'):
+        return redirect(url_for('auth.login'))
+    from flask import Response
+    header = "Name,Address,Locality,Type,Board,Contact Person,Phone,Email,Notes\n"
+    sample = "Example Kids Preschool,Near Maninagar Cross Road Ahmedabad,Maninagar,Preschool,CBSE,Mrs. Patel,9876543210,info@examplekids.com,New outreach lead\n"
+    return Response(
+        header + sample,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=preschools_template.csv"},
+    )

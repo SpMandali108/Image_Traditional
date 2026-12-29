@@ -1,0 +1,834 @@
+{% if school_insights and school_insights.summary %}
+{% set sm = school_insights.summary %}
+{% set ig = school_insights.integrity if school_insights.integrity else {} %}
+
+<style>
+  .si-wrap { margin: 14px 0 18px; font-family: 'Inter', system-ui, sans-serif; color: #e2e8f0; }
+  .si-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .si-section-title { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.01em; color: #f8fafc; margin: 0; flex-wrap: wrap; }
+  .si-badge { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.38); color: #f3d77b; }
+  .si-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .si-btn { height: 28px; padding: 0 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.85); color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s ease; text-decoration: none; }
+  .si-btn:hover { border-color: rgba(212,175,55,0.55); color: #f8fafc; background: rgba(30,41,59,0.95); }
+  .si-btn.active { background: rgba(212,175,55,0.2); border-color: #d4af37; color: #fde68a; }
+
+  .si-integrity {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    background: linear-gradient(135deg, rgba(16,24,42,0.95), rgba(11,17,30,0.96));
+    border: 1px solid rgba(212,175,55,0.28); border-radius: 9px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.71rem;
+  }
+  .si-ig-list { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: #cbd5e1; }
+  .si-ig-list strong { color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .si-ig-ok { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.64rem; font-weight: 800; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.34); color: #34d399; }
+  .si-ig-warn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.64rem; font-weight: 800; background: rgba(251,146,60,0.14); border: 1px solid rgba(251,146,60,0.35); color: #fdba74; cursor: pointer; }
+
+  .si-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: rgba(7,11,20,0.75); border: 1px solid rgba(148,163,184,0.14); border-radius: 8px; padding: 3px; margin-bottom: 12px; width: fit-content; max-width: 100%; }
+  .si-tab { height: 28px; padding: 0 11px; border-radius: 6px; border: none; background: transparent; color: #94a3b8; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
+  .si-tab:hover { color: #e2e8f0; }
+  .si-tab.active { background: rgba(212,175,55,0.18); color: #f5d878; box-shadow: inset 0 0 0 1px rgba(212,175,55,0.4); }
+  .si-pane { display: none; }
+  .si-pane.active { display: block; }
+
+  .si-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .si-kpi { background: #0d1424; border: 1px solid rgba(148,163,184,0.14); border-radius: 9px; padding: 9px 11px; min-width: 0; overflow-wrap: anywhere; }
+  .si-kpi-lbl { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; line-height: 1.25; }
+  .si-kpi-val { font-size: 1.06rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .si-kpi-val.gold { color: #f3d77b; }
+  .si-kpi-val.green { color: #34d399; }
+  .si-kpi-val.sky { color: #38bdf8; }
+  .si-kpi-val.orange { color: #fb923c; }
+  .si-kpi-sub { font-size: 0.65rem; color: #64748b; margin-top: 2px; line-height: 1.3; }
+
+  .si-winners { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .si-winner { background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(13,20,36,0.96)); border: 1px solid rgba(212,175,55,0.18); border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; transition: border-color 0.14s ease; }
+  .si-winner:hover { border-color: rgba(212,175,55,0.55); }
+  .si-winner-k { font-size: 0.61rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #d4af37; line-height: 1.25; }
+  .si-winner-n { font-size: 0.86rem; font-weight: 800; color: #f8fafc; line-height: 1.25; }
+  .si-winner-s { font-size: 0.67rem; color: #94a3b8; font-variant-numeric: tabular-nums; line-height: 1.3; }
+
+  .si-target-heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .si-hero { background: linear-gradient(145deg, rgba(16,24,42,0.96), rgba(9,14,26,0.98)); border: 1px solid rgba(212,175,55,0.28); border-radius: 10px; padding: 11px 13px; }
+  .si-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .si-hero-name { font-size: 0.94rem; font-weight: 800; color: #f8fafc; }
+  .si-score { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; font-variant-numeric: tabular-nums; background: rgba(212,175,55,0.16); color: #fde68a; border: 1px solid rgba(212,175,55,0.42); }
+  .si-hero-reason { font-size: 0.69rem; color: #cbd5e1; margin-bottom: 7px; line-height: 1.35; }
+  .si-hero-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 0.65rem; }
+  .si-hero-m { background: #070b14; border: 1px solid rgba(148,163,184,0.12); border-radius: 6px; padding: 5px 7px; }
+  .si-hero-m span { display: block; color: #64748b; text-transform: uppercase; font-size: 0.56rem; font-weight: 700; }
+  .si-hero-m strong { color: #f8fafc; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+
+  .si-card { background: #0d1424; border: 1px solid rgba(148,163,184,0.14); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+  .si-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(148,163,184,0.12); background: rgba(7,11,20,0.45); }
+  .si-card-title { font-size: 0.78rem; font-weight: 800; color: #f1f5f9; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .si-card-sub { font-size: 0.67rem; color: #64748b; }
+  .si-card-body { padding: 10px 12px; }
+  .si-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  .si-input { height: 28px; width: 195px; padding: 0 9px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.22); background: #070b14; color: #f8fafc; font-size: 0.72rem; outline: none; }
+  .si-input:focus { border-color: #d4af37; }
+
+  .si-table-wrap { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+  .si-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+  .si-table thead th { position: sticky; top: 0; z-index: 2; background: #09101f; color: #94a3b8; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 9px; border-bottom: 1px solid rgba(148,163,184,0.16); text-align: left; white-space: nowrap; user-select: none; }
+  .si-table thead th.sortable { cursor: pointer; }
+  .si-table thead th.sortable:hover { color: #fde68a; }
+  .si-table thead th.num, .si-table tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .si-table tbody td { padding: 7px 9px; border-bottom: 1px solid rgba(148,163,184,0.08); color: #e2e8f0; white-space: nowrap; }
+  .si-table tbody tr:hover { background: rgba(212,175,55,0.06); }
+  .si-expand-row td { background: rgba(7,11,20,0.85) !important; white-space: normal !important; padding: 10px 14px !important; }
+  .si-sch-btn { border: none; background: transparent; color: #f8fafc; font-weight: 700; font-size: 0.74rem; padding: 0; cursor: pointer; text-align: left; }
+  .si-sch-btn:hover { color: #f3d77b; text-decoration: underline; }
+
+  .si-tier { display: inline-block; font-size: 0.59rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
+  .si-tier-Flagship, .si-act-Priority { background: rgba(212,175,55,0.18); color: #fde68a; border: 1px solid rgba(212,175,55,0.45); }
+  .si-tier-Active, .si-act-Defend { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+  .si-tier-Growing, .si-act-Convert, .si-act-Upsell { background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+  .si-tier-Prospect, .si-act-Monitor { background: rgba(100,116,139,0.18); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.35); }
+  .si-act-Reactivate, .si-act-Capture, .si-act-Multi { background: rgba(251,146,60,0.15); color: #fdba74; border: 1px solid rgba(251,146,60,0.38); }
+
+  .si-bars { display: flex; flex-direction: column; gap: 6px; }
+  .si-bar-row { display: grid; grid-template-columns: 160px 1fr 94px; align-items: center; gap: 8px; font-size: 0.71rem; }
+  .si-bar-lbl { color: #e2e8f0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .si-bar-track { height: 8px; border-radius: 999px; background: rgba(148,163,184,0.12); overflow: hidden; }
+  .si-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d4af37, #f5d878); }
+  .si-bar-fill.green { background: linear-gradient(90deg, #059669, #34d399); }
+  .si-bar-fill.sky { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .si-bar-fill.orange { background: linear-gradient(90deg, #ea580c, #fb923c); }
+  .si-bar-val { text-align: right; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .si-mini-bar { display: inline-block; width: 42px; height: 5px; border-radius: 999px; background: rgba(148,163,184,0.15); overflow: hidden; vertical-align: middle; margin-left: 5px; }
+  .si-mini-bar > i { display: block; height: 100%; background: #d4af37; }
+
+  .si-col-chart { display: flex; align-items: flex-end; gap: 6px; height: 138px; padding-top: 16px; }
+  .si-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .si-col-val { font-size: 0.59rem; color: #94a3b8; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+  .si-col-bar { width: 100%; max-width: 34px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #f3d77b 0%, rgba(212,175,55,0.4) 100%); min-height: 2px; }
+  .si-col-bar.sky { background: linear-gradient(180deg, #38bdf8 0%, rgba(56,189,248,0.35) 100%); }
+  .si-col-lbl { font-size: 0.63rem; color: #cbd5e1; margin-top: 5px; font-weight: 600; }
+
+  .si-seg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .si-seg-card { background: rgba(7,11,20,0.65); border: 1px solid rgba(148,163,184,0.14); border-radius: 8px; padding: 9px 10px; }
+  .si-seg-name { font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .si-seg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .si-seg-val { font-size: 1.02rem; font-weight: 800; color: #f8fafc; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .si-seg-sub { font-size: 0.65rem; color: #94a3b8; margin-top: 1px; }
+  .si-recency-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .si-rec-box { background: rgba(15,23,42,0.7); border: 1px solid rgba(148,163,184,0.12); border-radius: 7px; padding: 7px 8px; text-align: center; }
+  .si-rec-val { font-size: 0.92rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .si-rec-lbl { font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1px; }
+
+  .si-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .si-chip { font-size: 0.68rem; padding: 4px 8px; border-radius: 6px; background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.16); color: #e2e8f0; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .si-chip:hover { border-color: rgba(212,175,55,0.5); }
+  .si-chip strong { color: #f3d77b; font-variant-numeric: tabular-nums; }
+  .si-chip.is-multi { border-color: rgba(251,146,60,0.42); }
+
+  @media (max-width: 1120px) {
+    .si-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .si-winners, .si-seg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .si-target-heroes, .si-grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .si-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .si-winners, .si-seg-grid, .si-recency-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .si-bar-row { grid-template-columns: 115px 1fr 78px; }
+  }
+</style>
+
+<section class="si-wrap" id="schools-intelligence">
+  <div id="si-analytics-root">
+  <div class="si-section-head">
+    <h2 class="si-section-title">
+      <span>School &amp; Area Targeting Intelligence</span>
+      <span class="si-badge">{{ sm.cycles_count }} cycle{% if sm.cycles_count != 1 %}s{% endif %} · {{ sm.total_bookings }} bookings</span>
+      {% if sm.active_cycle_name %}<span class="si-card-sub">Active: {{ sm.active_cycle_name }}</span>{% endif %}
+    </h2>
+    <div class="si-actions">
+      <a href="/fancy-schools" class="si-btn" style="border-color:rgba(212,175,55,0.45);color:#fde68a;background:rgba(212,175,55,0.1);">School Directory &amp; Map →</a>
+      <button type="button" class="si-btn" onclick="siExportNewLeadsCSV()" style="border-color:rgba(56,189,248,0.42);color:#7dd3fc;">Export New Leads CSV</button>
+      <button type="button" class="si-btn" onclick="siExportAreasCSV()">Export Areas CSV</button>
+      <button type="button" class="si-btn" onclick="siExportSchoolsCSV()">Export Schools CSV</button>
+      <button type="button" class="si-btn" onclick="siToggleCollapse(this)">Hide Insights</button>
+    </div>
+  </div>
+
+  <!-- Count Integrity Reconciliation Banner -->
+  {% if ig %}
+  <div class="si-integrity">
+    <div class="si-ig-list">
+      <span class="si-ig-ok">✓ Count Integrity Verified</span>
+      <span>Primary sum: <strong>{{ ig.sum_primary_schools }} / {{ ig.total_unique_schools }}</strong> unique schools</span>
+      <span>School bookings: <strong>{{ ig.sum_area_school_bookings }}</strong> (₹{{ "{:,.0f}".format(ig.sum_area_school_revenue) }})</span>
+      <span>Verified branch: <strong>{{ ig.verified_branch_schools }}</strong> · Single-area: <strong>{{ ig.inferred_single_schools }}</strong> · Overlap delta: <strong>+{{ ig.footprint_overlap_delta }}</strong></span>
+    </div>
+    {% if ig.multi_area_untagged_schools > 0 %}
+      <button type="button" class="si-ig-warn" onclick="siOpenBranchVerify()">
+        ⚠ {{ ig.multi_area_untagged_schools }} Multi-Area Schools Need Branch Tag
+      </button>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div id="si-body-content">
+    <!-- 6-KPI Executive Metrics Strip -->
+    <div class="si-kpis">
+      <div class="si-kpi">
+        <div class="si-kpi-lbl">School Revenue</div>
+        <div class="si-kpi-val gold">₹{{ "{:,.0f}".format(sm.total_revenue) }}</div>
+        <div class="si-kpi-sub">{{ sm.school_rev_share }}% of total · {{ sm.total_items }} items</div>
+      </div>
+      <div class="si-kpi">
+        <div class="si-kpi-lbl">Active This Cycle</div>
+        <div class="si-kpi-val green">{{ sm.active_cycle_schools }} <span style="font-size:0.72rem;color:#64748b;">/ {{ sm.total_schools }}</span></div>
+        <div class="si-kpi-sub">{{ sm.cycle_touch_pct }}% touched this cycle</div>
+      </div>
+      <div class="si-kpi">
+        <div class="si-kpi-lbl">Remaining to Touch</div>
+        <div class="si-kpi-val orange">{{ sm.remaining_schools }}</div>
+        <div class="si-kpi-sub">{{ sm.dormant_schools }} dormant · {{ sm.prospect_schools }} untouched</div>
+      </div>
+      <div class="si-kpi">
+        <div class="si-kpi-lbl">Avg Rev / School</div>
+        <div class="si-kpi-val">₹{{ "{:,.0f}".format(sm.avg_revenue_per_school) }}</div>
+        <div class="si-kpi-sub">AOV ₹{{ "{:,.0f}".format(sm.aov) }} · {{ sm.avg_bookings_per_school }} bkg/sch</div>
+      </div>
+      <div class="si-kpi">
+        <div class="si-kpi-lbl">Multi-Area Untagged</div>
+        <div class="si-kpi-val orange">{{ ig.multi_area_untagged_schools or 0 }}</div>
+        <div class="si-kpi-sub">Branches not yet tagged</div>
+      </div>
+      <div class="si-kpi">
+        <div class="si-kpi-lbl">Pareto Concentration</div>
+        <div class="si-kpi-val gold">{{ sm.top10_school_rev_share }}%</div>
+        <div class="si-kpi-sub">Top 10% ({{ sm.top10_school_count }}) · Top 5: {{ sm.top5_school_rev_share }}%</div>
+      </div>
+    </div>
+
+    <!-- Top Combined Insights Winners -->
+    <div class="si-winners">
+      <div class="si-winner" onclick="siSwitchTab('areas', document.querySelector('[data-si-tab=areas]'))">
+        <span class="si-winner-k">Top Area to Target</span>
+        <span class="si-winner-n">{{ sm.top_target_loc.locality if sm.top_target_loc else '—' }}</span>
+        <span class="si-winner-s">{% if sm.top_target_loc %}Score {{ sm.top_target_loc.target_score }} · {{ sm.top_target_loc.target_action }} · {{ sm.top_target_loc.primary_remaining }} left{% else %}—{% endif %}</span>
+      </div>
+      <div class="si-winner" {% if sm.top_dormant_school %}onclick="siJumpToSchool('{{ sm.top_dormant_school.name|e }}')"{% endif %}>
+        <span class="si-winner-k">Top Dormant School to Reactivate</span>
+        <span class="si-winner-n">{{ sm.top_dormant_school.name if sm.top_dormant_school else '—' }}</span>
+        <span class="si-winner-s">{% if sm.top_dormant_school %}Past ₹{{ "{:,.0f}".format(sm.top_dormant_school.revenue) }} ({{ sm.top_dormant_school.bookings }} bkgs) · 0 this cycle{% else %}—{% endif %}</span>
+      </div>
+      <div class="si-winner" {% if sm.top_rev_school %}onclick="siJumpToSchool('{{ sm.top_rev_school.name|e }}')"{% endif %}>
+        <span class="si-winner-k">Top Revenue School</span>
+        <span class="si-winner-n">{{ sm.top_rev_school.name if sm.top_rev_school else '—' }}</span>
+        <span class="si-winner-s">{% if sm.top_rev_school %}₹{{ "{:,.0f}".format(sm.top_rev_school.revenue) }} ({{ sm.top_rev_school.revenue_share }}% share){% else %}—{% endif %}</span>
+      </div>
+      <div class="si-winner" onclick="siOpenBranchVerify()">
+        <span class="si-winner-k">Branch Data Integrity</span>
+        <span class="si-winner-n">{{ ig.multi_area_untagged_schools or 0 }} Multi-Area Schools</span>
+        <span class="si-winner-s">{{ ig.verified_branch_schools or 0 }} verified · Click to review area spread →</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="si-tabs" role="tablist">
+      <button type="button" class="si-tab active" data-si-tab="areas" onclick="siSwitchTab('areas', this)">Area Coverage &amp; Targeting ({{ school_insights.target_areas|length }})</button>
+      <button type="button" class="si-tab" data-si-tab="targets" onclick="siSwitchTab('targets', this)">Target Schools &amp; Branches</button>
+      <button type="button" class="si-tab" data-si-tab="schools" onclick="siSwitchTab('schools', this)">All Schools ({{ school_insights.schools|length }})</button>
+      <button type="button" class="si-tab" data-si-tab="trends" onclick="siSwitchTab('trends', this)">Trends &amp; Cycles</button>
+      <button type="button" class="si-tab" data-si-tab="segments" onclick="siSwitchTab('segments', this)">Segments &amp; Spend</button>
+      <button type="button" class="si-tab" data-si-tab="catalog" onclick="siSwitchTab('catalog', this)">Costumes &amp; Dresses</button>
+    </div>
+
+    <!-- TAB 1: AREA COVERAGE & COMBINED TARGETING -->
+    <div class="si-pane active" id="si-pane-areas">
+      <!-- Top 3 Recommended Target Area Cards -->
+      <div class="si-target-heroes">
+        {% for ta in school_insights.target_areas[:3] if not ta.is_unmapped %}
+          <div class="si-hero">
+            <div class="si-hero-top">
+              <span class="si-hero-name">{{ loop.index }}. {{ ta.locality }}</span>
+              <span class="si-score">Score {{ ta.target_score }}</span>
+            </div>
+            <div style="margin-bottom:5px;">
+              <span class="si-tier {% if 'Priority' in ta.target_action %}si-act-Priority{% elif 'Capture' in ta.target_action %}si-act-Capture{% elif 'Reactivate' in ta.target_action %}si-act-Reactivate{% elif 'Defend' in ta.target_action %}si-act-Defend{% else %}si-act-Monitor{% endif %}">{{ ta.target_action }}</span>
+              <a href="/fancy-schools?area={{ ta.locality|urlencode }}" style="float:right;font-size:0.66rem;color:#f3d77b;text-decoration:none;font-weight:700;">Open Map →</a>
+            </div>
+            <div class="si-hero-reason">{{ ta.target_reason }}</div>
+            <div class="si-hero-metrics">
+              <div class="si-hero-m"><span>Active / Primary</span><strong>{{ ta.primary_active_cycle }} / {{ ta.primary_schools }}</strong></div>
+              <div class="si-hero-m"><span>Left (Dorm+Unt)</span><strong style="color:#fdba74;">{{ ta.primary_remaining }}</strong></div>
+              <div class="si-hero-m"><span>Walk-in Share</span><strong style="color:#7dd3fc;">{{ ta.walkin_pct }}%</strong></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="si-card">
+        <div class="si-card-head">
+          <div>
+            <h3 class="si-card-title">Area School Coverage + Customer Demand Matrix</h3>
+            <span class="si-card-sub">Primary counts sum strictly to <strong>{{ ig.total_unique_schools }}</strong> unique schools. Click <strong>View Schools</strong> to inspect every school sending customers in that area.</span>
+          </div>
+          <div class="si-actions">
+            <input type="text" class="si-input" id="si-area-search" placeholder="Filter area or action…" oninput="siFilterAreaTable()">
+          </div>
+        </div>
+        <div class="si-table-wrap">
+          <table class="si-table" id="si-area-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="sortable" data-key="locality" data-type="str">Area ⇅</th>
+                <th class="sortable num" data-key="target_score" data-type="num">Score ⇅</th>
+                <th>Action</th>
+                <th class="sortable num" data-key="primary_schools" data-type="num" title="Additive count — each school counted once">Primary ⇅</th>
+                <th class="sortable num" data-key="primary_active_cycle" data-type="num">Active Cy ⇅</th>
+                <th class="sortable num" data-key="primary_dormant" data-type="num">Dormant ⇅</th>
+                <th class="sortable num" data-key="primary_untouched" data-type="num">Untouched ⇅</th>
+                <th class="sortable num" data-key="footprint_schools" data-type="num" title="Unique schools reaching students here (includes shared multi-area)">Footprint ⇅</th>
+                <th class="sortable num" data-key="cust_total" data-type="num">Customers ⇅</th>
+                <th class="sortable num" data-key="cust_total_rev" data-type="num">Cust Rev ⇅</th>
+                <th class="sortable num" data-key="revenue" data-type="num">School Rev ⇅</th>
+                <th class="sortable num" data-key="school_capture_pct" data-type="num">Sch Cap % ⇅</th>
+                <th class="sortable num" data-key="walkin_pct" data-type="num">Walk-in % ⇅</th>
+                <th>Schools in Area</th>
+              </tr>
+            </thead>
+            <tbody id="si-area-tbody">
+              {% for r in school_insights.target_areas %}
+                <tr data-search="{{ (r.locality ~ ' ' ~ r.target_action ~ ' ' ~ r.top_school)|lower }}"
+                    data-locality="{{ r.locality }}"
+                    data-target_score="{{ r.target_score }}"
+                    data-primary_schools="{{ r.primary_schools }}"
+                    data-primary_active_cycle="{{ r.primary_active_cycle }}"
+                    data-primary_dormant="{{ r.primary_dormant }}"
+                    data-primary_untouched="{{ r.primary_untouched }}"
+                    data-footprint_schools="{{ r.footprint_schools }}"
+                    data-cust_total="{{ r.cust_total }}"
+                    data-cust_total_rev="{{ r.cust_total_rev }}"
+                    data-revenue="{{ r.revenue }}"
+                    data-school_capture_pct="{{ r.school_capture_pct }}"
+                    data-walkin_pct="{{ r.walkin_pct }}">
+                  <td style="color:#64748b;">{{ loop.index }}</td>
+                  <td>
+                    {% if not r.is_unmapped %}
+                      <a href="/fancy-schools?area={{ r.locality|urlencode }}" style="color:#f8fafc;font-weight:700;text-decoration:none;">{{ r.locality }}</a>
+                    {% else %}
+                      <span style="color:#94a3b8;">{{ r.locality }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="num"><span class="si-score">{{ r.target_score }}</span></td>
+                  <td><span class="si-tier {% if 'Priority' in r.target_action %}si-act-Priority{% elif 'Capture' in r.target_action %}si-act-Capture{% elif 'Reactivate' in r.target_action %}si-act-Reactivate{% elif 'Defend' in r.target_action %}si-act-Defend{% else %}si-act-Monitor{% endif %}">{{ r.target_action }}</span></td>
+                  <td class="num" style="font-weight:700;">{{ r.primary_schools }}</td>
+                  <td class="num" style="color:#34d399;font-weight:700;">{{ r.primary_active_cycle }}</td>
+                  <td class="num" style="color:{% if r.primary_dormant > 0 %}#fdba74{% else %}#64748b{% endif %};">{{ r.primary_dormant }}</td>
+                  <td class="num" style="color:{% if r.primary_untouched > 0 %}#7dd3fc{% else %}#64748b{% endif %};">{{ r.primary_untouched }}</td>
+                  <td class="num" title="{{ r.footprint_shared_multi_branch }} shared multi-area · {{ r.footprint_exclusive }} exclusive">
+                    {{ r.footprint_schools }}{% if r.footprint_shared_multi_branch > 0 %} <span style="font-size:0.62rem;color:#fdba74;">({{ r.footprint_shared_multi_branch }}↻)</span>{% endif %}
+                  </td>
+                  <td class="num">{{ r.cust_total }}</td>
+                  <td class="num">₹{{ "{:,.0f}".format(r.cust_total_rev) }}</td>
+                  <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(r.revenue) }}</td>
+                  <td class="num">{{ r.school_capture_pct }}%</td>
+                  <td class="num" style="color:{% if r.walkin_pct >= 55 %}#fdba74{% else %}#94a3b8{% endif %};">{{ r.walkin_pct }}%</td>
+                  <td>
+                    {% if r.schools_list %}
+                      <button type="button" class="si-btn" style="height:22px;font-size:0.64rem;padding:0 7px;" onclick="siToggleAreaDrawer(this, '{{ r.locality|e }}')">
+                        View {{ r.schools_list|length }}
+                      </button>
+                    {% else %}—{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TARGET SCHOOLS & MULTI-AREA BRANCH VERIFICATION -->
+    <div class="si-pane" id="si-pane-targets">
+      <div class="si-card">
+        <div class="si-card-head">
+          <div>
+            <h3 class="si-card-title">Prioritized School Outreach List</h3>
+            <span class="si-card-sub">Ranked by combined historical value, dormancy gap, and parent-area customer demand</span>
+          </div>
+          <div class="si-actions" id="si-target-filters">
+            <button type="button" class="si-btn active" onclick="siFilterTargetSchools('all', this)">All</button>
+            <button type="button" class="si-btn" onclick="siFilterTargetSchools('New Lead (Contact)', this)" style="color:#7dd3fc;">New Leads ({{ sm.new_prospects_count or 0 }})</button>
+            <button type="button" class="si-btn" onclick="siFilterTargetSchools('Verify Branch', this)" style="color:#fdba74;">Verify Branch ({{ sm.possible_branch_count or 0 }})</button>
+            <button type="button" class="si-btn" onclick="siFilterTargetSchools('Reactivate Now', this)">Reactivate Now</button>
+            <button type="button" class="si-btn" onclick="siFilterTargetSchools('Re-engage', this)">Re-engage</button>
+            <button type="button" class="si-btn" onclick="siFilterTargetSchools('Upsell / Expand', this)">Upsell</button>
+            <button type="button" class="si-btn" onclick="siFilterTargetSchools('multi_area', this)" id="si-multi-filter-btn">Tag Branch ({{ school_insights.multi_branch_schools|length }})</button>
+          </div>
+        </div>
+        <div class="si-table-wrap" style="max-height:420px;">
+          <table class="si-table" id="si-target-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>School</th>
+                <th>Score</th>
+                <th>Action</th>
+                <th>Status</th>
+                <th>Primary Area / Spread</th>
+                <th class="num">Past Spend</th>
+                <th class="num">Bkgs</th>
+                <th>Why Target</th>
+              </tr>
+            </thead>
+            <tbody id="si-target-tbody">
+              {% for r in school_insights.target_schools %}
+                <tr data-action="{{ r.target_action }}" data-multi="{{ '1' if r.needs_branch_tag else '0' }}">
+                  <td style="color:#64748b;">{{ loop.index }}</td>
+                  <td><button type="button" class="si-sch-btn" onclick="siJumpToSchool('{{ r.name|e }}')">{{ r.name }}</button></td>
+                  <td><span class="si-score">{{ r.target_score }}</span></td>
+                  <td>
+                    <span class="si-tier {% if r.target_action == 'Reactivate Now' or r.target_action == 'Re-engage' or r.target_action == 'Verify Branch' %}si-act-Reactivate{% elif r.target_action == 'New Lead (Contact)' %}si-act-Convert{% elif r.target_action == 'Defend Flagship' %}si-act-Defend{% elif r.target_action == 'Skip (Outside City)' %}si-tier-Prospect{% else %}si-act-Upsell{% endif %}">{{ r.target_action }}</span>
+                    {% if r.needs_branch_tag %}<span class="si-tier si-act-Multi" style="margin-left:3px;">Tag Branch</span>{% endif %}
+                  </td>
+                  <td style="font-size:0.68rem;color:{% if r.in_active_cycle %}#34d399{% elif r.is_dormant %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.lifecycle }}</td>
+                  <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis;" title="{{ r.area_spread_text }}">
+                    <strong style="color:#f3d77b;">{{ r.primary_area }}</strong>{% if r.areas_count >= 2 %} <span style="font-size:0.62rem;color:#fdba74;">({{ r.areas_count }} areas)</span>{% endif %}
+                  </td>
+                  <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(r.revenue) }}</td>
+                  <td class="num">{{ r.bookings }}</td>
+                  <td style="max-width:290px;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;font-size:0.68rem;" title="{{ r.target_reason }}">{{ r.target_reason }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Multi-Area Branch Verification Panel -->
+      <div class="si-card">
+        <div class="si-card-head">
+          <div>
+            <h3 class="si-card-title">Multi-Area Schools Missing Branch Tags ({{ school_insights.multi_branch_schools|length }})</h3>
+            <span class="si-card-sub">These schools pull students from 2+ localities without an explicit branch location. Click to edit &amp; tag the verified branch on Fancy Schools.</span>
+          </div>
+          <a href="/fancy-schools" class="si-btn">Open Branch Editor →</a>
+        </div>
+        <div class="si-card-body">
+          <div class="si-chip-list">
+            {% for mb in school_insights.multi_branch_schools[:24] %}
+              <a href="/fancy-schools?search={{ mb.name|urlencode }}" class="si-chip is-multi" style="text-decoration:none;" title="{{ mb.area_spread_text }}">
+                <span>{{ mb.name }}</span>
+                <strong>{{ mb.areas_count }} areas</strong>
+                <span style="color:#94a3b8;">({{ mb.bookings }} bkg)</span>
+              </a>
+            {% else %}
+              <span class="si-card-sub">All schools have verified or single-area locations!</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ALL SCHOOLS TABLE -->
+    <div class="si-pane" id="si-pane-schools">
+      <div class="si-card">
+        <div class="si-card-head">
+          <div>
+            <h3 class="si-card-title">Top 10 Schools Comparison</h3>
+            <span class="si-card-sub">Switch metric to compare revenue, avg spend/booking, bookings, students, and repeat rate</span>
+          </div>
+          <div class="si-actions" id="si-sch-metric-btns">
+            <button type="button" class="si-btn active" onclick="siRenderSchChart('revenue', this)">Total Spend</button>
+            <button type="button" class="si-btn" onclick="siRenderSchChart('avg_spend', this)">Avg / Bkg</button>
+            <button type="button" class="si-btn" onclick="siRenderSchChart('bookings', this)">Bookings</button>
+            <button type="button" class="si-btn" onclick="siRenderSchChart('students', this)">Students</button>
+            <button type="button" class="si-btn" onclick="siRenderSchChart('repeat_rate', this)">Repeat %</button>
+          </div>
+        </div>
+        <div class="si-card-body"><div class="si-bars" id="si-sch-chart-bars"></div></div>
+      </div>
+
+      <div class="si-card">
+        <div class="si-card-head">
+          <div>
+            <h3 class="si-card-title">Full School Breakdown Table</h3>
+            <span class="si-card-sub">Click any column header to sort · Click a school name to open deep-dive analysis</span>
+          </div>
+          <input type="text" class="si-input" id="si-sch-search" placeholder="Filter schools…" oninput="siFilterSchTable()">
+        </div>
+        <div class="si-table-wrap">
+          <table class="si-table" id="si-sch-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="sortable" data-key="name" data-type="str">School ⇅</th>
+                <th>Tier</th>
+                <th>Cycle</th>
+                <th class="sortable num" data-key="students" data-type="num">Students ⇅</th>
+                <th class="sortable num" data-key="bookings" data-type="num">Bookings ⇅</th>
+                <th class="sortable num" data-key="cycles" data-type="num">Cycles ⇅</th>
+                <th class="sortable num" data-key="revenue" data-type="num">Total Spend ⇅</th>
+                <th class="sortable num" data-key="revenue_share" data-type="num">Rev % ⇅</th>
+                <th class="sortable num" data-key="avg_spend" data-type="num">Avg / Bkg ⇅</th>
+                <th class="sortable num" data-key="repeat_rate" data-type="num">Repeat % ⇅</th>
+                <th>Primary Area</th>
+                <th>Areas</th>
+                <th>Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="si-sch-tbody">
+              {% for r in school_insights.schools %}
+                <tr data-search="{{ (r.name ~ ' ' ~ r.locality ~ ' ' ~ r.top_category ~ ' ' ~ r.lifecycle)|lower }}"
+                    data-name="{{ r.name }}" data-students="{{ r.students }}" data-bookings="{{ r.bookings }}"
+                    data-cycles="{{ r.cycles }}" data-revenue="{{ r.revenue }}" data-revenue_share="{{ r.revenue_share }}"
+                    data-avg_spend="{{ r.avg_spend }}" data-repeat_rate="{{ r.repeat_rate }}">
+                  <td style="color:#64748b;">{{ loop.index }}</td>
+                  <td><button type="button" class="si-sch-btn" onclick="siJumpToSchool('{{ r.name|e }}')">{{ r.name }}</button></td>
+                  <td><span class="si-tier si-tier-{{ r.tier }}">{{ r.tier }}</span></td>
+                  <td style="font-size:0.67rem;color:{% if r.in_active_cycle %}#34d399{% elif r.is_dormant %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.lifecycle }}</td>
+                  <td class="num">{{ r.students }}</td>
+                  <td class="num">{{ r.bookings }}</td>
+                  <td class="num">{{ r.cycles }}</td>
+                  <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(r.revenue) }}</td>
+                  <td class="num">{{ r.revenue_share }}%<span class="si-mini-bar"><i style="width:{{ [100, r.revenue_share * 2.5]|min }}%;"></i></span></td>
+                  <td class="num">₹{{ "{:,.0f}".format(r.avg_spend) }}</td>
+                  <td class="num" style="color:{% if r.repeat_rate >= 30 %}#34d399{% elif r.repeat_rate >= 15 %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.repeat_rate }}%</td>
+                  <td>{{ r.primary_area }}</td>
+                  <td>{% if r.needs_branch_tag %}<span class="si-tier si-act-Multi" title="{{ r.area_spread_text }}">{{ r.areas_count }} areas</span>{% else %}{{ r.areas_count }}{% endif %}</td>
+                  <td style="color:#94a3b8;">{{ r.last_date }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: TRENDS & CYCLES -->
+    <div class="si-pane" id="si-pane-trends">
+      <div class="si-card">
+        <div class="si-card-head">
+          <h3 class="si-card-title">Cycle-over-Cycle School Performance</h3>
+          <span class="si-card-sub">Walk-ins excluded from school totals: {{ sm.walkin_bookings }} bookings, ₹{{ "{:,.0f}".format(sm.walkin_revenue) }}</span>
+        </div>
+        <div class="si-table-wrap">
+          <table class="si-table">
+            <thead>
+              <tr><th>Cycle</th><th>Status</th><th class="num">Schools</th><th class="num">New</th><th class="num">Returning</th><th class="num">Sch Bkgs</th><th class="num">Bkg Share</th><th class="num">Revenue</th><th class="num">Rev Share</th><th class="num">AOV</th></tr>
+            </thead>
+            <tbody>
+              {% for cy in school_insights.cycles %}
+                <tr>
+                  <td style="font-weight:700;color:#f8fafc;">{{ cy.name }}</td>
+                  <td><span class="si-tier {% if cy.status == 'active' %}si-tier-Active{% else %}si-tier-Prospect{% endif %}">{{ cy.status }}</span></td>
+                  <td class="num">{{ cy.schools }}</td>
+                  <td class="num" style="color:#38bdf8;">{{ cy.new_schools }}</td>
+                  <td class="num" style="color:#34d399;">{{ cy.returning_schools }}</td>
+                  <td class="num">{{ cy.bookings }}</td>
+                  <td class="num">{{ cy.school_booking_share }}%</td>
+                  <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(cy.revenue) }}</td>
+                  <td class="num">{{ cy.school_rev_share }}%</td>
+                  <td class="num">₹{{ "{:,.0f}".format(cy.aov) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="si-grid-2">
+        <div class="si-card">
+          <div class="si-card-head"><h3 class="si-card-title">Monthly Seasonality (School Bookings)</h3></div>
+          <div class="si-card-body">
+            {% set max_mb = (school_insights.monthly|map(attribute='bookings')|max) or 1 %}
+            <div class="si-col-chart">
+              {% for m in school_insights.monthly %}
+                <div class="si-col" title="{{ m.month }}: {{ m.bookings }} bookings, ₹{{ '{:,.0f}'.format(m.revenue) }}">
+                  <span class="si-col-val">{{ m.bookings if m.bookings else '' }}</span>
+                  <div class="si-col-bar" style="height:{{ (m.bookings / max_mb * 100)|round(1) }}%;"></div>
+                  <span class="si-col-lbl">{{ m.month }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="si-card">
+          <div class="si-card-head"><h3 class="si-card-title">Day-of-Week Demand (School Bookings)</h3></div>
+          <div class="si-card-body">
+            {% set max_db = (school_insights.dow|map(attribute='bookings')|max) or 1 %}
+            <div class="si-col-chart">
+              {% for d in school_insights.dow %}
+                <div class="si-col" title="{{ d.day }}: {{ d.bookings }} bookings, ₹{{ '{:,.0f}'.format(d.revenue) }}">
+                  <span class="si-col-val">{{ d.bookings if d.bookings else '' }}</span>
+                  <div class="si-col-bar sky" style="height:{{ (d.bookings / max_db * 100)|round(1) }}%;"></div>
+                  <span class="si-col-lbl">{{ d.day }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: SEGMENTS & SPEND -->
+    <div class="si-pane" id="si-pane-segments">
+      <div class="si-card">
+        <div class="si-card-head"><h3 class="si-card-title">School Value Segments (RFM-Style)</h3></div>
+        <div class="si-card-body">
+          <div class="si-seg-grid">
+            {% for sg in school_insights.segments %}
+              <div class="si-seg-card">
+                <div class="si-seg-name" style="color:{{ sg.color }};"><span class="si-seg-dot" style="background:{{ sg.color }};"></span>{{ sg.label }}</div>
+                <div class="si-seg-val">{{ sg.schools }} <span style="font-size:0.7rem;color:#64748b;">({{ sg.pct_schools }}%)</span></div>
+                <div class="si-seg-sub">₹{{ "{:,.0f}".format(sg.revenue) }} · {{ sg.pct_revenue }}% rev</div>
+                <div class="si-seg-sub" style="color:#64748b;">{{ sg.desc }}</div>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="si-recency-row">
+            <div class="si-rec-box"><div class="si-rec-val" style="color:#34d399;">{{ school_insights.recency.d90 }}</div><div class="si-rec-lbl">Last 90 days</div></div>
+            <div class="si-rec-box"><div class="si-rec-val" style="color:#38bdf8;">{{ school_insights.recency.d180 }}</div><div class="si-rec-lbl">91–180 days</div></div>
+            <div class="si-rec-box"><div class="si-rec-val" style="color:#fde68a;">{{ school_insights.recency.d365 }}</div><div class="si-rec-lbl">181–365 days</div></div>
+            <div class="si-rec-box"><div class="si-rec-val" style="color:#fb923c;">{{ school_insights.recency.older }}</div><div class="si-rec-lbl">Over 1 year</div></div>
+            <div class="si-rec-box"><div class="si-rec-val" style="color:#94a3b8;">{{ school_insights.recency.never }}</div><div class="si-rec-lbl">No Booking</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="si-card">
+        <div class="si-card-head"><h3 class="si-card-title">School Lifetime Spend Distribution</h3></div>
+        <div class="si-card-body">
+          <div class="si-bars">
+            {% for b in school_insights.spend_buckets %}
+              <div class="si-bar-row" style="grid-template-columns:110px 1fr 170px;">
+                <span class="si-bar-lbl">{{ b.label }}</span>
+                <div class="si-bar-track"><div class="si-bar-fill sky" style="width:{{ b.bar_pct }}%;"></div></div>
+                <span class="si-bar-val">{{ b.schools }} ({{ b.pct_schools }}%) · ₹{{ "{:,.0f}".format(b.revenue) }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: COSTUMES & DRESSES -->
+    <div class="si-pane" id="si-pane-catalog">
+      <div class="si-grid-2">
+        <div class="si-card">
+          <div class="si-card-head"><h3 class="si-card-title">Top Costume Categories (Schools)</h3></div>
+          <div class="si-card-body">
+            {% set max_cr = (school_insights.categories|map(attribute='revenue')|max) if school_insights.categories else 1 %}
+            <div class="si-bars">
+              {% for c in school_insights.categories[:10] %}
+                <div class="si-bar-row" style="grid-template-columns:125px 1fr 125px;">
+                  <span class="si-bar-lbl" title="{{ c.name }}">{{ c.name }}</span>
+                  <div class="si-bar-track"><div class="si-bar-fill" style="width:{{ (c.revenue / (max_cr or 1) * 100)|round(1) }}%;"></div></div>
+                  <span class="si-bar-val">₹{{ "{:,.0f}".format(c.revenue) }} · {{ c.qty }}</span>
+                </div>
+              {% else %}
+                <span class="si-card-sub">No school category data yet.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="si-card">
+          <div class="si-card-head"><h3 class="si-card-title">Most Requested Dresses Across Schools</h3></div>
+          <div class="si-card-body">
+            <div class="si-chip-list">
+              {% for dr in school_insights.top_dresses %}<span class="si-chip">{{ dr.name }} <strong>{{ dr.qty }}</strong></span>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  var siSchools = {{ school_insights.schools|tojson|safe }};
+  var siAreas = {{ school_insights.target_areas|tojson|safe }};
+  var siAreaByName = {};
+  siAreas.forEach(function(a) { siAreaByName[a.locality] = a; });
+  var siSchSort = { key: 'revenue', dir: 'desc' };
+  var siAreaSort = { key: 'target_score', dir: 'desc' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fmtINR(n) {
+    return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  }
+
+  window.siSwitchTab = function(pane, btn) {
+    document.querySelectorAll('#si-analytics-root .si-tab').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('#si-analytics-root .si-pane').forEach(function(p) { p.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    var el = document.getElementById('si-pane-' + pane);
+    if (el) el.classList.add('active');
+  };
+
+  window.siOpenBranchVerify = function() {
+    siSwitchTab('targets', document.querySelector('[data-si-tab=targets]'));
+    var mBtn = document.getElementById('si-multi-filter-btn');
+    if (mBtn) siFilterTargetSchools('multi_area', mBtn);
+  };
+
+  window.siToggleCollapse = function(btn) {
+    var body = document.getElementById('si-body-content');
+    if (!body) return;
+    var hidden = body.style.display === 'none';
+    body.style.display = hidden ? '' : 'none';
+    btn.textContent = hidden ? 'Hide Insights' : 'Show Insights';
+  };
+
+  window.siJumpToSchool = function(schoolName) {
+    if (!schoolName) return;
+    if (typeof window.openDrilldownModal === 'function') window.openDrilldownModal('school', schoolName);
+    else window.location.href = '/fancy-schools?search=' + encodeURIComponent(schoolName);
+  };
+
+  window.siToggleAreaDrawer = function(btn, areaName) {
+    var tr = btn.closest('tr');
+    var next = tr.nextElementSibling;
+    if (next && next.classList.contains('si-expand-row')) {
+      next.remove();
+      btn.textContent = 'View ' + ((siAreaByName[areaName] || {}).schools_list || []).length;
+      return;
+    }
+    var a = siAreaByName[areaName];
+    if (!a) return;
+    var chips = (a.schools_list || []).map(function(s) {
+      var col = s.status === 'Active Cycle' ? '#34d399' : (s.status === 'Dormant' ? '#fde68a' : '#94a3b8');
+      return '<span class="si-chip ' + (s.is_multi_area ? 'is-multi' : '') + '" onclick="siJumpToSchool(\'' + esc(s.name).replace(/'/g, "\\'") + '\')">' +
+        '<span style="color:' + col + ';">●</span> ' + esc(s.name) +
+        ' <strong>' + s.bookings + ' bkg</strong>' +
+        (s.revenue ? '<span style="color:#94a3b8;">' + fmtINR(s.revenue) + '</span>' : '') +
+        (s.is_multi_area ? '<span style="color:#fdba74;" title="Multi-area untagged (' + s.areas_count + ' areas)">⚠</span>' : '') +
+      '</span>';
+    }).join('');
+    var exp = document.createElement('tr');
+    exp.className = 'si-expand-row';
+    exp.innerHTML = '<td colspan="15">' +
+      '<div style="font-size:0.69rem;color:#cbd5e1;margin-bottom:6px;">' +
+        '<strong style="color:#f3d77b;">' + esc(areaName) + ':</strong> ' + esc(a.target_reason) +
+        ' &nbsp;|&nbsp; <a href="/fancy-schools?area=' + encodeURIComponent(areaName) + '" style="color:#7dd3fc;text-decoration:none;font-weight:700;">Filter on School Map →</a>' +
+      '</div>' +
+      '<div class="si-chip-list">' + chips + '</div>' +
+    '</td>';
+    tr.parentNode.insertBefore(exp, tr.nextSibling);
+    btn.textContent = 'Hide';
+  };
+
+  window.siFilterAreaTable = function() {
+    var q = (document.getElementById('si-area-search').value || '').trim().toLowerCase();
+    document.querySelectorAll('#si-area-tbody tr.si-expand-row').forEach(function(r) { r.remove(); });
+    document.querySelectorAll('#si-area-tbody tr').forEach(function(tr) {
+      var s = tr.getAttribute('data-search') || '';
+      tr.style.display = (!q || s.indexOf(q) !== -1) ? '' : 'none';
+    });
+  };
+
+  window.siFilterTargetSchools = function(mode, btn) {
+    if (btn) {
+      document.querySelectorAll('#si-target-filters .si-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    }
+    var idx = 0;
+    document.querySelectorAll('#si-target-tbody tr').forEach(function(tr) {
+      var act = tr.getAttribute('data-action');
+      var multi = tr.getAttribute('data-multi') === '1';
+      var show = (mode === 'all') || (mode === 'multi_area' && multi) || (act === mode);
+      tr.style.display = show ? '' : 'none';
+      if (show) { idx++; tr.children[0].textContent = idx; }
+    });
+  };
+
+  window.siRenderSchChart = function(metric, btn) {
+    if (btn) {
+      document.querySelectorAll('#si-sch-metric-btns .si-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    }
+    var box = document.getElementById('si-sch-chart-bars');
+    if (!box) return;
+    var rows = siSchools.filter(function(r) {
+      if (r.bookings <= 0) return false;
+      if ((metric === 'avg_spend' || metric === 'repeat_rate') && r.bookings < 3) return false;
+      return true;
+    }).slice().sort(function(a, b) { return (Number(b[metric]) || 0) - (Number(a[metric]) || 0); }).slice(0, 10);
+    var maxV = 1;
+    rows.forEach(function(r) { if ((Number(r[metric]) || 0) > maxV) maxV = Number(r[metric]); });
+    var cls = metric === 'repeat_rate' ? 'green' : (metric === 'bookings' || metric === 'students' ? 'sky' : (metric === 'avg_spend' ? 'orange' : ''));
+    box.innerHTML = rows.map(function(r) {
+      var v = Number(r[metric]) || 0;
+      var pct = Math.max(2, Math.round((v / maxV) * 100));
+      var lblVal = (metric === 'revenue' || metric === 'avg_spend') ? fmtINR(v) : (metric === 'repeat_rate' ? v.toFixed(1) + '%' : String(v));
+      return '<div class="si-bar-row" style="cursor:pointer;" onclick="siJumpToSchool(\'' + esc(r.name).replace(/'/g, "\\'") + '\')">' +
+        '<span class="si-bar-lbl" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
+        '<div class="si-bar-track"><div class="si-bar-fill ' + cls + '" style="width:' + pct + '%;"></div></div>' +
+        '<span class="si-bar-val">' + lblVal + '</span>' +
+      '</div>';
+    }).join('') || '<span class="si-card-sub">No qualifying schools found.</span>';
+  };
+
+  window.siFilterSchTable = function() {
+    var q = (document.getElementById('si-sch-search').value || '').trim().toLowerCase();
+    document.querySelectorAll('#si-sch-tbody tr').forEach(function(tr) {
+      var s = tr.getAttribute('data-search') || '';
+      tr.style.display = (!q || s.indexOf(q) !== -1) ? '' : 'none';
+    });
+  };
+
+  function bindSort(tableSel, tbodyId, stateObj) {
+    document.querySelectorAll(tableSel + ' thead th.sortable').forEach(function(th) {
+      th.addEventListener('click', function() {
+        var key = th.getAttribute('data-key');
+        var type = th.getAttribute('data-type');
+        if (stateObj.key === key) stateObj.dir = stateObj.dir === 'desc' ? 'asc' : 'desc';
+        else { stateObj.key = key; stateObj.dir = type === 'str' ? 'asc' : 'desc'; }
+        var tbody = document.getElementById(tbodyId);
+        tbody.querySelectorAll('tr.si-expand-row').forEach(function(r) { r.remove(); });
+        var trs = Array.from(tbody.querySelectorAll('tr'));
+        trs.sort(function(a, b) {
+          var av = a.getAttribute('data-' + key) || '';
+          var bv = b.getAttribute('data-' + key) || '';
+          var cmp = type === 'num' ? (parseFloat(av) - parseFloat(bv)) : av.localeCompare(bv);
+          return stateObj.dir === 'asc' ? cmp : -cmp;
+        });
+        trs.forEach(function(tr, idx) { tr.children[0].textContent = idx + 1; tbody.appendChild(tr); });
+      });
+    });
+  }
+  bindSort('#si-sch-table', 'si-sch-tbody', siSchSort);
+  bindSort('#si-area-table', 'si-area-tbody', siAreaSort);
+
+  window.siExportNewLeadsCSV = function() {
+    var cols = ['name','primary_area','school_type','board','target_score','target_action','contact_phone','address','target_reason'];
+    var leads = siSchools.filter(function(r) { return r.target_action === 'New Lead (Contact)'; })
+      .sort(function(a, b) { return (b.target_score || 0) - (a.target_score || 0); });
+    var lines = [cols.join(',')];
+    leads.forEach(function(r) { lines.push(cols.map(function(k) { return '"' + String(r[k] == null ? '' : r[k]).replace(/"/g, '""') + '"'; }).join(',')); });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'new_marketing_school_leads.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+  };
+
+  window.siExportAreasCSV = function() {
+    var cols = ['locality','target_score','target_action','primary_schools','primary_active_cycle','primary_dormant','primary_untouched','primary_verified','primary_multi_area','footprint_schools','footprint_shared_multi_branch','cust_total','cust_total_rev','bookings','revenue','school_capture_pct','walkin_pct','top_school','target_reason'];
+    var lines = [cols.join(',')];
+    siAreas.forEach(function(r) { lines.push(cols.map(function(k) { return '"' + String(r[k] == null ? '' : r[k]).replace(/"/g, '""') + '"'; }).join(',')); });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fancy_area_school_targeting.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+  };
+
+  window.siExportSchoolsCSV = function() {
+    var cols = ['name','tier','lifecycle','target_score','target_action','location_status','primary_area','areas_count','area_spread_text','students','bookings','cycles','revenue','avg_spend','repeat_rate','last_date','target_reason'];
+    var lines = [cols.join(',')];
+    siSchools.forEach(function(r) { lines.push(cols.map(function(k) { return '"' + String(r[k] == null ? '' : r[k]).replace(/"/g, '""') + '"'; }).join(',')); });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fancy_school_targeting.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+  };
+
+  siRenderSchChart('revenue', null);
+})();
+</script>
+{% endif %}
