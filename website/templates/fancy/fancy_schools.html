@@ -1,0 +1,1028 @@
+{% extends "general/base.html" %}
+
+{% block title %}Fancy Schools | Image Traditional{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  if (typeof L === 'undefined') {
+    document.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">');
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
+  }
+</script>
+{% endblock %}
+
+{% block robots %}
+<meta name="robots" content="noindex, nofollow" />
+{% endblock %}
+
+{% block content %}
+{% set gs = geo_stats if geo_stats else {'exact': 0, 'area': 0, 'city': 0, 'unmapped': unmapped_count or 0, 'total_mapped': total_with_addr or 0, 'coverage_pct': 0} %}
+{% set sm = school_insights.summary if school_insights and school_insights.summary else {} %}
+{% set ig = school_insights.integrity if school_insights and school_insights.integrity else {} %}
+<style>
+  .sc-page {
+    --sc-bg: #070b14;
+    --sc-surface: #0e1525;
+    --sc-card: #10182a;
+    --sc-hover: #141f35;
+    --sc-input: #080d18;
+    --sc-bd: rgba(148, 163, 184, 0.12);
+    --sc-bd-s: rgba(148, 163, 184, 0.22);
+    --sc-gold: #d4af37;
+    --sc-gold-lt: #e8c963;
+    --sc-gold-dim: rgba(212, 175, 55, 0.11);
+    --sc-gold-bd: rgba(212, 175, 55, 0.30);
+    --sc-text: #f1f5f9;
+    --sc-sub: #cbd5e1;
+    --sc-muted: #7c8ea6;
+    --sc-faint: #5b6d85;
+    --sc-green: #34d399;
+    --sc-green-bg: rgba(16, 185, 129, 0.14);
+    --sc-green-bd: rgba(16, 185, 129, 0.32);
+    --sc-blue: #38bdf8;
+    --sc-blue-bg: rgba(56, 189, 248, 0.12);
+    --sc-blue-bd: rgba(56, 189, 248, 0.32);
+    --sc-orange: #fb923c;
+    --sc-orange-bg: rgba(251, 146, 60, 0.12);
+    --sc-orange-bd: rgba(251, 146, 60, 0.34);
+    --sc-rose: #fb7185;
+    --sc-rose-bg: rgba(244, 63, 94, 0.12);
+    --sc-rose-bd: rgba(244, 63, 94, 0.32);
+
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px 20px 44px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--sc-text);
+  }
+
+  /* Header */
+  .sc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--sc-bd);
+  }
+  .sc-title { font-size: 1.18rem; font-weight: 700; letter-spacing: -0.02em; color: #f8fafc; margin: 0; }
+  .sc-subtitle { font-size: 0.74rem; color: var(--sc-muted); margin-top: 2px; }
+  .sc-head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .sc-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 11px; border-radius: 6px;
+    font-size: 0.73rem; font-weight: 600; font-family: inherit;
+    border: 1px solid var(--sc-bd-s); background: rgba(255,255,255,0.03);
+    color: var(--sc-sub); text-decoration: none; cursor: pointer;
+    transition: all 0.12s ease; white-space: nowrap;
+  }
+  .sc-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .sc-btn:disabled { opacity: 0.55; cursor: wait; }
+  .sc-btn-gold { background: var(--sc-gold); border-color: var(--sc-gold); color: #070b14; font-weight: 700; }
+  .sc-btn-gold:hover { background: var(--sc-gold-lt); color: #070b14; }
+  .sc-btn-ai { background: var(--sc-blue-bg); border-color: var(--sc-blue-bd); color: #7dd3fc; }
+  .sc-btn-ai:hover { background: rgba(56,189,248,0.22); color: #fff; }
+
+  /* Single Slim Status Strip (replaces 5 KPI cards + integrity bar) */
+  .sc-stats-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    background: var(--sc-card); border: 1px solid var(--sc-bd);
+    border-radius: 9px; padding: 7px 12px; margin-bottom: 12px;
+  }
+  .sc-stat-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sc-stat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 9px; border-radius: 6px;
+    font-size: 0.72rem; font-weight: 600; font-family: inherit;
+    background: transparent; border: 1px solid transparent;
+    color: var(--sc-sub); cursor: pointer; transition: all 0.12s;
+  }
+  .sc-stat-pill strong { color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .sc-stat-pill:hover { background: rgba(255,255,255,0.05); border-color: var(--sc-bd); }
+  .sc-stat-pill.active { background: var(--sc-gold-dim); border-color: var(--sc-gold-bd); color: var(--sc-gold-lt); }
+  .sc-stat-pill.active strong { color: var(--sc-gold-lt); }
+  .sc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .sc-dot-green { background: #10b981; }
+  .sc-dot-gold { background: #d4af37; }
+  .sc-dot-blue { background: #38bdf8; }
+  .sc-dot-orange { background: #fb923c; }
+  .sc-dot-slate { background: #64748b; }
+  .sc-dot-rose { background: #f43f5e; }
+  .sc-ig-tag { font-size: 0.68rem; color: var(--sc-green); font-weight: 600; white-space: nowrap; }
+
+  /* Map + Areas Panel */
+  .sc-map-card { background: var(--sc-card); border: 1px solid var(--sc-bd); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+  .sc-map-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; background: var(--sc-surface); border-bottom: 1px solid var(--sc-bd);
+  }
+  .sc-map-title { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 700; color: #f8fafc; margin: 0; }
+  .sc-map-title i { color: var(--sc-gold-lt); }
+  .sc-map-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sc-toggle { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--sc-input); border: 1px solid var(--sc-bd); }
+  .sc-toggle button { border: none; background: transparent; color: var(--sc-muted); font-size: 0.67rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-family: inherit; }
+  .sc-toggle button.active { background: var(--sc-gold-dim); color: var(--sc-gold-lt); }
+
+  .sc-map-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); min-height: 360px; }
+  .sc-map-wrap { position: relative; min-height: 360px; background: #0b1220; }
+  #fancy-school-map { width: 100%; height: 360px; z-index: 1; background: #0b1220; }
+  #fancy-school-map.sc-dark-tiles .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(92%) saturate(68%); }
+  .sc-map-fallback { display: none; position: absolute; inset: 0; z-index: 5; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--sc-muted); font-size: 0.8rem; background: rgba(8,13,24,0.92); }
+
+  .sc-loc-panel { border-left: 1px solid var(--sc-bd); background: rgba(8,13,24,0.52); display: flex; flex-direction: column; max-height: 360px; }
+  .sc-loc-head { padding: 8px 12px; border-bottom: 1px solid var(--sc-bd); font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sc-faint); display: flex; justify-content: space-between; align-items: center; }
+  .sc-loc-list { flex: 1; overflow-y: auto; padding: 5px; display: flex; flex-direction: column; gap: 2px; }
+  .sc-loc-list::-webkit-scrollbar { width: 4px; }
+  .sc-loc-list::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 4px; }
+  .sc-loc-item {
+    width: 100%; text-align: left; font-family: inherit;
+    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    padding: 6px 9px; cursor: pointer; color: var(--sc-text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    transition: all 0.1s;
+  }
+  .sc-loc-item:hover { background: rgba(255,255,255,0.04); }
+  .sc-loc-item.is-selected { background: var(--sc-gold-dim); border-color: var(--sc-gold-bd); }
+  .sc-loc-name { font-size: 0.76rem; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-loc-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 0.67rem; font-variant-numeric: tabular-nums; }
+  .sc-loc-ratio { color: var(--sc-gold-lt); font-weight: 700; }
+  .sc-loc-score { color: var(--sc-faint); font-weight: 600; }
+
+  .sc-page .leaflet-popup-content-wrapper { background: #0f172a; color: #f8fafc; border: 1px solid rgba(212,175,55,0.4); border-radius: 9px; box-shadow: 0 12px 28px rgba(0,0,0,0.65); }
+  .sc-page .leaflet-popup-tip { background: #0f172a; }
+  .sc-page .leaflet-control-zoom a { background: #0f172a; color: #e2e8f0; border-color: rgba(148,163,184,0.22); }
+
+  /* Compact Selected-Area Bar (replaces the huge 6-card panel + duplicate school cards) */
+  .sc-area-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--sc-gold-dim); border: 1px solid var(--sc-gold-bd);
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;
+    font-size: 0.74rem; color: #f8fafc;
+  }
+  .sc-area-bar.show { display: flex; }
+  .sc-area-bar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sc-area-bar-meta { color: var(--sc-sub); font-size: 0.71rem; }
+  .sc-area-bar-meta strong { color: var(--sc-gold-lt); }
+
+  /* Slim Toolbar */
+  .sc-toolbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .sc-search-wrap { position: relative; flex: 1; min-width: 220px; }
+  .sc-search-wrap i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--sc-faint); font-size: 0.76rem; pointer-events: none; }
+  .sc-search-input {
+    width: 100%; height: 32px; padding: 0 12px 0 30px;
+    background: var(--sc-card); border: 1px solid var(--sc-bd-s);
+    border-radius: 7px; color: #f8fafc; font-size: 0.78rem; font-family: inherit; outline: none;
+  }
+  .sc-search-input:focus { border-color: var(--sc-gold); }
+  .sc-select {
+    height: 32px; padding: 0 8px; border-radius: 7px;
+    background: var(--sc-card); border: 1px solid var(--sc-bd-s);
+    color: var(--sc-sub); font-size: 0.73rem; font-family: inherit; outline: none; cursor: pointer;
+  }
+  .sc-select:focus { border-color: var(--sc-gold); }
+
+  /* Single Clean Table */
+  .sc-table-card { background: var(--sc-card); border: 1px solid var(--sc-bd); border-radius: 10px; overflow: hidden; }
+  .sc-table-wrap { overflow-x: auto; max-height: 640px; overflow-y: auto; }
+  .sc-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .sc-table th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--sc-surface); color: var(--sc-faint);
+    font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 9px 11px;
+    border-bottom: 1px solid var(--sc-bd); white-space: nowrap; text-align: left;
+  }
+  .sc-table td { padding: 9px 11px; border-bottom: 1px solid rgba(148,163,184,0.07); vertical-align: middle; color: var(--sc-sub); }
+  .sc-table tbody tr { cursor: pointer; transition: background 0.1s; }
+  .sc-table tbody tr:hover td { background: var(--sc-hover); }
+  .sc-table tbody tr:last-child td { border-bottom: none; }
+
+  .sc-name { font-weight: 600; color: #f8fafc; line-height: 1.25; }
+  .sc-sub-txt { font-size: 0.66rem; color: var(--sc-faint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+  .sc-mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.71rem; }
+
+  .sc-tag {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 0.59rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  .sc-tag-active { background: var(--sc-green-bg); color: var(--sc-green); border: 1px solid var(--sc-green-bd); }
+  .sc-tag-dormant { background: var(--sc-gold-dim); color: var(--sc-gold-lt); border: 1px solid var(--sc-gold-bd); }
+  .sc-tag-new { background: var(--sc-blue-bg); color: #7dd3fc; border: 1px solid var(--sc-blue-bd); }
+  .sc-tag-multi { background: var(--sc-orange-bg); color: #fdba74; border: 1px solid var(--sc-orange-bd); }
+  .sc-tag-muted { background: rgba(100,116,139,0.16); color: #94a3b8; border: 1px solid rgba(100,116,139,0.28); }
+
+  .sc-ico-btn {
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px solid var(--sc-bd); background: transparent;
+    color: var(--sc-muted); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 0.69rem; transition: all 0.12s;
+  }
+  .sc-ico-btn:hover { background: rgba(255,255,255,0.08); color: #fff; border-color: var(--sc-bd-s); }
+  .sc-ico-btn.ai:hover { background: var(--sc-blue-bg); color: #7dd3fc; border-color: var(--sc-blue-bd); }
+  .sc-ico-btn.gold:hover { background: var(--sc-gold-dim); color: var(--sc-gold-lt); border-color: var(--sc-gold-bd); }
+  .sc-ico-btn:disabled { opacity: 0.5; cursor: wait; }
+
+  .sc-empty { padding: 34px 16px; text-align: center; color: var(--sc-muted); font-size: 0.8rem; }
+
+  /* Modals */
+  .sc-modal-bg { display: none; position: fixed; inset: 0; z-index: 1250; background: rgba(2,6,14,0.78); backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px; }
+  .sc-modal-bg.show { display: flex; }
+  .sc-modal { width: 100%; max-width: 520px; background: #0d1424; border: 1px solid var(--sc-bd-s); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.68); }
+  .sc-modal.wide { max-width: 820px; }
+  .sc-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #10192c; border-bottom: 1px solid var(--sc-bd); gap: 8px; }
+  .sc-modal-head h5 { margin: 0; font-size: 0.92rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .sc-modal-close { border: none; background: transparent; color: var(--sc-muted); font-size: 1.35rem; cursor: pointer; }
+  .sc-modal-body { padding: 16px; max-height: 82vh; overflow-y: auto; }
+  .sc-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .sc-field-lbl { display: block; font-size: 0.63rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sc-muted); margin-bottom: 4px; }
+  .sc-field { width: 100%; background: var(--sc-input); border: 1px solid var(--sc-bd-s); border-radius: 7px; color: #f8fafc; padding: 8px 10px; font-size: 0.8rem; font-family: inherit; outline: none; margin-bottom: 10px; }
+  .sc-field:focus { border-color: var(--sc-gold); }
+  .sc-danger-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 9px 12px; border-radius: 8px; background: var(--sc-rose-bg); border: 1px solid var(--sc-rose-bd); font-size: 0.73rem; color: #fda4af; }
+  .sc-btn-danger { border: 1px solid var(--sc-rose-bd); background: rgba(244,63,94,0.2); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+
+  /* Quick-View Details */
+  .qv-detail { background: #080d18; border: 1px solid var(--sc-bd); border-radius: 9px; padding: 12px 14px; margin-bottom: 12px; }
+  .qv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .qv-full { grid-column: 1 / -1; }
+  .qv-lbl { font-size: 0.59rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--sc-faint); margin-bottom: 2px; }
+  .qv-val { font-size: 0.79rem; color: #f1f5f9; line-height: 1.4; word-break: break-word; }
+  .qv-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--sc-bd); align-items: center; }
+  .qv-metrics { display: flex; flex-wrap: wrap; gap: 18px; padding: 10px 14px; background: #080d18; border: 1px solid var(--sc-bd); border-radius: 9px; margin-bottom: 12px; }
+  .qv-metric span { display: block; font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--sc-faint); }
+  .qv-metric strong { font-size: 0.98rem; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .qv-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 11px; }
+  .qv-chip { font-size: 0.68rem; padding: 3px 8px; border-radius: 6px; background: rgba(15,23,42,0.9); border: 1px solid var(--sc-bd); color: var(--sc-sub); }
+  .qv-chip strong { color: var(--sc-gold-lt); }
+
+  .sc-toast { position: fixed; bottom: 18px; right: 18px; z-index: 1300; background: #10192c; border: 1px solid var(--sc-gold-bd); color: #f8fafc; padding: 9px 14px; border-radius: 8px; font-size: 0.77rem; font-weight: 600; opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.18s ease; max-width: 340px; }
+  .sc-toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 980px) {
+    .sc-map-grid { grid-template-columns: 1fr; }
+    .sc-loc-panel { border-left: none; border-top: 1px solid var(--sc-bd); max-height: 220px; }
+  }
+  @media (max-width: 680px) {
+    .sc-page { padding: 12px 12px 36px; }
+    .sc-field-grid, .qv-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="sc-page">
+
+  <!-- Clean Single-Row Header -->
+  <header class="sc-head">
+    <div>
+      <h1 class="sc-title">Fancy Schools</h1>
+      <div class="sc-subtitle">
+        {{ total_count }} unique schools · {{ gs.coverage_pct }}% mapped{% if sm %} · ₹{{ "{:,.0f}".format(sm.total_revenue) }} ({{ sm.school_rev_share }}% of revenue){% endif %}
+      </div>
+    </div>
+    <div class="sc-head-actions">
+      <button type="button" class="sc-btn" onclick="openCsvModal()"><i class="fas fa-file-csv" style="color:var(--sc-green);"></i> Import CSV</button>
+      <button type="button" class="sc-btn sc-btn-ai" id="btnBatchGeo" onclick="runBatchAiGeocode()"><i class="fas fa-crosshairs"></i> AI Locate</button>
+      <a href="/fancy_dashboard#schools-intelligence" class="sc-btn" style="border-color:var(--sc-gold-bd);color:var(--sc-gold-lt);">Analytics →</a>
+      <button type="button" class="sc-btn sc-btn-gold" onclick="openAddModal()">+ Add School</button>
+    </div>
+  </header>
+
+  <!-- Single Slim Filter & Integrity Bar (counts dynamically update with active area/search/geo filters) -->
+  <div class="sc-stats-bar" id="lifecycle-chips">
+    <div class="sc-stat-pills">
+      <button type="button" class="sc-stat-pill active" data-lc="all" onclick="setLifecycleFilter('all', this)">All <strong id="cnt-all">{{ total_count }}</strong></button>
+      <button type="button" class="sc-stat-pill" data-lc="active_cycle" onclick="setLifecycleFilter('active_cycle', this)"><span class="sc-dot sc-dot-green"></span> Active <strong id="cnt-active">{{ sm.active_cycle_schools or 0 }}</strong></button>
+      <button type="button" class="sc-stat-pill" data-lc="dormant" onclick="setLifecycleFilter('dormant', this)"><span class="sc-dot sc-dot-gold"></span> Dormant <strong id="cnt-dormant">{{ sm.dormant_schools or 0 }}</strong></button>
+      <button type="button" class="sc-stat-pill" data-lc="brand_new" onclick="setLifecycleFilter('brand_new', this)"><span class="sc-dot sc-dot-blue"></span> New Leads <strong id="cnt-new">{{ sm.new_prospects_count or 0 }}</strong></button>
+      <button type="button" class="sc-stat-pill" data-lc="verify_branch" onclick="setLifecycleFilter('verify_branch', this)"><span class="sc-dot sc-dot-orange"></span> Verify Branch <strong id="cnt-verify">{{ sm.possible_branch_count or 0 }}</strong></button>
+      <button type="button" class="sc-stat-pill" data-lc="multi_area" onclick="setLifecycleFilter('multi_area', this)"><span class="sc-dot sc-dot-orange"></span> Multi-Area <strong id="cnt-multi">{{ ig.multi_area_untagged_schools or 0 }}</strong></button>
+    </div>
+    {% if ig %}
+      <span class="sc-ig-tag" id="sc-ig-tag" title="Each school is counted in one primary area; footprint overlap delta = +{{ ig.footprint_overlap_delta }} shared touchpoints">
+        ✓ {{ ig.sum_primary_schools }}/{{ ig.total_unique_schools }} reconciled
+      </span>
+    {% endif %}
+  </div>
+
+  <!-- Map + Areas List -->
+  <section class="sc-map-card">
+    <div class="sc-map-head">
+      <h2 class="sc-map-title"><i class="fas fa-map-location-dot"></i><span>School Map &amp; Areas</span></h2>
+      <div class="sc-map-tools">
+        <div class="sc-toggle" role="group">
+          <button type="button" id="layerBothBtn" class="active" onclick="setLayerMode('both')">Both</button>
+          <button type="button" id="layerPinsBtn" onclick="setLayerMode('pins')">Pins</button>
+          <button type="button" id="layerAreasBtn" onclick="setLayerMode('areas')">Areas</button>
+        </div>
+        <button type="button" class="sc-btn" style="height:24px;font-size:0.66rem;padding:0 8px;" onclick="resetSchoolMapView()">Reset</button>
+        <div class="sc-toggle" role="group">
+          <button type="button" id="schoolMapDarkBtn" class="active" onclick="setSchoolMapTheme('dark')">Dark</button>
+          <button type="button" id="schoolMapLightBtn" onclick="setSchoolMapTheme('light')">Light</button>
+        </div>
+      </div>
+    </div>
+    <div class="sc-map-grid">
+      <div class="sc-map-wrap">
+        <div id="fancy-school-map" class="sc-dark-tiles"></div>
+        <div id="fancy-map-fallback" class="sc-map-fallback">Map library could not load. Please check internet connection.</div>
+      </div>
+      <div class="sc-loc-panel">
+        <div class="sc-loc-head">
+          <span>Areas (Click to filter)</span>
+          <span>Active / Total</span>
+        </div>
+        <div class="sc-loc-list" id="fancy-loc-list">
+          {% for area_item in map_localities %}
+            <button type="button" class="sc-loc-item"
+                    data-area="{{ area_item.area|e }}"
+                    data-lat="{{ area_item.lat }}"
+                    data-lng="{{ area_item.lng }}">
+              <span class="sc-loc-name">{{ area_item.area }}</span>
+              <span class="sc-loc-right">
+                <span class="sc-loc-ratio">{{ area_item.primary_active_cycle or 0 }}/{{ area_item.primary_schools or area_item.count }}</span>
+                {% if area_item.target_score %}<span class="sc-loc-score">{{ area_item.target_score }}</span>{% endif %}
+              </span>
+            </button>
+          {% else %}
+            <div class="sc-empty" style="padding:24px 12px;">No mapped areas yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Compact 1-Line Area Summary Banner (shown only when an area is selected) -->
+  <div id="sc-area-bar" class="sc-area-bar">
+    <div class="sc-area-bar-left">
+      <strong id="ab-name" style="color:var(--sc-gold-lt);font-size:0.86rem;"></strong>
+      <span class="sc-area-bar-meta" id="ab-meta"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" class="sc-btn" style="height:25px;font-size:0.68rem;" onclick="toggleFootprintMode()" id="ai-scope-btn">Scope: Primary</button>
+      <button type="button" class="sc-btn" style="height:25px;font-size:0.68rem;" onclick="clearSchoolMapFilter()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Slim Search Toolbar -->
+  <div class="sc-toolbar">
+    <div class="sc-search-wrap">
+      <i class="fas fa-search"></i>
+      <input id="search-input" type="text" class="sc-search-input"
+             placeholder="Search school, area, address, phone, type… (Ctrl+K)"
+             value="{{ search }}" autocomplete="off">
+    </div>
+    <select id="prec-select" class="sc-select" onchange="applyFilter()" aria-label="Filter by geo precision">
+      <option value="all">Geo: All</option>
+      <option value="exact">Geo: Exact Pin</option>
+      <option value="area">Geo: Area</option>
+      <option value="city">Geo: City</option>
+      <option value="unmapped">Geo: Unmapped</option>
+    </select>
+    <span id="live-search-meta" style="font-size:0.72rem;color:var(--sc-muted);white-space:nowrap;">
+      <strong style="color:#f8fafc;">{{ schools|length }}</strong> shown
+    </span>
+  </div>
+
+  <!-- Single Clean Schools Table (Clicking ANY row opens full details + address + contribution) -->
+  <div class="sc-table-card">
+    <div class="sc-table-wrap">
+      <table class="sc-table" id="schools-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>School</th>
+            <th>Area &amp; Branch</th>
+            <th style="text-align:right;">Contribution</th>
+            <th>Target</th>
+            <th>Pin</th>
+            <th style="text-align:right;width:104px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="desktop-tbody">
+          {% for school in schools %}
+            {% set g = school.geo if school.geo else school.area_geo %}
+            {% set prec = (g.precision if g and g.precision else 'unmapped')|lower %}
+            {% set st = school.stats if school.stats else {} %}
+            {% set lc_key = 'active_cycle' if st.in_active_cycle else ('dormant' if st.is_dormant else 'untouched') %}
+            {% set fp_areas = (st.area_breakdown|map(attribute='area')|list) if st.area_breakdown else [] %}
+            <tr class="school-row"
+                id="row-{{ school._id|string }}"
+                data-id="{{ school._id|string }}"
+                data-name="{{ school.name|e }}"
+                data-aliases="{{ (school.aliases|join(', '))|e if school.aliases else '' }}"
+                data-school_type="{{ (school.school_type or '')|e }}"
+                data-board="{{ (school.board or '')|e }}"
+                data-contact_name="{{ (school.contact_name or '')|e }}"
+                data-contact_phone="{{ (school.contact_phone or '')|e }}"
+                data-email="{{ (school.email or '')|e }}"
+                data-address="{{ (school.address or '')|e }}"
+                data-locality="{{ (st.primary_area or school.mapped_locality or school.locality or '')|e }}"
+                data-fp_areas="{{ (fp_areas|join('|'))|lower|e }}"
+                data-lc="{{ lc_key }}"
+                data-pk="{{ (st.prospect_kind or '')|e }}"
+                data-multi="{{ '1' if st.needs_branch_tag else '0' }}"
+                data-notes="{{ (school.notes or '')|e }}"
+                data-prec="{{ prec }}"
+                data-spend="{{ st.spend or 0 }}"
+                onclick="openQuickView('{{ school._id|string }}')">
+              <td style="color:var(--sc-faint);font-size:0.7rem;font-variant-numeric:tabular-nums;">{{ loop.index }}</td>
+              <td>
+                <div class="sc-name">{{ school.name or '—' }}</div>
+                <div class="sc-sub-txt">
+                  {% if st.in_active_cycle %}<span style="color:var(--sc-green);">● Active</span>
+                  {% elif st.is_dormant %}<span style="color:var(--sc-gold-lt);">● Dormant</span>
+                  {% else %}<span style="color:#7dd3fc;">● New</span>{% endif %}
+                  {% if school.school_type %} · {{ school.school_type }}{% endif %}
+                  {% if school.address %} · {{ school.address }}{% endif %}
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span style="color:var(--sc-gold-lt);font-weight:600;font-size:0.75rem;">{{ st.primary_area or 'Unmapped' }}</span>
+                  {% if st.needs_branch_tag %}
+                    <span class="sc-tag sc-tag-multi">Multi · {{ st.areas_count }}</span>
+                  {% elif st.location_status == 'verified' %}
+                    <span class="sc-tag sc-tag-active" style="opacity:0.8;">Verified</span>
+                  {% endif %}
+                </div>
+                {% if st.area_spread_text and st.needs_branch_tag %}
+                  <div class="sc-sub-txt" title="{{ st.area_spread_text }}">{{ st.area_spread_text }}</div>
+                {% endif %}
+              </td>
+              <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">
+                {% if st.bookings and st.bookings > 0 %}
+                  <div style="font-weight:700;color:#f3d77b;">₹{{ "{:,.0f}".format(st.spend) }}</div>
+                  <div style="font-size:0.65rem;color:var(--sc-muted);">{{ st.bookings }} bkg · {{ st.students }} stu</div>
+                {% else %}
+                  <span style="color:var(--sc-faint);font-size:0.7rem;">—</span>
+                {% endif %}
+              </td>
+              <td style="white-space:nowrap;">
+                {% if st.target_action %}
+                  <span class="sc-tag {% if st.target_action in ('Reactivate Now','Verify Branch') %}sc-tag-multi{% elif st.target_action == 'New Lead (Contact)' %}sc-tag-new{% elif st.target_action == 'Defend Flagship' %}sc-tag-active{% elif st.target_action == 'Skip (Outside City)' %}sc-tag-muted{% else %}sc-tag-dormant{% endif %}">
+                    {{ st.target_action }}
+                  </span>
+                  <span class="sc-mono" style="color:var(--sc-faint);margin-left:4px;">{{ st.target_score }}</span>
+                {% else %}—{% endif %}
+              </td>
+              <td style="white-space:nowrap;" onclick="event.stopPropagation()" class="geo-cell">
+                {% if g and g.lat is not none %}
+                  <span class="sc-tag {% if prec == 'exact' %}sc-tag-active{% elif prec == 'area' %}sc-tag-dormant{% else %}sc-tag-muted{% endif %}"
+                        style="cursor:pointer;" onclick="focusSchoolPin('{{ school._id|string }}', {{ g.lat }}, {{ g.lng }})">
+                    {{ prec }}
+                  </span>
+                {% else %}
+                  <span class="sc-tag sc-tag-muted">—</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right;white-space:nowrap;" onclick="event.stopPropagation()">
+                <button type="button" class="sc-ico-btn" onclick="openQuickView('{{ school._id|string }}')" title="View details &amp; address"><i class="fas fa-eye"></i></button>
+                <button type="button" class="sc-ico-btn ai" onclick="locateOneSchool('{{ school._id|string }}', this)" title="AI Locate pin"><i class="fas fa-crosshairs"></i></button>
+                <button type="button" class="sc-ico-btn gold" onclick="openEditModal(this.closest('tr'))" title="Edit / Tag branch"><i class="fas fa-pen"></i></button>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="sc-empty">No school records found.</td></tr>
+          {% endfor %}
+          <tr id="desktop-no-results" style="display:none;">
+            <td colspan="7" class="sc-empty">No schools match this filter. <button type="button" class="sc-btn" style="margin-left:8px;height:26px;" onclick="clearSearch()">Reset</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit School Modal -->
+<div id="edit-modal" class="sc-modal-bg" onclick="closeModal('edit-modal')">
+  <div class="sc-modal" onclick="event.stopPropagation()">
+    <div class="sc-modal-head">
+      <h5 id="edit-modal-title"><i class="fas fa-school" style="color:var(--sc-gold-lt);"></i> Edit School</h5>
+      <button type="button" class="sc-modal-close" onclick="closeModal('edit-modal')">&times;</button>
+    </div>
+    <div class="sc-modal-body">
+      <form id="edit-form" method="POST" action="">
+        <label class="sc-field-lbl">School Name</label>
+        <input type="text" id="f-name" name="name" class="sc-field" required>
+        <div class="sc-field-grid">
+          <div>
+            <label class="sc-field-lbl">Type</label>
+            <select id="f-school_type" name="school_type" class="sc-field">
+              <option value="">Unspecified</option>
+              <option value="Preschool">Preschool</option>
+              <option value="Primary School">Primary School</option>
+              <option value="High School">High School</option>
+              <option value="International">International</option>
+              <option value="College / Institute">College / Institute</option>
+              <option value="Event / Group">Event / Group</option>
+            </select>
+          </div>
+          <div>
+            <label class="sc-field-lbl">Board</label>
+            <select id="f-board" name="board" class="sc-field">
+              <option value="">Unspecified</option>
+              <option value="CBSE">CBSE</option>
+              <option value="GSEB">GSEB</option>
+              <option value="ICSE">ICSE</option>
+              <option value="IB / Cambridge">IB / Cambridge</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="sc-field-lbl">Contact Person</label>
+            <input type="text" id="f-contact_name" name="contact_name" class="sc-field">
+          </div>
+          <div>
+            <label class="sc-field-lbl">Phone</label>
+            <input type="text" id="f-contact_phone" name="contact_phone" class="sc-field">
+          </div>
+          <div>
+            <label class="sc-field-lbl">Email</label>
+            <input type="email" id="f-email" name="email" class="sc-field">
+          </div>
+          <div>
+            <label class="sc-field-lbl">Branch Locality</label>
+            <input type="text" id="f-locality" name="locality" list="loc-datalist" class="sc-field">
+            <datalist id="loc-datalist">{% for loc in known_localities %}<option value="{{ loc }}">{% endfor %}</datalist>
+          </div>
+        </div>
+        <label class="sc-field-lbl">Address</label>
+        <textarea id="f-address" name="address" rows="2" class="sc-field"></textarea>
+        <label class="sc-field-lbl">Aliases (comma-separated)</label>
+        <input type="text" id="f-aliases" name="aliases" class="sc-field">
+        <label class="sc-field-lbl">Notes</label>
+        <textarea id="f-notes" name="notes" rows="2" class="sc-field"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sc-btn" onclick="closeModal('edit-modal')">Cancel</button>
+          <button type="submit" class="sc-btn sc-btn-gold" id="edit-submit-btn">Save Changes</button>
+        </div>
+      </form>
+      <div class="sc-danger-box" id="delete-danger-box">
+        <span>Permanently delete this school profile.</span>
+        <form id="delete-form" method="POST" action="" style="margin:0;">
+          <button type="button" class="sc-btn-danger" onclick="triggerDelete()">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Import Modal -->
+<div id="csv-modal" class="sc-modal-bg" onclick="closeModal('csv-modal')">
+  <div class="sc-modal" onclick="event.stopPropagation()">
+    <div class="sc-modal-head">
+      <h5><i class="fas fa-file-csv" style="color:var(--sc-green);"></i> Import &amp; Merge Schools CSV</h5>
+      <button type="button" class="sc-modal-close" onclick="closeModal('csv-modal')">&times;</button>
+    </div>
+    <div class="sc-modal-body">
+      <p style="font-size:0.76rem;color:var(--sc-sub);line-height:1.45;margin:0 0 12px;">
+        Auto-resolves area from <code>Address</code>, enriches schools you already get bookings from, and adds new schools as outreach leads.
+      </p>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="sc-btn sc-btn-gold" id="btnSyncRootCsv" onclick="importSchoolsCsv(false)"><i class="fas fa-sync"></i> Sync preschools.csv</button>
+        <a href="/api/schools/csv-template" style="font-size:0.72rem;color:#7dd3fc;text-decoration:none;">Sample template ↓</a>
+      </div>
+      <input type="file" id="csv-file-input" accept=".csv" class="sc-field" style="padding:6px 8px;">
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="sc-btn sc-btn-ai" id="btnUploadCsv" onclick="importSchoolsCsv(true)"><i class="fas fa-upload"></i> Upload &amp; Merge</button>
+      </div>
+      <div id="csv-import-result" style="display:none;font-size:0.74rem;padding:9px 11px;border-radius:7px;margin-top:10px;line-height:1.45;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- School Details & Contribution Modal (Opened on clicking ANY row / pin) -->
+<div id="qv-modal" class="sc-modal-bg" onclick="closeModal('qv-modal')">
+  <div class="sc-modal wide" onclick="event.stopPropagation()">
+    <div class="sc-modal-head">
+      <h5 id="qv-title"><i class="fas fa-school" style="color:var(--sc-gold-lt);"></i> School Details</h5>
+      <button type="button" class="sc-modal-close" onclick="closeModal('qv-modal')">&times;</button>
+    </div>
+    <div class="sc-modal-body" id="qv-body"><div class="sc-empty">Loading…</div></div>
+  </div>
+</div>
+
+<div id="sc-toast" class="sc-toast"></div>
+
+<script>
+  var schoolMapData = {{ map_localities|tojson|safe if map_localities else '[]' }};
+  var schoolPins = {{ school_pins|tojson|safe if school_pins else '[]' }};
+  var areaIntelMap = {{ area_intel_map|tojson|safe if area_intel_map else '{}' }};
+  var schoolMap = null, areaLayer = null, pinLayer = null, pinById = {};
+  var currentMapLocality = '', currentScopeMode = 'primary', currentLifecycleFilter = 'all';
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function showToast(msg, ms) {
+    var t = document.getElementById('sc-toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function() { t.classList.remove('show'); }, ms || 2600);
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+  function copyText(text) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(function() { showToast('Copied'); });
+  }
+
+  function openAddModal() {
+    document.getElementById('edit-modal-title').innerHTML = '<i class="fas fa-plus" style="color:var(--sc-gold-lt);"></i> Add School';
+    document.getElementById('edit-form').action = '/fancy-school/add';
+    document.getElementById('edit-submit-btn').textContent = 'Add School';
+    document.getElementById('delete-danger-box').style.display = 'none';
+    ['name','aliases','school_type','board','contact_name','contact_phone','email','locality','address','notes'].forEach(function(k) {
+      var el = document.getElementById('f-' + k); if (el) el.value = '';
+    });
+    document.getElementById('edit-modal').classList.add('show');
+  }
+  function openEditModal(el) {
+    document.getElementById('edit-modal-title').innerHTML = '<i class="fas fa-school" style="color:var(--sc-gold-lt);"></i> Edit School / Tag Branch';
+    document.getElementById('edit-form').action = '/fancy-school/' + el.dataset.id;
+    document.getElementById('delete-form').action = '/fancy-school/delete/' + el.dataset.id;
+    document.getElementById('edit-submit-btn').textContent = 'Save Changes';
+    document.getElementById('delete-danger-box').style.display = 'flex';
+    ['name','aliases','school_type','board','contact_name','contact_phone','email','locality','address','notes'].forEach(function(k) {
+      var inp = document.getElementById('f-' + k); if (inp) inp.value = el.dataset[k] || '';
+    });
+    document.getElementById('edit-modal').classList.add('show');
+  }
+  function editFromQuickView(sid) {
+    closeModal('qv-modal');
+    var row = document.getElementById('row-' + sid);
+    if (row) openEditModal(row);
+  }
+  function triggerDelete() { if (confirm('Permanently delete this school profile?')) document.getElementById('delete-form').submit(); }
+
+  function openCsvModal() {
+    var box = document.getElementById('csv-import-result');
+    box.style.display = 'none'; box.innerHTML = '';
+    document.getElementById('csv-modal').classList.add('show');
+  }
+  function importSchoolsCsv(useUpload) {
+    var box = document.getElementById('csv-import-result');
+    var btn = document.getElementById(useUpload ? 'btnUploadCsv' : 'btnSyncRootCsv');
+    var fd = new FormData();
+    if (useUpload) {
+      var inp = document.getElementById('csv-file-input');
+      if (!inp || !inp.files || !inp.files.length) { showToast('Select a .csv file first.'); return; }
+      fd.append('file', inp.files[0]);
+    }
+    if (btn) btn.disabled = true;
+    box.style.display = 'block'; box.style.background = 'rgba(56,189,248,0.12)'; box.style.border = '1px solid rgba(56,189,248,0.3)'; box.style.color = '#7dd3fc';
+    box.textContent = 'Importing & merging…';
+    fetch('/api/schools/import-csv', { method: 'POST', body: fd })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        if (btn) btn.disabled = false;
+        if (!res.ok || !res.data.success) {
+          box.style.background = 'rgba(244,63,94,0.12)'; box.style.border = '1px solid rgba(244,63,94,0.32)'; box.style.color = '#fda4af';
+          box.textContent = res.data.error || 'Import failed.'; return;
+        }
+        var s = res.data.stats || {};
+        box.style.background = 'rgba(16,185,129,0.14)'; box.style.border = '1px solid rgba(16,185,129,0.34)'; box.style.color = '#6ee7b7';
+        box.innerHTML = 'Done: <strong>' + s.added_new + '</strong> new, <strong>' + s.merged_existing + '</strong> merged across <strong>' + s.areas_count + '</strong> areas. Refreshing…';
+        setTimeout(function() { window.location.reload(); }, 1200);
+      })
+      .catch(function() { if (btn) btn.disabled = false; box.textContent = 'Network error.'; });
+  }
+
+  function openQuickView(sid) {
+    var modal = document.getElementById('qv-modal');
+    var body = document.getElementById('qv-body');
+    var title = document.getElementById('qv-title');
+    body.innerHTML = '<div class="sc-empty">Loading school details…</div>';
+    modal.classList.add('show');
+    fetch('/api/schools/' + encodeURIComponent(sid) + '/bookings')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.success) { body.innerHTML = '<div class="sc-empty">' + escHtml(data.error || 'Not found.') + '</div>'; return; }
+        var sc = data.school || {}, st = data.stats || {}, geo = sc.geo || null;
+        var locTag = sc.location_status === 'verified'
+          ? '<span class="sc-tag sc-tag-active">Verified Branch</span>'
+          : (sc.location_status === 'multi_area_ambiguous'
+              ? '<span class="sc-tag sc-tag-multi">Multi-Area (' + sc.mapped_areas_count + ')</span>'
+              : '');
+        title.innerHTML = '<span>' + escHtml(sc.name) + '</span> ' + locTag;
+
+        var gmaps = geo
+          ? 'https://www.google.com/maps?q=' + encodeURIComponent(geo.lat + ',' + geo.lng)
+          : (sc.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((sc.name ? sc.name + ', ' : '') + sc.address) : '');
+
+        var detailHtml =
+          '<div class="qv-detail">' +
+            '<div class="qv-grid">' +
+              '<div class="qv-full">' +
+                '<div class="qv-lbl">Address</div>' +
+                '<div class="qv-val">' +
+                  (sc.address ? escHtml(sc.address) : '<span style="color:#64748b;">No address recorded</span>') +
+                  (sc.address ? ' <button type="button" class="sc-ico-btn" style="width:22px;height:22px;margin-left:6px;vertical-align:middle;" onclick="copyText(\'' + escHtml(sc.address).replace(/'/g, "\\'") + '\')" title="Copy address"><i class="far fa-copy"></i></button>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div><div class="qv-lbl">Locality</div><div class="qv-val" style="color:var(--sc-gold-lt);font-weight:600;">' + escHtml(sc.locality || 'Not tagged') + '</div></div>' +
+              '<div><div class="qv-lbl">Type / Board</div><div class="qv-val">' + escHtml(sc.school_type || 'Unspecified') + (sc.board ? ' · ' + escHtml(sc.board) : '') + '</div></div>' +
+              '<div><div class="qv-lbl">Contact</div><div class="qv-val">' +
+                (sc.contact_name ? escHtml(sc.contact_name) + (sc.contact_phone ? ' · ' : '') : '') +
+                (sc.contact_phone ? '<a href="tel:' + escHtml(sc.contact_phone) + '" style="color:#7dd3fc;text-decoration:none;font-family:monospace;">' + escHtml(sc.contact_phone) + '</a>' : (!sc.contact_name ? '<span style="color:#64748b;">—</span>' : '')) +
+              '</div></div>' +
+              '<div><div class="qv-lbl">Email</div><div class="qv-val">' + (sc.email ? '<a href="mailto:' + escHtml(sc.email) + '" style="color:#7dd3fc;text-decoration:none;">' + escHtml(sc.email) + '</a>' : '<span style="color:#64748b;">—</span>') + '</div></div>' +
+              (sc.aliases && sc.aliases.length ? '<div class="qv-full"><div class="qv-lbl">Aliases</div><div class="qv-val" style="color:#94a3b8;font-size:0.73rem;">' + escHtml(sc.aliases.join(', ')) + '</div></div>' : '') +
+              (sc.notes ? '<div class="qv-full"><div class="qv-lbl">Notes</div><div class="qv-val" style="color:#cbd5e1;font-size:0.75rem;">' + escHtml(sc.notes) + '</div></div>' : '') +
+            '</div>' +
+            '<div class="qv-actions">' +
+              '<button type="button" class="sc-btn sc-btn-gold" style="height:26px;font-size:0.7rem;" onclick="editFromQuickView(\'' + escHtml(sc.id) + '\')"><i class="fas fa-pen"></i> Edit / Tag Branch</button>' +
+              '<button type="button" class="sc-btn sc-btn-ai" style="height:26px;font-size:0.7rem;" onclick="locateOneSchool(\'' + escHtml(sc.id) + '\', this)"><i class="fas fa-crosshairs"></i> Locate Pin</button>' +
+              (gmaps ? '<a href="' + gmaps + '" target="_blank" rel="noopener" class="sc-btn" style="height:26px;font-size:0.7rem;">Google Maps ↗</a>' : '') +
+              (sc.sources && sc.sources.length ? '<span style="margin-left:auto;font-size:0.65rem;color:#64748b;">' + escHtml(sc.sources.join(', ')) + '</span>' : '') +
+            '</div>' +
+          '</div>';
+
+        var metricsHtml =
+          '<div class="qv-metrics">' +
+            '<div class="qv-metric"><span>Revenue</span><strong style="color:#f3d77b;">₹' + Math.round(st.revenue || 0).toLocaleString('en-IN') + '</strong></div>' +
+            '<div class="qv-metric"><span>Bookings</span><strong>' + (st.bookings || 0) + '</strong></div>' +
+            '<div class="qv-metric"><span>Students</span><strong style="color:#38bdf8;">' + (st.students || 0) + '</strong></div>' +
+            '<div class="qv-metric"><span>Avg / Booking</span><strong style="color:#34d399;">₹' + Math.round(st.avg_spend || 0).toLocaleString('en-IN') + '</strong></div>' +
+          '</div>';
+
+        var areaHtml = (data.area_breakdown || []).map(function(a) {
+          return '<span class="qv-chip">' + escHtml(a.area) + ': <strong>' + a.bookings + '</strong> (' + a.share_pct + '%)</span>';
+        }).join('');
+        var catHtml = (data.top_categories || []).map(function(c) {
+          return '<span class="qv-chip">' + escHtml(c.name) + ' <strong>' + c.qty + '</strong></span>';
+        }).join('');
+        var rowsHtml = (data.bookings || []).map(function(b) {
+          return '<tr>' +
+            '<td><a href="/fancy_profile?mobile=' + encodeURIComponent(b.mobile) + '" style="color:#f8fafc;text-decoration:none;font-weight:600;">' + escHtml(b.name) + '</a></td>' +
+            '<td style="color:#e8c963;font-size:0.71rem;">' + escHtml(b.area || '—') + '</td>' +
+            '<td class="sc-mono">' + escHtml(b.date) + '</td>' +
+            '<td style="max-width:190px;overflow:hidden;text-overflow:ellipsis;">' + escHtml(b.costume) + '</td>' +
+            '<td style="text-align:right;color:#f3d77b;font-weight:700;">₹' + Math.round(b.amount).toLocaleString('en-IN') + '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="5" class="sc-empty">No bookings linked yet.</td></tr>';
+
+        body.innerHTML =
+          detailHtml + metricsHtml +
+          (areaHtml ? '<div class="sc-field-lbl">Student Area Spread</div><div class="qv-chips">' + areaHtml + '</div>' : '') +
+          (catHtml ? '<div class="sc-field-lbl">Top Categories</div><div class="qv-chips">' + catHtml + '</div>' : '') +
+          '<div class="sc-field-lbl">Recent Bookings</div>' +
+          '<div class="sc-table-card"><div class="sc-table-wrap" style="max-height:240px;"><table class="sc-table"><thead><tr><th>Student</th><th>Area</th><th>Date</th><th>Costume</th><th style="text-align:right;">Amount</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
+      })
+      .catch(function() { body.innerHTML = '<div class="sc-empty">Failed to load school details.</div>'; });
+  }
+
+  // Filtering
+  var searchInput = document.getElementById('search-input');
+  var dRows = Array.from(document.querySelectorAll('#desktop-tbody tr.school-row')).map(function(r) {
+    return {
+      el: r,
+      txt: (r.textContent + ' ' + (r.getAttribute('data-aliases') || '') + ' ' + (r.getAttribute('data-address') || '') + ' ' + (r.getAttribute('data-contact_phone') || '')).toLowerCase(),
+      loc: (r.getAttribute('data-locality') || '').trim().toLowerCase(),
+      fp: (r.getAttribute('data-fp_areas') || '').split('|').filter(Boolean),
+      lc: (r.getAttribute('data-lc') || '').toLowerCase(),
+      pk: (r.getAttribute('data-pk') || '').toLowerCase(),
+      multi: r.getAttribute('data-multi') === '1',
+      prec: (r.getAttribute('data-prec') || 'unmapped').toLowerCase(),
+      spend: parseFloat(r.getAttribute('data-spend') || '0') || 0
+    };
+  });
+
+  var TOTAL_PRIMARY_RECONCILED = {{ ig.sum_primary_schools if ig else total_count }};
+  var TOTAL_UNIQUE_SCHOOLS = {{ ig.total_unique_schools if ig else total_count }};
+
+  function applyFilter() {
+    var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    var pf = (document.getElementById('prec-select') || {}).value || 'all';
+    var hasScopeFilter = Boolean(q || currentMapLocality || pf !== 'all');
+
+    // Dynamic counts across the active Area + Search + Geo scope
+    var cAll = 0, cAct = 0, cDorm = 0, cNew = 0, cVer = 0, cMulti = 0;
+    var dc = 0, revSum = 0;
+
+    dRows.forEach(function(it) {
+      var inScope = true;
+      if (q && it.txt.indexOf(q) === -1) inScope = false;
+      if (inScope && currentMapLocality) {
+        if (currentScopeMode === 'footprint') { if (it.loc !== currentMapLocality && it.fp.indexOf(currentMapLocality) === -1) inScope = false; }
+        else { if (it.loc !== currentMapLocality) inScope = false; }
+      }
+      if (inScope && pf !== 'all' && it.prec !== pf) inScope = false;
+
+      if (inScope) {
+        cAll++;
+        if (it.lc === 'active_cycle') cAct++;
+        else if (it.lc === 'dormant') cDorm++;
+        if (it.pk === 'brand_new') cNew++;
+        else if (it.pk === 'possible_branch') cVer++;
+        if (it.multi) cMulti++;
+      }
+
+      var show = inScope;
+      if (show && currentLifecycleFilter !== 'all') {
+        if (currentLifecycleFilter === 'multi_area' && !it.multi) show = false;
+        else if (currentLifecycleFilter === 'brand_new' && it.pk !== 'brand_new') show = false;
+        else if (currentLifecycleFilter === 'verify_branch' && it.pk !== 'possible_branch') show = false;
+        else if (currentLifecycleFilter !== 'multi_area' && currentLifecycleFilter !== 'brand_new' && currentLifecycleFilter !== 'verify_branch' && it.lc !== currentLifecycleFilter) show = false;
+      }
+
+      it.el.style.display = show ? '' : 'none';
+      if (show) {
+        dc++;
+        revSum += it.spend;
+        if (it.el.children[0]) it.el.children[0].textContent = dc;
+      }
+    });
+
+    // Update top pill counts dynamically
+    var setTxt = function(id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('cnt-all', cAll);
+    setTxt('cnt-active', cAct);
+    setTxt('cnt-dormant', cDorm);
+    setTxt('cnt-new', cNew);
+    setTxt('cnt-verify', cVer);
+    setTxt('cnt-multi', cMulti);
+
+    var igTag = document.getElementById('sc-ig-tag');
+    if (igTag) {
+      if (hasScopeFilter || currentLifecycleFilter !== 'all') {
+        igTag.textContent = dc + ' shown · ₹' + Math.round(revSum).toLocaleString('en-IN');
+      } else {
+        igTag.textContent = '✓ ' + TOTAL_PRIMARY_RECONCILED + '/' + TOTAL_UNIQUE_SCHOOLS + ' reconciled';
+      }
+    }
+
+    var dnr = document.getElementById('desktop-no-results');
+    if (dnr) dnr.style.display = (dRows.length && dc === 0) ? '' : 'none';
+    document.getElementById('live-search-meta').innerHTML =
+      '<strong style="color:#f8fafc;">' + dc + '</strong> shown' +
+      (revSum > 0 ? ' · <span style="color:#e8c963;">₹' + Math.round(revSum).toLocaleString('en-IN') + '</span>' : '');
+  }
+
+  function setLifecycleFilter(lc, btn) {
+    currentLifecycleFilter = lc;
+    document.querySelectorAll('#lifecycle-chips .sc-stat-pill').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    applyFilter();
+  }
+  function toggleFootprintMode() {
+    currentScopeMode = currentScopeMode === 'primary' ? 'footprint' : 'primary';
+    document.getElementById('ai-scope-btn').textContent = currentScopeMode === 'primary' ? 'Scope: Primary' : 'Scope: Incl. Shared';
+    applyFilter();
+  }
+  function clearSearch() {
+    if (searchInput) searchInput.value = '';
+    var sel = document.getElementById('prec-select'); if (sel) sel.value = 'all';
+    currentLifecycleFilter = 'all';
+    document.querySelectorAll('#lifecycle-chips .sc-stat-pill').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lc') === 'all'); });
+    clearSchoolMapFilter();
+  }
+  if (searchInput) searchInput.addEventListener('input', applyFilter);
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeModal('edit-modal'); closeModal('qv-modal'); closeModal('csv-modal'); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
+  });
+
+  function renderAreaBar(areaName) {
+    var bar = document.getElementById('sc-area-bar');
+    var info = areaIntelMap[(areaName || '').toLowerCase()];
+    if (!info) { bar.classList.remove('show'); return; }
+    document.getElementById('ab-name').textContent = info.locality;
+    document.getElementById('ab-meta').innerHTML =
+      '<strong>' + (info.target_action || '') + '</strong> (Score ' + (info.target_score || 0) + ') · ' +
+      (info.primary_active_cycle || 0) + '/' + (info.primary_schools || 0) + ' active · ' +
+      (info.primary_dormant || 0) + ' dormant · ' + (info.primary_untouched || 0) + ' new · ' +
+      (info.footprint_shared_multi_branch || 0) + ' shared multi-area · ' +
+      (info.cust_total || 0) + ' cust · ' + (info.walkin_pct || 0) + '% walk-in';
+    bar.classList.add('show');
+  }
+
+  // Map
+  function setSchoolMapTheme(mode) {
+    document.getElementById('schoolMapDarkBtn').classList.toggle('active', mode !== 'light');
+    document.getElementById('schoolMapLightBtn').classList.toggle('active', mode === 'light');
+    document.getElementById('fancy-school-map').classList.toggle('sc-dark-tiles', mode !== 'light');
+  }
+  function setLayerMode(mode) {
+    document.getElementById('layerBothBtn').classList.toggle('active', mode === 'both');
+    document.getElementById('layerPinsBtn').classList.toggle('active', mode === 'pins');
+    document.getElementById('layerAreasBtn').classList.toggle('active', mode === 'areas');
+    if (!schoolMap) return;
+    if (mode === 'both' || mode === 'areas') { if (!schoolMap.hasLayer(areaLayer)) areaLayer.addTo(schoolMap); } else { schoolMap.removeLayer(areaLayer); }
+    if (mode === 'both' || mode === 'pins') { if (!schoolMap.hasLayer(pinLayer)) pinLayer.addTo(schoolMap); } else { schoolMap.removeLayer(pinLayer); }
+  }
+  function resetSchoolMapView() {
+    if (!schoolMap) return;
+    var layers = [].concat(pinLayer ? pinLayer.getLayers() : [], areaLayer ? areaLayer.getLayers() : []);
+    if (layers.length) schoolMap.fitBounds(L.featureGroup(layers).getBounds().pad(0.18));
+    else schoolMap.setView([23.0225, 72.5714], 11);
+  }
+  function focusSchoolPin(sid, lat, lng) {
+    if (!schoolMap) return;
+    schoolMap.flyTo([lat, lng], 15, { animate: true, duration: 0.7 });
+    if (pinById[sid]) setTimeout(function() { pinById[sid].openPopup(); }, 500);
+    document.getElementById('fancy-school-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function filterSchoolArea(areaName, lat, lng) {
+    if (schoolMap && !isNaN(lat) && !isNaN(lng)) schoolMap.flyTo([lat, lng], 13, { animate: true, duration: 0.75 });
+    currentMapLocality = (areaName || '').trim().toLowerCase();
+    document.querySelectorAll('#fancy-loc-list .sc-loc-item').forEach(function(btn) {
+      btn.classList.toggle('is-selected', (btn.getAttribute('data-area') || '').trim().toLowerCase() === currentMapLocality);
+    });
+    renderAreaBar(areaName);
+    applyFilter();
+  }
+  function clearSchoolMapFilter() {
+    currentMapLocality = ''; currentScopeMode = 'primary';
+    document.getElementById('ai-scope-btn').textContent = 'Scope: Primary';
+    document.querySelectorAll('#fancy-loc-list .sc-loc-item').forEach(function(btn) { btn.classList.remove('is-selected'); });
+    document.getElementById('sc-area-bar').classList.remove('show');
+    applyFilter(); resetSchoolMapView();
+  }
+  function addOrUpdatePin(pin) {
+    if (!schoolMap || !pinLayer || pin.lat == null || pin.lng == null) return;
+    if (pinById[pin.id]) pinLayer.removeLayer(pinById[pin.id]);
+    var col = pin.precision === 'exact' ? '#10b981' : (pin.precision === 'city' ? '#64748b' : '#d4af37');
+    var m = L.circleMarker([pin.lat, pin.lng], { radius: 6, color: '#070b14', weight: 1.5, fillColor: col, fillOpacity: 0.92 });
+    m.bindPopup(
+      '<div style="font-family:Inter,sans-serif;min-width:190px;line-height:1.4;">' +
+        '<strong style="color:#f8fafc;font-size:0.84rem;">' + escHtml(pin.name) + '</strong>' +
+        '<div style="font-size:0.72rem;color:#f3d77b;margin-top:2px;">₹' + Math.round(pin.spend || 0).toLocaleString('en-IN') + ' · ' + (pin.bookings || 0) + ' bkg</div>' +
+        (pin.address ? '<div style="font-size:0.69rem;color:#94a3b8;margin-top:2px;">' + escHtml(pin.address) + '</div>' : '') +
+        '<div style="margin-top:6px;"><a href="javascript:void(0)" onclick="openQuickView(\'' + escHtml(pin.id) + '\')" style="color:#e8c963;text-decoration:none;font-weight:600;font-size:0.72rem;">Full details →</a></div>' +
+      '</div>'
+    );
+    m.addTo(pinLayer); pinById[pin.id] = m;
+  }
+  function locateOneSchool(sid, btn) {
+    if (btn) btn.disabled = true;
+    showToast('Locating school…', 6000);
+    fetch('/api/schools/' + encodeURIComponent(sid) + '/geocode', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (btn) btn.disabled = false;
+        if (!data.success || !data.geo) { showToast(data.error || 'Could not locate school'); return; }
+        var g = data.geo;
+        var row = document.getElementById('row-' + sid);
+        if (row) {
+          row.setAttribute('data-prec', g.precision);
+          if (g.locality) row.setAttribute('data-locality', g.locality);
+          addOrUpdatePin({ id: sid, name: row.dataset.name, address: g.display_name || row.dataset.address, lat: g.lat, lng: g.lng, precision: g.precision });
+          focusSchoolPin(sid, g.lat, g.lng);
+        }
+        showToast('Located (' + g.precision + '): ' + (g.locality || g.city), 3000);
+      })
+      .catch(function() { if (btn) btn.disabled = false; showToast('Locate failed'); });
+  }
+  function runBatchAiGeocode() {
+    var btn = document.getElementById('btnBatchGeo');
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Locating…';
+    fetch('/api/schools/ai-geocode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 20, only_missing: true }) })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        btn.disabled = false; btn.innerHTML = '<i class="fas fa-crosshairs"></i> AI Locate';
+        if (!data.success) { showToast(data.error || 'AI Locate failed'); return; }
+        var s = data.stats || {};
+        if (s.error) { showToast(s.error, 5000); return; }
+        showToast('Located ' + s.exact + ' exact, ' + s.area + ' area. Refreshing…', 3000);
+        setTimeout(function() { window.location.reload(); }, 1200);
+      })
+      .catch(function() { btn.disabled = false; btn.innerHTML = '<i class="fas fa-crosshairs"></i> AI Locate'; showToast('AI Locate failed'); });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('#fancy-loc-list .sc-loc-item').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        filterSchoolArea(btn.getAttribute('data-area'), parseFloat(btn.getAttribute('data-lat')), parseFloat(btn.getAttribute('data-lng')));
+      });
+    });
+    if (typeof L === 'undefined') { document.getElementById('fancy-map-fallback').style.display = 'flex'; return; }
+    schoolMap = L.map('fancy-school-map', { zoomControl: true }).setView([23.0225, 72.5714], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(schoolMap);
+    areaLayer = L.layerGroup().addTo(schoolMap); pinLayer = L.layerGroup().addTo(schoolMap);
+    var maxC = 1;
+    schoolMapData.forEach(function(it) { if ((it.primary_schools || it.count || 0) > maxC) maxC = it.primary_schools || it.count; });
+    schoolMapData.forEach(function(item) {
+      if (item.lat == null || item.lng == null) return;
+      var t = maxC > 1 ? Math.log(1 + (item.primary_schools || item.count || 0)) / Math.log(1 + maxC) : 1;
+      var col = t > 0.72 ? '#ef4444' : (t > 0.45 ? '#f97316' : (t > 0.25 ? '#eab308' : '#38bdf8'));
+      var c = L.circle([item.lat, item.lng], { color: col, weight: 1.5, fillColor: col, fillOpacity: +(0.20 + t * 0.28).toFixed(2), radius: 420 }).addTo(areaLayer);
+      c.bindTooltip('<strong>' + escHtml(item.area) + '</strong> · ' + (item.primary_active_cycle || 0) + '/' + (item.primary_schools || item.count) + ' active', { direction: 'top' });
+      c.on('click', function() { filterSchoolArea(item.area, item.lat, item.lng); });
+    });
+    schoolPins.forEach(addOrUpdatePin);
+    resetSchoolMapView();
+    var initArea = new URLSearchParams(window.location.search).get('area');
+    if (initArea) {
+      var hit = schoolMapData.find(function(x) { return (x.area || '').toLowerCase() === initArea.toLowerCase(); });
+      if (hit) filterSchoolArea(hit.area, hit.lat, hit.lng); else renderAreaBar(initArea);
+    }
+    setTimeout(function() { if (schoolMap) schoolMap.invalidateSize(); }, 200);
+    window.addEventListener('resize', function() { if (schoolMap) schoolMap.invalidateSize(); });
+  });
+</script>
+{% endblock %}

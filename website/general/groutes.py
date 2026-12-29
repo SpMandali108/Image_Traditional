@@ -638,3 +638,32 @@ def api_batch_ai_geocode():
     from website.general.geo_ai import batch_ai_geocode_customers
     stats = batch_ai_geocode_customers(sys_norm, limit=limit, only_missing=only_missing)
     return jsonify({"success": True, "system": sys_norm, "stats": stats})
+
+
+@general.route("/api/schools/<school_id>/geocode", methods=["POST"])
+def api_geocode_single_school(school_id):
+    if not session.get("logged_in"):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    from website.general.geo_ai import geocode_and_save_school
+    geo, err = geocode_and_save_school(school_id, force_ai=True)
+    if err or not geo:
+        return jsonify({"success": False, "error": err or "Could not geocode school"}), 404
+    safe_geo = dict(geo)
+    if safe_geo.get("updated_at") is not None:
+        safe_geo["updated_at"] = safe_geo["updated_at"].strftime("%d-%m-%Y %H:%M")
+    return jsonify({"success": True, "school_id": school_id, "geo": safe_geo})
+
+
+@general.route("/api/schools/ai-geocode", methods=["POST"])
+def api_batch_ai_geocode_schools():
+    if not session.get("logged_in"):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    try:
+        limit = max(1, min(50, int(payload.get("limit") or 20)))
+    except Exception:
+        limit = 20
+    only_missing = bool(payload.get("only_missing", True))
+    from website.general.geo_ai import batch_ai_geocode_schools
+    stats = batch_ai_geocode_schools(limit=limit, only_missing=only_missing)
+    return jsonify({"success": True, "stats": stats})

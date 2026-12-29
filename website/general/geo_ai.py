@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 
 from bson import ObjectId
 
-from website.general.db import db, fcustomers, ncustomers, custom_localities
+from website.general.db import db, fcustomers, fschools, ncustomers, custom_localities
 from website.general.utils import EXTERNAL_CITY_NAMES
 
 GEO_CACHE_COL = db["geo_cache"]
@@ -494,5 +494,251 @@ def enrich_customers_with_geo(customers, active_coords, system="fancy"):
         "unmapped": prec_counts["unmapped"],
         "total_mapped": total_mapped,
         "coverage_pct": round((total_mapped / max(len(customers), 1)) * 100, 1) if customers else 0.0,
+    }
+    return pins, map_localities, geo_stats
+
+
+# ==============================================================================
+# SCHOOL GEOCODING & MAP ENRICHMENT (Mirrors customer geo helpers)
+# ==============================================================================
+
+def resolve_school_coordinates(school_doc, force_ai=True, use_cache=True):
+    """Resolve verified GPS coordinates for a school via grounded Gemini lookup."""
+    name = _clean_text(school_doc.get("name") or "")
+    raw_addr = _privacy_strip_address(school_doc.get("address") or "")
+    explicit_loc = _clean_text(school_doc.get("locality") or "")
+    if not name and not raw_addr:
+        return None, "School has no name or address"
+
+    parts = [p for p in (name, raw_addr, explicit_loc, "Ahmedabad, Gujarat") if p]
+    query_text = _clean_text(", ".join(parts))
+
+    key = _cache_key(f"school|{query_text}")
+    if use_cache:
+        try:
+            cached = GEO_CACHE_COL.find_one({"key": key})
+            if cached and cached.get("geo") and "grounded" in str(cached["geo"].get("source", "")):
+                created = cached.get("updated_at")
+                if not created or (datetime.utcnow() - created) < timedelta(days=90):
+                    return dict(cached["geo"]), None
+        except Exception:
+            pass
+
+    geo, err = _gemini_grounded_lookup(query_text, locality_hint=explicit_loc, school_hint=name)
+    if err or not geo:
+        return None, err
+
+    geo["updated_at"] = datetime.utcnow()
+    try:
+        GEO_CACHE_COL.update_one(
+            {"key": key},
+            {"$set": {"key": key, "query": query_text[:200], "geo": geo, "updated_at": datetime.utcnow()}},
+            upsert=True,
+        )
+    except Exception:
+        pass
+    return geo, None
+
+
+def geocode_and_save_school(school_id, force_ai=True):
+    """Geocode a single Fancy_Schools record and persist verified `geo` metadata."""
+    query = (
+        {"$or": [{"_id": ObjectId(school_id)}, {"_id": school_id}]}
+        if ObjectId.is_valid(str(school_id))
+        else {"_id": school_id}
+    )
+    doc = fschools.find_one(query)
+    if not doc:
+        return None, "School not found"
+
+    geo, err = resolve_school_coordinates(doc, force_ai=True, use_cache=not force_ai)
+    if err or not geo:
+        return None, err or "Could not verify school coordinates via Gemini live search"
+
+    upd = {"geo": geo, "updated_at": datetime.utcnow()}
+    existing_loc = (doc.get("locality") or "").strip()
+    if geo.get("locality") and (not existing_loc or existing_loc.lower() in EXTERNAL_CITY_NAMES):
+        upd["locality"] = geo["locality"]
+    if geo.get("display_name") and not (doc.get("address") or "").strip():
+        upd["address"] = geo["display_name"]
+    fschools.update_one(query, {"$set": upd})
+
+    if geo.get("locality") and geo.get("precision") in ("exact", "area"):
+        try:
+            custom_localities.update_one(
+                {"name": geo["locality"]},
+                {"$setOnInsert": {
+                    "name": geo["locality"],
+                    "lat": float(geo["lat"]),
+                    "lng": float(geo["lng"]),
+                    "created_at": datetime.utcnow(),
+                }},
+                upsert=True,
+            )
+        except Exception:
+            pass
+    return geo, None
+
+
+def batch_ai_geocode_schools(limit=20, only_missing=True):
+    """Batch geocode Fancy_Schools records via grounded Gemini Maps/Search."""
+    if not has_gemini_key():
+        return {
+            "error": "GEMINI_API_KEY is not set in .env.",
+            "processed": 0, "exact": 0, "area": 0, "city": 0, "failed": 0, "items": [],
+        }
+
+    candidates = []
+    for doc in fschools.find().sort("updated_at", -1):
+        geo = doc.get("geo")
+        if only_missing and isinstance(geo, dict) and "grounded" in str(geo.get("source", "")) and geo.get("precision") == "exact":
+            continue
+        if not doc.get("name"):
+            continue
+        candidates.append(doc)
+        if len(candidates) >= limit:
+            break
+
+    stats = {"processed": 0, "exact": 0, "area": 0, "city": 0, "failed": 0, "items": []}
+    for doc in candidates:
+        geo, err = resolve_school_coordinates(doc, force_ai=True, use_cache=True)
+        stats["processed"] += 1
+        if not geo:
+            stats["failed"] += 1
+            if err and ("429" in err or "RESOURCE_EXHAUSTED" in err):
+                stats["error"] = err
+                break
+            continue
+        upd = {"geo": geo, "updated_at": datetime.utcnow()}
+        existing_loc = (doc.get("locality") or "").strip()
+        if geo.get("locality") and (not existing_loc or existing_loc.lower() in EXTERNAL_CITY_NAMES):
+            upd["locality"] = geo["locality"]
+        fschools.update_one({"_id": doc["_id"]}, {"$set": upd})
+        prec = geo.get("precision", "area")
+        stats[prec] = stats.get(prec, 0) + 1
+        stats["items"].append({
+            "id": str(doc["_id"]),
+            "lat": geo["lat"],
+            "lng": geo["lng"],
+            "precision": prec,
+            "locality": geo.get("locality", ""),
+            "source": geo.get("source", ""),
+        })
+        time.sleep(0.25)
+    return stats
+
+
+def serialize_school_pin(doc):
+    """Serialize a Fancy_Schools document into a Leaflet map pin dict."""
+    geo = doc.get("geo") if isinstance(doc.get("geo"), dict) else None
+    if not geo or geo.get("lat") is None or geo.get("lng") is None:
+        return None
+    lat, lng = float(geo["lat"]), float(geo["lng"])
+    if not _in_gujarat(lat, lng):
+        return None
+    prec = (geo.get("precision") or "area").lower()
+    if prec not in ("exact", "area", "city"):
+        prec = "area"
+    st = doc.get("stats") or {}
+    return {
+        "id": str(doc["_id"]),
+        "name": (doc.get("name") or "Unnamed School").strip(),
+        "school_type": _clean_text(doc.get("school_type") or ""),
+        "board": _clean_text(doc.get("board") or ""),
+        "contact_phone": _clean_text(doc.get("contact_phone") or ""),
+        "address": _clean_text(doc.get("address") or ""),
+        "locality": _clean_text(geo.get("locality") or doc.get("locality") or doc.get("mapped_locality") or ""),
+        "city": _clean_text(geo.get("city") or DEFAULT_CITY),
+        "pincode": _clean_text(geo.get("pincode") or ""),
+        "lat": lat,
+        "lng": lng,
+        "precision": prec,
+        "source": geo.get("source") or "",
+        "confidence": float(geo.get("confidence") or 0),
+        "bookings": int(st.get("bookings") or 0),
+        "spend": float(st.get("spend") or 0),
+        "students": int(st.get("students") or 0),
+    }
+
+
+def enrich_schools_with_geo(schools, active_coords):
+    """
+    Combine exact saved `geo` pins with locality-based area bubbles from `active_coords`
+    for the Fancy Schools map (in-memory only; never overwrites saved `geo`).
+    """
+    pins = []
+    prec_counts = {"exact": 0, "area": 0, "city": 0, "unmapped": 0}
+    area_counts = {}
+    area_coords = {}
+
+    coords_ci = {}
+    for k, v in (active_coords or {}).items():
+        if not k or not v or len(v) < 2:
+            continue
+        try:
+            la, lo = float(v[0]), float(v[1])
+            coords_ci[str(k).strip().lower()] = (str(k).strip(), la, lo)
+        except Exception:
+            continue
+
+    for s in schools:
+        geo = s.get("geo") if isinstance(s.get("geo"), dict) else None
+        if geo and geo.get("lat") is not None and geo.get("lng") is not None:
+            prec = (geo.get("precision") or "area").lower()
+            if prec not in ("exact", "area", "city"):
+                prec = "area"
+            prec_counts[prec] += 1
+            loc_lbl = (geo.get("locality") or s.get("mapped_locality") or s.get("locality") or geo.get("city") or "").strip()
+            if loc_lbl:
+                ci_match = coords_ci.get(loc_lbl.lower())
+                area_key = ci_match[0] if ci_match else loc_lbl
+                s["mapped_locality"] = area_key
+                area_counts[area_key] = area_counts.get(area_key, 0) + 1
+                if area_key not in area_coords:
+                    area_coords[area_key] = (ci_match[1], ci_match[2]) if ci_match else (float(geo["lat"]), float(geo["lng"]))
+            pin = serialize_school_pin(s)
+            if pin:
+                pins.append(pin)
+            continue
+
+        loc_hint = (s.get("mapped_locality") or s.get("locality") or "").strip()
+        ci_match = coords_ci.get(loc_hint.lower()) if loc_hint else None
+        if ci_match:
+            area_key, la, lo = ci_match
+            s["mapped_locality"] = area_key
+            s["area_geo"] = {
+                "lat": la,
+                "lng": lo,
+                "locality": area_key,
+                "precision": "area",
+                "source": "locality_area",
+            }
+            prec_counts["area"] += 1
+            area_counts[area_key] = area_counts.get(area_key, 0) + 1
+            if area_key not in area_coords:
+                area_coords[area_key] = (la, lo)
+        else:
+            prec_counts["unmapped"] += 1
+
+    total_mapped = prec_counts["exact"] + prec_counts["area"] + prec_counts["city"]
+    sorted_areas = sorted(area_counts.items(), key=lambda x: x[1], reverse=True)
+    map_localities = []
+    for loc, count in sorted_areas:
+        la, lo = area_coords[loc]
+        map_localities.append({
+            "area": loc,
+            "count": count,
+            "percentage": round((count / max(total_mapped, 1)) * 100, 1),
+            "lat": la,
+            "lng": lo,
+        })
+
+    geo_stats = {
+        "exact": prec_counts["exact"],
+        "area": prec_counts["area"],
+        "city": prec_counts["city"],
+        "unmapped": prec_counts["unmapped"],
+        "total_mapped": total_mapped,
+        "coverage_pct": round((total_mapped / max(len(schools), 1)) * 100, 1) if schools else 0.0,
     }
     return pins, map_localities, geo_stats

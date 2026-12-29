@@ -260,6 +260,7 @@ products_collection = db["products"]
 bags = db["bags"]
 products = db["Storage"]
 fcustomers = db["Fancy_Customers"]
+fschools = db["Fancy_Schools"]
 finventory = db["Fancy_Inventory"]
 ncustomers = db["Navaratri_Customers"]
 custom_localities = db["Custom_Localities"]
@@ -276,12 +277,18 @@ raw_pass = os.environ.get("ADMIN_PASS")
 ADMIN_ID = raw_id.strip().strip('"\'') if raw_id else ""
 ADMIN_PASS = raw_pass.strip().strip('"\'') if raw_pass else ""
 
-# Guarantee customer databases are united irrespective of cycles on startup
+# Guarantee customer & school databases are united irrespective of cycles on startup
 try:
     from website.general.customer_manager import sync_all_customers
     sync_all_customers(db)
 except Exception as e:
     print(f"[DB INIT NOTICE] Customer unification: {e}", flush=True)
+
+try:
+    from website.general.school_manager import sync_all_fancy_schools
+    sync_all_fancy_schools(db)
+except Exception as e:
+    print(f"[DB INIT NOTICE] School unification: {e}", flush=True)
 
 
 def _ensure_performance_indexes(database):
@@ -293,6 +300,8 @@ def _ensure_performance_indexes(database):
         database["Costume_Product_Master"].create_index([("category_key", 1), ("dress_key", 1)])
         database["Costume_Category_Master"].create_index("name")
         database["School_Master"].create_index("name")
+        database["Fancy_Schools"].create_index("canonical_key")
+        database["Fancy_Schools"].create_index("name")
         database["fancy_cycles"].create_index("status")
         for cyc in database["fancy_cycles"].find({}, {"collection_name": 1}):
             col_name = cyc.get("collection_name")

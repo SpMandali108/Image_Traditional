@@ -493,16 +493,66 @@ def _get_collection_names(database):
     return names
 
 
+def invalidate_schools_cache(database):
+    """Clears cached school dropdown options for the given database."""
+    _SCHOOLS_CACHE.pop(_db_name(database), None)
+
+
 def get_cached_schools(database):
-    """Returns sorted school names with a short in-memory cache."""
+    """
+    Returns sorted school dropdown options sourced directly from the unified
+    `Fancy_Schools` database (falling back to `School_Master` if empty).
+    - Excludes obvious outside-Ahmedabad junk entries (`outside_ahmedabad=True`).
+    - When a school brand appears in multiple areas, appends ` (Locality)` if the
+      locality is not already in the name so admins can pick the exact branch.
+    """
     name = _db_name(database)
     now = time.monotonic()
     entry = _SCHOOLS_CACHE.get(name)
     if entry and (now - entry["ts"]) < _SCHOOLS_TTL_SECONDS:
         return list(entry["data"])
-    schools = sorted(
-        [x["name"] for x in database["School_Master"].find({}, {"name": 1}) if x.get("name")]
+
+    docs = list(
+        database["Fancy_Schools"].find(
+            {"outside_ahmedabad": {"$ne": True}},
+            {"name": 1, "locality": 1},
+        )
     )
+    if docs:
+        # Group by lowercase stripped name + basic core to detect multi-branch names
+        from website.general.school_insights import _school_core_tokens
+        core_counts = {}
+        name_counts = {}
+        prepared = []
+        for d in docs:
+            nm = str(d.get("name") or "").strip()
+            if not nm:
+                continue
+            loc = str(d.get("locality") or "").strip()
+            toks = tuple(sorted(_school_core_tokens(nm)))
+            core_k = toks if toks else (nm.lower(),)
+            core_counts[core_k] = core_counts.get(core_k, 0) + 1
+            name_counts[nm.lower()] = name_counts.get(nm.lower(), 0) + 1
+            prepared.append((nm, loc, core_k))
+
+        seen_labels = set()
+        schools = []
+        for nm, loc, core_k in prepared:
+            is_multi = (core_counts.get(core_k, 0) > 1) or (name_counts.get(nm.lower(), 0) > 1)
+            if is_multi and loc and loc.lower() not in nm.lower():
+                label = f"{nm} ({loc})"
+            else:
+                label = nm
+            lk = label.lower()
+            if lk not in seen_labels:
+                seen_labels.add(lk)
+                schools.append(label)
+        schools.sort(key=lambda s: s.lower())
+    else:
+        schools = sorted(
+            [x["name"] for x in database["School_Master"].find({}, {"name": 1}) if x.get("name")]
+        )
+
     _SCHOOLS_CACHE[name] = {"ts": now, "data": schools}
     return list(schools)
 
