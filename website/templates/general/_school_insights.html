@@ -6,24 +6,24 @@
   .si-wrap { margin: 14px 0 18px; font-family: 'Inter', system-ui, sans-serif; color: #e2e8f0; }
   .si-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
   .si-section-title { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.01em; color: #f8fafc; margin: 0; flex-wrap: wrap; }
-  .si-badge { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.38); color: #f3d77b; }
+  .si-badge { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.38); color: #f3d77b; }
   .si-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .si-btn { height: 28px; padding: 0 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.85); color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s ease; text-decoration: none; }
+  .si-btn { min-height: 36px; padding: 0 10px; border-radius: 6px; font-size: 0.80rem; font-weight: 700; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.85); color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s ease; text-decoration: none; }
   .si-btn:hover { border-color: rgba(212,175,55,0.55); color: #f8fafc; background: rgba(30,41,59,0.95); }
   .si-btn.active { background: rgba(212,175,55,0.2); border-color: #d4af37; color: #fde68a; }
 
   .si-integrity {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     background: linear-gradient(135deg, rgba(16,24,42,0.95), rgba(11,17,30,0.96));
-    border: 1px solid rgba(212,175,55,0.28); border-radius: 9px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.71rem;
+    border: 1px solid rgba(212,175,55,0.28); border-radius: 9px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.80rem;
   }
   .si-ig-list { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: #cbd5e1; }
   .si-ig-list strong { color: #f8fafc; font-variant-numeric: tabular-nums; }
-  .si-ig-ok { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.64rem; font-weight: 800; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.34); color: #34d399; }
-  .si-ig-warn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.64rem; font-weight: 800; background: rgba(251,146,60,0.14); border: 1px solid rgba(251,146,60,0.35); color: #fdba74; cursor: pointer; }
+  .si-ig-ok { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.34); color: #34d399; }
+  .si-ig-warn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; background: rgba(251,146,60,0.14); border: 1px solid rgba(251,146,60,0.35); color: #fdba74; cursor: pointer; }
 
   .si-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: rgba(7,11,20,0.75); border: 1px solid rgba(148,163,184,0.14); border-radius: 8px; padding: 3px; margin-bottom: 12px; width: fit-content; max-width: 100%; }
-  .si-tab { height: 28px; padding: 0 11px; border-radius: 6px; border: none; background: transparent; color: #94a3b8; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
+  .si-tab { min-height: 36px; padding: 0 11px; border-radius: 6px; border: none; background: transparent; color: #94a3b8; font-size: 0.80rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
   .si-tab:hover { color: #e2e8f0; }
   .si-tab.active { background: rgba(212,175,55,0.18); color: #f5d878; box-shadow: inset 0 0 0 1px rgba(212,175,55,0.4); }
   .si-pane { display: none; }
@@ -31,55 +31,55 @@
 
   .si-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
   .si-kpi { background: #0d1424; border: 1px solid rgba(148,163,184,0.14); border-radius: 9px; padding: 9px 11px; min-width: 0; overflow-wrap: anywhere; }
-  .si-kpi-lbl { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; line-height: 1.25; }
+  .si-kpi-lbl { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; line-height: 1.25; }
   .si-kpi-val { font-size: 1.06rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .si-kpi-val.gold { color: #f3d77b; }
   .si-kpi-val.green { color: #34d399; }
   .si-kpi-val.sky { color: #38bdf8; }
   .si-kpi-val.orange { color: #fb923c; }
-  .si-kpi-sub { font-size: 0.65rem; color: #64748b; margin-top: 2px; line-height: 1.3; }
+  .si-kpi-sub { font-size: 0.76rem; color: #64748b; margin-top: 2px; line-height: 1.3; }
 
   .si-winners { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
   .si-winner { background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(13,20,36,0.96)); border: 1px solid rgba(212,175,55,0.18); border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; transition: border-color 0.14s ease; }
   .si-winner:hover { border-color: rgba(212,175,55,0.55); }
-  .si-winner-k { font-size: 0.61rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #d4af37; line-height: 1.25; }
+  .si-winner-k { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #d4af37; line-height: 1.25; }
   .si-winner-n { font-size: 0.86rem; font-weight: 800; color: #f8fafc; line-height: 1.25; }
-  .si-winner-s { font-size: 0.67rem; color: #94a3b8; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .si-winner-s { font-size: 0.76rem; color: #94a3b8; font-variant-numeric: tabular-nums; line-height: 1.3; }
 
   .si-target-heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
   .si-hero { background: linear-gradient(145deg, rgba(16,24,42,0.96), rgba(9,14,26,0.98)); border: 1px solid rgba(212,175,55,0.28); border-radius: 10px; padding: 11px 13px; }
   .si-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
   .si-hero-name { font-size: 0.94rem; font-weight: 800; color: #f8fafc; }
-  .si-score { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; font-variant-numeric: tabular-nums; background: rgba(212,175,55,0.16); color: #fde68a; border: 1px solid rgba(212,175,55,0.42); }
-  .si-hero-reason { font-size: 0.69rem; color: #cbd5e1; margin-bottom: 7px; line-height: 1.35; }
-  .si-hero-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 0.65rem; }
+  .si-score { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums; background: rgba(212,175,55,0.16); color: #fde68a; border: 1px solid rgba(212,175,55,0.42); }
+  .si-hero-reason { font-size: 0.76rem; color: #cbd5e1; margin-bottom: 7px; line-height: 1.35; }
+  .si-hero-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 0.76rem; }
   .si-hero-m { background: #070b14; border: 1px solid rgba(148,163,184,0.12); border-radius: 6px; padding: 5px 7px; }
-  .si-hero-m span { display: block; color: #64748b; text-transform: uppercase; font-size: 0.56rem; font-weight: 700; }
-  .si-hero-m strong { color: #f8fafc; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .si-hero-m span { display: block; color: #64748b; text-transform: uppercase; font-size: 0.80rem; font-weight: 700; }
+  .si-hero-m strong { color: #f8fafc; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 
   .si-card { background: #0d1424; border: 1px solid rgba(148,163,184,0.14); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
   .si-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(148,163,184,0.12); background: rgba(7,11,20,0.45); }
-  .si-card-title { font-size: 0.78rem; font-weight: 800; color: #f1f5f9; margin: 0; display: flex; align-items: center; gap: 6px; }
-  .si-card-sub { font-size: 0.67rem; color: #64748b; }
+  .si-card-title { font-size: 0.88rem; font-weight: 800; color: #f1f5f9; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .si-card-sub { font-size: 0.76rem; color: #64748b; }
   .si-card-body { padding: 10px 12px; }
   .si-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
-  .si-input { height: 28px; width: 195px; padding: 0 9px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.22); background: #070b14; color: #f8fafc; font-size: 0.72rem; outline: none; }
+  .si-input { min-height: 36px; width: 195px; padding: 0 9px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.22); background: #070b14; color: #f8fafc; font-size: 0.80rem; outline: none; }
   .si-input:focus { border-color: #d4af37; }
 
   .si-table-wrap { overflow-x: auto; max-height: 440px; overflow-y: auto; }
-  .si-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
-  .si-table thead th { position: sticky; top: 0; z-index: 2; background: #09101f; color: #94a3b8; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 9px; border-bottom: 1px solid rgba(148,163,184,0.16); text-align: left; white-space: nowrap; user-select: none; }
+  .si-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .si-table thead th { position: sticky; top: 0; z-index: 2; background: #09101f; color: #94a3b8; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 9px; border-bottom: 1px solid rgba(148,163,184,0.16); text-align: left; white-space: nowrap; user-select: none; }
   .si-table thead th.sortable { cursor: pointer; }
   .si-table thead th.sortable:hover { color: #fde68a; }
   .si-table thead th.num, .si-table tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .si-table tbody td { padding: 7px 9px; border-bottom: 1px solid rgba(148,163,184,0.08); color: #e2e8f0; white-space: nowrap; }
   .si-table tbody tr:hover { background: rgba(212,175,55,0.06); }
   .si-expand-row td { background: rgba(7,11,20,0.85) !important; white-space: normal !important; padding: 10px 14px !important; }
-  .si-sch-btn { border: none; background: transparent; color: #f8fafc; font-weight: 700; font-size: 0.74rem; padding: 0; cursor: pointer; text-align: left; }
+  .si-sch-btn { border: none; background: transparent; color: #f8fafc; font-weight: 700; font-size: 0.84rem; padding: 0; cursor: pointer; text-align: left; }
   .si-sch-btn:hover { color: #f3d77b; text-decoration: underline; }
 
-  .si-tier { display: inline-block; font-size: 0.59rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
+  .si-tier { display: inline-block; font-size: 0.84rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
   .si-tier-Flagship, .si-act-Priority { background: rgba(212,175,55,0.18); color: #fde68a; border: 1px solid rgba(212,175,55,0.45); }
   .si-tier-Active, .si-act-Defend { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
   .si-tier-Growing, .si-act-Convert, .si-act-Upsell { background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
@@ -87,7 +87,7 @@
   .si-act-Reactivate, .si-act-Capture, .si-act-Multi { background: rgba(251,146,60,0.15); color: #fdba74; border: 1px solid rgba(251,146,60,0.38); }
 
   .si-bars { display: flex; flex-direction: column; gap: 6px; }
-  .si-bar-row { display: grid; grid-template-columns: 160px 1fr 94px; align-items: center; gap: 8px; font-size: 0.71rem; }
+  .si-bar-row { display: grid; grid-template-columns: 160px 1fr 94px; align-items: center; gap: 8px; font-size: 0.80rem; }
   .si-bar-lbl { color: #e2e8f0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .si-bar-track { height: 8px; border-radius: 999px; background: rgba(148,163,184,0.12); overflow: hidden; }
   .si-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d4af37, #f5d878); }
@@ -100,24 +100,24 @@
 
   .si-col-chart { display: flex; align-items: flex-end; gap: 6px; height: 138px; padding-top: 16px; }
   .si-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
-  .si-col-val { font-size: 0.59rem; color: #94a3b8; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+  .si-col-val { font-size: 0.84rem; color: #94a3b8; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
   .si-col-bar { width: 100%; max-width: 34px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #f3d77b 0%, rgba(212,175,55,0.4) 100%); min-height: 2px; }
   .si-col-bar.sky { background: linear-gradient(180deg, #38bdf8 0%, rgba(56,189,248,0.35) 100%); }
-  .si-col-lbl { font-size: 0.63rem; color: #cbd5e1; margin-top: 5px; font-weight: 600; }
+  .si-col-lbl { font-size: 0.76rem; color: #cbd5e1; margin-top: 5px; font-weight: 600; }
 
   .si-seg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .si-seg-card { background: rgba(7,11,20,0.65); border: 1px solid rgba(148,163,184,0.14); border-radius: 8px; padding: 9px 10px; }
   .si-seg-name { font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
   .si-seg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
   .si-seg-val { font-size: 1.02rem; font-weight: 800; color: #f8fafc; margin-top: 3px; font-variant-numeric: tabular-nums; }
-  .si-seg-sub { font-size: 0.65rem; color: #94a3b8; margin-top: 1px; }
+  .si-seg-sub { font-size: 0.76rem; color: #94a3b8; margin-top: 1px; }
   .si-recency-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
   .si-rec-box { background: rgba(15,23,42,0.7); border: 1px solid rgba(148,163,184,0.12); border-radius: 7px; padding: 7px 8px; text-align: center; }
   .si-rec-val { font-size: 0.92rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
-  .si-rec-lbl { font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1px; }
+  .si-rec-lbl { font-size: 0.76rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1px; }
 
   .si-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
-  .si-chip { font-size: 0.68rem; padding: 4px 8px; border-radius: 6px; background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.16); color: #e2e8f0; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .si-chip { font-size: 0.76rem; padding: 4px 8px; border-radius: 6px; background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.16); color: #e2e8f0; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   .si-chip:hover { border-color: rgba(212,175,55,0.5); }
   .si-chip strong { color: #f3d77b; font-variant-numeric: tabular-nums; }
   .si-chip.is-multi { border-color: rgba(251,146,60,0.42); }
@@ -178,7 +178,7 @@
       </div>
       <div class="si-kpi">
         <div class="si-kpi-lbl">Active This Cycle</div>
-        <div class="si-kpi-val green">{{ sm.active_cycle_schools }} <span style="font-size:0.72rem;color:#64748b;">/ {{ sm.total_schools }}</span></div>
+        <div class="si-kpi-val green">{{ sm.active_cycle_schools }} <span style="font-size: 0.80rem;color:#64748b;">/ {{ sm.total_schools }}</span></div>
         <div class="si-kpi-sub">{{ sm.cycle_touch_pct }}% touched this cycle</div>
       </div>
       <div class="si-kpi">
@@ -249,7 +249,7 @@
             </div>
             <div style="margin-bottom:5px;">
               <span class="si-tier {% if 'Priority' in ta.target_action %}si-act-Priority{% elif 'Capture' in ta.target_action %}si-act-Capture{% elif 'Reactivate' in ta.target_action %}si-act-Reactivate{% elif 'Defend' in ta.target_action %}si-act-Defend{% else %}si-act-Monitor{% endif %}">{{ ta.target_action }}</span>
-              <a href="/fancy-schools?area={{ ta.locality|urlencode }}" style="float:right;font-size:0.66rem;color:#f3d77b;text-decoration:none;font-weight:700;">Open Map →</a>
+              <a href="/fancy-schools?area={{ ta.locality|urlencode }}" style="float:right;font-size: 0.76rem;color:#f3d77b;text-decoration:none;font-weight:700;">Open Map →</a>
             </div>
             <div class="si-hero-reason">{{ ta.target_reason }}</div>
             <div class="si-hero-metrics">
@@ -322,7 +322,7 @@
                   <td class="num" style="color:{% if r.primary_dormant > 0 %}#fdba74{% else %}#64748b{% endif %};">{{ r.primary_dormant }}</td>
                   <td class="num" style="color:{% if r.primary_untouched > 0 %}#7dd3fc{% else %}#64748b{% endif %};">{{ r.primary_untouched }}</td>
                   <td class="num" title="{{ r.footprint_shared_multi_branch }} shared multi-area · {{ r.footprint_exclusive }} exclusive">
-                    {{ r.footprint_schools }}{% if r.footprint_shared_multi_branch > 0 %} <span style="font-size:0.62rem;color:#fdba74;">({{ r.footprint_shared_multi_branch }}↻)</span>{% endif %}
+                    {{ r.footprint_schools }}{% if r.footprint_shared_multi_branch > 0 %} <span style="font-size: 0.76rem;color:#fdba74;">({{ r.footprint_shared_multi_branch }}↻)</span>{% endif %}
                   </td>
                   <td class="num">{{ r.cust_total }}</td>
                   <td class="num">₹{{ "{:,.0f}".format(r.cust_total_rev) }}</td>
@@ -331,7 +331,7 @@
                   <td class="num" style="color:{% if r.walkin_pct >= 55 %}#fdba74{% else %}#94a3b8{% endif %};">{{ r.walkin_pct }}%</td>
                   <td>
                     {% if r.schools_list %}
-                      <button type="button" class="si-btn" style="height:22px;font-size:0.64rem;padding:0 7px;" onclick="siToggleAreaDrawer(this, '{{ r.locality|e }}')">
+                      <button type="button" class="si-btn" style="min-height: 30px;font-size: 0.76rem;padding:0 7px;" onclick="siToggleAreaDrawer(this, '{{ r.locality|e }}')">
                         View {{ r.schools_list|length }}
                       </button>
                     {% else %}—{% endif %}
@@ -387,13 +387,13 @@
                     <span class="si-tier {% if r.target_action == 'Reactivate Now' or r.target_action == 'Re-engage' or r.target_action == 'Verify Branch' %}si-act-Reactivate{% elif r.target_action == 'New Lead (Contact)' %}si-act-Convert{% elif r.target_action == 'Defend Flagship' %}si-act-Defend{% elif r.target_action == 'Skip (Outside City)' %}si-tier-Prospect{% else %}si-act-Upsell{% endif %}">{{ r.target_action }}</span>
                     {% if r.needs_branch_tag %}<span class="si-tier si-act-Multi" style="margin-left:3px;">Tag Branch</span>{% endif %}
                   </td>
-                  <td style="font-size:0.68rem;color:{% if r.in_active_cycle %}#34d399{% elif r.is_dormant %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.lifecycle }}</td>
+                  <td style="font-size: 0.76rem;color:{% if r.in_active_cycle %}#34d399{% elif r.is_dormant %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.lifecycle }}</td>
                   <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis;" title="{{ r.area_spread_text }}">
-                    <strong style="color:#f3d77b;">{{ r.primary_area }}</strong>{% if r.areas_count >= 2 %} <span style="font-size:0.62rem;color:#fdba74;">({{ r.areas_count }} areas)</span>{% endif %}
+                    <strong style="color:#f3d77b;">{{ r.primary_area }}</strong>{% if r.areas_count >= 2 %} <span style="font-size: 0.76rem;color:#fdba74;">({{ r.areas_count }} areas)</span>{% endif %}
                   </td>
                   <td class="num" style="color:#f3d77b;font-weight:700;">₹{{ "{:,.0f}".format(r.revenue) }}</td>
                   <td class="num">{{ r.bookings }}</td>
-                  <td style="max-width:290px;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;font-size:0.68rem;" title="{{ r.target_reason }}">{{ r.target_reason }}</td>
+                  <td style="max-width:290px;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;font-size: 0.76rem;" title="{{ r.target_reason }}">{{ r.target_reason }}</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -482,7 +482,7 @@
                   <td style="color:#64748b;">{{ loop.index }}</td>
                   <td><button type="button" class="si-sch-btn" onclick="siJumpToSchool('{{ r.name|e }}')">{{ r.name }}</button></td>
                   <td><span class="si-tier si-tier-{{ r.tier }}">{{ r.tier }}</span></td>
-                  <td style="font-size:0.67rem;color:{% if r.in_active_cycle %}#34d399{% elif r.is_dormant %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.lifecycle }}</td>
+                  <td style="font-size: 0.76rem;color:{% if r.in_active_cycle %}#34d399{% elif r.is_dormant %}#fde68a{% else %}#94a3b8{% endif %};">{{ r.lifecycle }}</td>
                   <td class="num">{{ r.students }}</td>
                   <td class="num">{{ r.bookings }}</td>
                   <td class="num">{{ r.cycles }}</td>
@@ -707,7 +707,7 @@
     var exp = document.createElement('tr');
     exp.className = 'si-expand-row';
     exp.innerHTML = '<td colspan="15">' +
-      '<div style="font-size:0.69rem;color:#cbd5e1;margin-bottom:6px;">' +
+      '<div style="font-size: 0.76rem;color:#cbd5e1;margin-bottom:6px;">' +
         '<strong style="color:#f3d77b;">' + esc(areaName) + ':</strong> ' + esc(a.target_reason) +
         ' &nbsp;|&nbsp; <a href="/fancy-schools?area=' + encodeURIComponent(areaName) + '" style="color:#7dd3fc;text-decoration:none;font-weight:700;">Filter on School Map →</a>' +
       '</div>' +
