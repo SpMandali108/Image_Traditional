@@ -137,90 +137,641 @@ def navaratri_admin():
     return redirect(get_panel_home_url('navaratri'))
 
 
+# Single source of truth for Fancy Dress catalogue categories (default order)
+DEFAULT_FANCY_ICON_MAP = {
+    "Bhagwan":            "bhagwan.png",
+    "Mataji":             "mataji.png",
+    "Profession":         "Proffesion.png",
+    "Freedom Fighter":    "Freedom Fighter.png",
+    "Regional":           "Regional.png",
+    "Wild Animals":       "Wild Animal.png",
+    "Domestic Animals":   "Domestic Animal.png",
+    "Water Animals":      "Water Animal.png",
+    "Insects":            "Insect.png",
+    "Birds":              "Bird.png",
+    "Fruits":             "fruit.png",
+    "Vegetables":         "vegetable.png",
+    "Halloween":          "Halloween.png",
+    "Christmas":          "Christmas.png",
+    "Cartoon":            "Cartoon.png",
+    "Superhero":          "Superhero.png",
+    "International":      "International.png",
+    "Flexi":              "Flex.png",
+    "Nature":             "Nature.png",
+    "Tiranga":            "Tiranga.png",
+    "Bollywood":          "bollywood.png",
+    "Mascot":             "Mascot.png",
+    "Mask":               "Mask.png",
+    "Rishimuni":          "Rishimuni.png",
+    "Others":             "Other.png",
+}
+
+CATALOGUE_ORDER_DOC_ID = "fancy_catalogue_order"
+
+
+def get_ordered_fancy_catalogue_context():
+    """
+    Returns (ordered_icon_map, icon_urls, category_tags, ordered_meta_map)
+    combining DEFAULT_FANCY_ICON_MAP and admin-added MongoDB categories in saved order.
+    Uses in-memory TTL caches so /catalogue/fancy/ hits 0 DB queries when warm.
+    """
+    from website.general.catalogue_manager import get_all_fancy_categories, get_cached_saved_order
+
+    all_icon_map, all_meta_map = get_all_fancy_categories(DEFAULT_FANCY_ICON_MAP)
+    saved_order = get_cached_saved_order()
+
+    ordered_icons = {}
+    ordered_meta = {}
+    icon_urls = {}
+    category_tags = {}
+
+    for name in saved_order:
+        if isinstance(name, str) and name in all_icon_map and name not in ordered_icons:
+            ordered_icons[name] = all_icon_map[name]
+            ordered_meta[name] = all_meta_map[name]
+            icon_urls[name] = all_meta_map[name]["icon_url"]
+            if all_meta_map[name].get("tag"):
+                category_tags[name] = all_meta_map[name]["tag"]
+
+    for name, icon in all_icon_map.items():
+        if name not in ordered_icons:
+            ordered_icons[name] = icon
+            ordered_meta[name] = all_meta_map[name]
+            icon_urls[name] = all_meta_map[name]["icon_url"]
+            if all_meta_map[name].get("tag"):
+                category_tags[name] = all_meta_map[name]["tag"]
+
+    return ordered_icons, icon_urls, category_tags, ordered_meta
+
+
+def get_ordered_fancy_icon_map():
+    """Returns all Fancy categories (default + admin-added) ordered by the admin-saved sequence."""
+    ordered_icons, _, _, _ = get_ordered_fancy_catalogue_context()
+    return ordered_icons
+
+
 @general.route('/catalogue/fancy/')
 def catalogue():
+    from flask import make_response
 
-    # Map subfolder name → icon filename
-    icon_map = {
-        "Bhagwan":            "bhagwan.png",
-        "Mataji":             "mataji.png",
-        "Profession":         "Proffesion.png",
-        "Freedom Fighter":    "Freedom Fighter.png",
-        "Regional":           "Regional.png",
-        "Wild Animals":       "Wild Animal.png",
-        "Domestic Animals":   "Domestic Animal.png",
-        "Water Animals":      "Water Animal.png",
-        "Insects":            "Insect.png",
-        "Birds":              "Bird.png",
-        "Fruits":             "fruit.png",
-        "Vegetables":         "vegetable.png",
-        "Halloween":          "Halloween.png",
-        "Christmas":          "Christmas.png",
-        "Cartoon":            "Cartoon.png",
-        "Superhero":          "Superhero.png",
-        "International":      "International.png",
-        "Flexi":              "Flex.png",
-        "Nature":             "Nature.png",
-        "Tiranga":            "Tiranga.png",
-        "Others":             "Other.png"    
-        
-    }
-
+    icon_map, icon_urls, category_tags, meta_map = get_ordered_fancy_catalogue_context()
     subfolders = list(icon_map.keys())
+    category_folders = {name: meta["folder"] for name, meta in meta_map.items()}
+    is_admin = bool(session.get('logged_in'))
 
-    return render_template(
+    resp = make_response(render_template(
         'fancy/fancy_subcategories.html',
         subfolders=subfolders,
         icon_map=icon_map,
+        icon_urls=icon_urls,
+        category_tags=category_tags,
+        category_folders=category_folders,
+        is_admin=is_admin,
+    ))
+    if is_admin:
+        resp.headers["Cache-Control"] = "no-store, max-age=0"
+    else:
+        resp.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    return resp
+
+
+@general.route('/api/catalogue/fancy/order', methods=['POST'])
+def api_save_fancy_catalogue_order():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"success": False, "error": "Invalid JSON payload."}), 400
+
+    raw_order = payload.get("order")
+    if not isinstance(raw_order, list) or not raw_order:
+        return jsonify({"success": False, "error": "Order must be a non-empty list of category names."}), 400
+
+    from website.general.catalogue_manager import get_all_fancy_categories
+    all_icon_map, _ = get_all_fancy_categories(DEFAULT_FANCY_ICON_MAP)
+
+    cleaned = []
+    seen = set()
+    invalid = []
+    for item in raw_order:
+        if not isinstance(item, str) or item not in all_icon_map:
+            invalid.append(str(item))
+            continue
+        if item not in seen:
+            seen.add(item)
+            cleaned.append(item)
+
+    if invalid:
+        return jsonify({"success": False, "error": f"Unknown category name(s): {', '.join(invalid[:5])}"}), 400
+
+    # Append any categories omitted from payload so none are ever lost
+    for name in all_icon_map:
+        if name not in seen:
+            cleaned.append(name)
+
+    try:
+        from website.general.db import db
+        db["admin_preferences"].update_one(
+            {"_id": CATALOGUE_ORDER_DOC_ID},
+            {"$set": {"order": cleaned, "updated_at": datetime.utcnow()}},
+            upsert=True,
+        )
+        from website.general.catalogue_manager import invalidate_catalogue_cache
+        invalidate_catalogue_cache(order=True)
+    except Exception as exc:
+        current_app.logger.error(f"Error saving fancy catalogue order: {exc}", exc_info=True)
+        return jsonify({"success": False, "error": "Failed to save category order."}), 500
+
+    return jsonify({
+        "success": True,
+        "order": cleaned,
+        "message": "Category order saved and live for all visitors.",
+    })
+
+
+@general.route('/api/catalogue/fancy/order/reset', methods=['POST'])
+def api_reset_fancy_catalogue_order():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    from website.general.catalogue_manager import get_all_fancy_categories
+    all_icon_map, _ = get_all_fancy_categories(DEFAULT_FANCY_ICON_MAP)
+
+    try:
+        from website.general.db import db
+        db["admin_preferences"].delete_one({"_id": CATALOGUE_ORDER_DOC_ID})
+        from website.general.catalogue_manager import invalidate_catalogue_cache
+        invalidate_catalogue_cache(order=True)
+    except Exception as exc:
+        current_app.logger.error(f"Error resetting fancy catalogue order: {exc}", exc_info=True)
+        return jsonify({"success": False, "error": "Failed to reset category order."}), 500
+
+    return jsonify({
+        "success": True,
+        "order": list(all_icon_map.keys()),
+        "message": "Category order reset to default.",
+    })
+
+
+@general.route('/api/catalogue/fancy/categories', methods=['POST'])
+def api_create_fancy_category():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    name = request.form.get("name", "")
+    tag = request.form.get("tag", "fun")
+    remove_bg = str(request.form.get("remove_bg", "")).lower() in ("1", "true", "yes", "on")
+    icon_file = request.files.get("icon")
+
+    if not icon_file or not icon_file.filename:
+        return jsonify({"success": False, "error": "Please upload a JPEG or PNG icon image."}), 400
+
+    ext = os.path.splitext(icon_file.filename)[1].lower()
+    if ext not in ('.png', '.jpg', '.jpeg'):
+        return jsonify({"success": False, "error": "Category icon must be a JPEG or PNG file."}), 400
+
+    file_bytes = icon_file.read()
+    static_root = os.path.join(current_app.root_path, 'static')
+
+    from website.general.catalogue_manager import create_fancy_category
+    ok, body, status = create_fancy_category(
+        raw_name=name,
+        file_bytes=file_bytes,
+        tag=tag,
+        remove_bg=remove_bg,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
     )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/photos', methods=['POST'])
+def api_upload_fancy_photos():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    category = request.form.get("category", "").strip()
+    if not category:
+        return jsonify({"success": False, "error": "Please select a category."}), 400
+
+    raw_files = request.files.getlist("photos")
+    if not raw_files:
+        single = request.files.get("photo")
+        if single:
+            raw_files = [single]
+
+    custom_names_list = request.form.getlist("photo_names")
+    custom_name_single = (request.form.get("custom_name") or "").strip()
+
+    files_payload = []
+    valid_uploads = [f for f in raw_files if f and f.filename]
+    for idx, f in enumerate(valid_uploads):
+        if idx < len(custom_names_list) and (custom_names_list[idx] or "").strip():
+            custom_name = custom_names_list[idx].strip()
+        elif len(valid_uploads) == 1 and custom_name_single:
+            custom_name = custom_name_single
+        else:
+            custom_name = None
+        files_payload.append({
+            "filename": f.filename,
+            "bytes": f.read(),
+            "custom_name": custom_name,
+        })
+
+    if not files_payload:
+        return jsonify({"success": False, "error": "Please select at least one photo to upload."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import upload_fancy_photos
+    ok, body, status = upload_fancy_photos(
+        raw_category=category,
+        files_payload=files_payload,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/categories/update', methods=['POST'])
+def api_update_fancy_category():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    target = request.form.get("target", "").strip()
+    if not target:
+        return jsonify({"success": False, "error": "Target category is required."}), 400
+
+    new_name = request.form.get("name")
+    new_tag = request.form.get("tag")
+    remove_bg = str(request.form.get("remove_bg", "")).lower() in ("1", "true", "yes", "on")
+
+    icon_bytes = None
+    icon_file = request.files.get("icon")
+    if icon_file and icon_file.filename:
+        ext = os.path.splitext(icon_file.filename)[1].lower()
+        if ext not in ('.png', '.jpg', '.jpeg'):
+            return jsonify({"success": False, "error": "Category icon must be a JPEG or PNG file."}), 400
+        icon_bytes = icon_file.read()
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import update_fancy_category
+    ok, body, status = update_fancy_category(
+        raw_target=target,
+        new_name=new_name,
+        new_tag=new_tag,
+        icon_bytes=icon_bytes,
+        remove_bg=remove_bg,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/categories/delete', methods=['POST'])
+def api_delete_fancy_category():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    target = str(payload.get("target") or request.form.get("target") or "").strip()
+    confirm_name = str(payload.get("confirm_name") or request.form.get("confirm_name") or "").strip()
+    if not target:
+        return jsonify({"success": False, "error": "Target category is required."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import delete_fancy_category
+    ok, body, status = delete_fancy_category(
+        raw_target=target,
+        confirm_name=confirm_name,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/photos/update', methods=['POST'])
+def api_update_fancy_photo():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    category = request.form.get("category", "").strip()
+    old_filename = request.form.get("old_file", "").strip()
+    if not category or not old_filename:
+        return jsonify({"success": False, "error": "Category and original photo filename are required."}), 400
+
+    new_name = request.form.get("name")
+    new_description = request.form.get("description") if "description" in request.form else None
+
+    new_image_bytes = None
+    photo_file = request.files.get("photo")
+    if photo_file and photo_file.filename:
+        ext = os.path.splitext(photo_file.filename)[1].lower()
+        if ext not in ('.png', '.jpg', '.jpeg', '.webp'):
+            return jsonify({"success": False, "error": "Replacement image must be PNG, JPEG, or WebP."}), 400
+        new_image_bytes = photo_file.read()
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import update_fancy_photo
+    ok, body, status = update_fancy_photo(
+        raw_category=category,
+        old_filename=old_filename,
+        new_name=new_name,
+        new_description=new_description,
+        new_image_bytes=new_image_bytes,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/photos/delete', methods=['POST'])
+def api_delete_fancy_photo():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    category = str(payload.get("category") or request.form.get("category") or "").strip()
+    filename = str(payload.get("file") or request.form.get("file") or "").strip()
+    confirmed = bool(payload.get("confirmed") or str(request.form.get("confirmed", "")).lower() in ("1", "true", "yes"))
+
+    if not category or not filename:
+        return jsonify({"success": False, "error": "Category and filename are required."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import delete_fancy_photo
+    ok, body, status = delete_fancy_photo(
+        raw_category=category,
+        filename=filename,
+        confirmed=confirmed,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/photos/transfer', methods=['POST'])
+def api_transfer_fancy_photo():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    src_category = str(payload.get("category") or request.form.get("category") or "").strip()
+    filename = str(payload.get("file") or request.form.get("file") or "").strip()
+    dst_category = str(payload.get("target_category") or request.form.get("target_category") or "").strip()
+    mode = str(payload.get("mode") or request.form.get("mode") or "move").strip().lower()
+
+    if not src_category or not filename or not dst_category:
+        return jsonify({"success": False, "error": "Source category, filename, and destination category are required."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import transfer_or_copy_fancy_photo
+    ok, body, status = transfer_or_copy_fancy_photo(
+        raw_src_category=src_category,
+        filename=filename,
+        raw_dst_category=dst_category,
+        mode=mode,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/photos/order', methods=['POST'])
+def api_save_fancy_photo_order():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"success": False, "error": "Invalid JSON payload."}), 400
+
+    category = str(payload.get("category") or "").strip()
+    raw_order = payload.get("order")
+    if not category:
+        return jsonify({"success": False, "error": "Category is required."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import save_fancy_photo_order
+    ok, body, status = save_fancy_photo_order(
+        raw_category=category,
+        raw_order=raw_order,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/photos/order/reset', methods=['POST'])
+def api_reset_fancy_photo_order():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    category = str(payload.get("category") or request.form.get("category") or "").strip()
+    if not category:
+        return jsonify({"success": False, "error": "Category is required."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import reset_fancy_photo_order
+    ok, body, status = reset_fancy_photo_order(
+        raw_category=category,
+        static_root=static_root,
+        default_icon_map=DEFAULT_FANCY_ICON_MAP,
+    )
+    return jsonify(body), status
+
+
+@general.route('/api/catalogue/fancy/pipeline/status', methods=['GET'])
+def api_fancy_pipeline_status():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    category = (request.args.get("category") or "").strip()
+    if not category:
+        return jsonify({"success": False, "error": "Category query parameter is required."}), 400
+
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import get_pipeline_status_for_category
+    data = get_pipeline_status_for_category(category, static_root, DEFAULT_FANCY_ICON_MAP)
+    return jsonify({"success": True, **data})
+
+
+@general.route('/api/catalogue/fancy/pipeline/run', methods=['POST'])
+def api_fancy_pipeline_run():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    category = str(payload.get("category") or request.form.get("category") or "").strip()
+    run_async = bool(payload.get("async", True))
+    static_root = os.path.join(current_app.root_path, 'static')
+
+    from website.general.catalogue_manager import (
+        resolve_category_info,
+        get_pending_pipeline_items,
+        trigger_description_pipeline_async,
+        run_photo_description_job,
+    )
+
+    folder_filter = None
+    if category:
+        cat_info = resolve_category_info(category, DEFAULT_FANCY_ICON_MAP)
+        folder_filter = cat_info["folder"] if cat_info else secure_filename(category)
+
+    pending = get_pending_pipeline_items()
+    from website.general.db import db
+    query = {"pipeline_status": {"$in": ["pending", "failed"]}}
+    if folder_filter:
+        query["folder"] = folder_filter
+    docs = list(db["fancy_catalogue_photos"].find(query, {"_id": 1}))
+    rel_paths = [d["_id"] for d in docs]
+
+    if not rel_paths:
+        return jsonify({
+            "success": True,
+            "started": False,
+            "count": 0,
+            "message": "No pending or failed photos need descriptions.",
+        })
+
+    if run_async:
+        started = trigger_description_pipeline_async(rel_paths, static_root)
+        if not started:
+            return jsonify({
+                "success": False,
+                "error": "GEMINI_API_KEY is not configured on the server.",
+            }), 503
+        return jsonify({
+            "success": True,
+            "started": True,
+            "count": len(rel_paths),
+            "message": f"Started description generation for {len(rel_paths)} photo(s).",
+        })
+
+    results = run_photo_description_job(rel_paths, static_root)
+    done_cnt = sum(1 for r in results if r.get("status") == "done")
+    return jsonify({
+        "success": True,
+        "started": False,
+        "count": len(rel_paths),
+        "done_count": done_cnt,
+        "results": results,
+        "message": f"Generated descriptions for {done_cnt}/{len(rel_paths)} photo(s).",
+    })
+
+
+@general.route('/api/catalogue/fancy/pipeline/pending', methods=['GET'])
+def api_fancy_pipeline_pending():
+    if not session.get('logged_in'):
+        return jsonify({"success": False, "error": "Unauthorized"}), 401
+
+    try:
+        from website.general.catalogue_manager import get_pending_pipeline_items
+        data = get_pending_pipeline_items()
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        current_app.logger.error(f"Error loading pending pipeline items: {exc}", exc_info=True)
+        return jsonify({"success": False, "error": "Failed to load pending pipeline items."}), 500
+
+
+@general.route('/catalogue/media/icon/<path:filename>')
+def serve_catalogue_icon(filename):
+    from flask import make_response, send_file
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import fetch_icon_media
+    disk_path, raw_bytes, mime, etag = fetch_icon_media(filename, static_root)
+    if disk_path:
+        resp = send_file(disk_path, mimetype=mime, conditional=True, max_age=604800)
+        resp.headers['Cache-Control'] = 'public, max-age=604800'
+        return resp
+    if raw_bytes is None:
+        abort(404)
+    if etag and request.headers.get('If-None-Match') == f'"{etag}"':
+        return '', 304
+    resp = make_response(raw_bytes)
+    resp.headers['Content-Type'] = mime
+    resp.headers['Cache-Control'] = 'public, max-age=604800'
+    if etag:
+        resp.headers['ETag'] = f'"{etag}"'
+    return resp
+
+
+@general.route('/catalogue/media/photo/<folder>/<filename>')
+def serve_catalogue_photo(folder, filename):
+    from flask import make_response, send_file
+    static_root = os.path.join(current_app.root_path, 'static')
+    from website.general.catalogue_manager import fetch_photo_media
+    disk_path, raw_bytes, mime, etag = fetch_photo_media(folder, filename, static_root)
+    if disk_path:
+        resp = send_file(disk_path, mimetype=mime, conditional=True, max_age=604800)
+        resp.headers['Cache-Control'] = 'public, max-age=604800'
+        return resp
+    if raw_bytes is None:
+        abort(404)
+    if etag and request.headers.get('If-None-Match') == f'"{etag}"':
+        return '', 304
+    resp = make_response(raw_bytes)
+    resp.headers['Content-Type'] = mime
+    resp.headers['Cache-Control'] = 'public, max-age=604800'
+    if etag:
+        resp.headers['ETag'] = f'"{etag}"'
+    return resp
 
 
 @general.route('/catalogue/fancy/<sub>/')
 def fancy_sub(sub):
-    sub = secure_filename(sub)
-    BASE_DIR = os.path.join(current_app.root_path, 'static', 'Products')
-    folder_path = os.path.join(BASE_DIR, 'Fancy', sub)
+    from flask import make_response
+    from website.general.catalogue_manager import (
+        resolve_category_info,
+        get_category_photos,
+        get_cached_descriptions,
+    )
 
-    if not os.path.exists(folder_path):
+    raw_sub = sub
+    safe_sub = secure_filename(sub)
+    static_root = os.path.join(current_app.root_path, 'static')
+    folder_path = os.path.join(static_root, 'Products', 'Fancy', safe_sub)
+
+    cat_info = resolve_category_info(raw_sub, DEFAULT_FANCY_ICON_MAP)
+    if not cat_info and not os.path.exists(folder_path):
         abort(404)
 
-    raw_images = [
-        f for f in os.listdir(folder_path)
-        if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))
-    ]
+    target_folder = cat_info["folder"] if cat_info else safe_sub
+    display_name = cat_info["name"] if cat_info else target_folder
+    category_tag = (cat_info.get("tag") if cat_info else None) or ""
+    category_icon_url = (cat_info.get("icon_url") if cat_info else "") or ""
 
-    # Load unique descriptions
-    desc_path = os.path.join(current_app.root_path, 'static', 'fancy_descriptions.json')
-    descriptions = {}
-    if os.path.exists(desc_path):
-        try:
-            with open(desc_path, 'r', encoding='utf-8') as df:
-                descriptions = json.load(df)
-        except Exception:
-            pass
+    # Load unique descriptions written by the pipeline (mtime-cached in memory)
+    descriptions = get_cached_descriptions(static_root)
+    is_admin = bool(session.get('logged_in'))
+    # Hide photos whose description is still generating/pending from public customers
+    images = get_category_photos(target_folder, static_root, descriptions, include_pending=is_admin)
 
-    # Build list of (filename, clean_display_name) tuples
-    images = []
-    for f in sorted(raw_images):
-        stem = os.path.splitext(f)[0]
-        # Replace underscores and hyphens with spaces to separate words
-        clean = stem.replace('_', ' ').replace('-', ' ')
-        # Remove any numeric and special characters (keeping only letters and spaces)
-        clean = re.sub(r'[^a-zA-Z ]', '', clean)
-        # Collapse multiple spaces and strip
-        clean = re.sub(r'\s+', ' ', clean).strip().title()
-        
-        # Match using subcategory/filename
-        key = f"{sub}/{f}"
-        desc = descriptions.get(key, f"A premium quality stage-wear costume representing {clean}, designed with comfortable fabrics and vibrant colors to make your child shine on stage.")
-        
-        images.append({'file': f, 'name': clean, 'desc': desc})
+    all_categories = []
+    if is_admin:
+        ordered_icons, _, _, ordered_meta = get_ordered_fancy_catalogue_context()
+        all_categories = [
+            {"name": cname, "folder": ordered_meta[cname]["folder"]}
+            for cname in ordered_icons
+            if ordered_meta[cname]["folder"].lower() != target_folder.lower()
+        ]
 
-    return render_template(
+    resp = make_response(render_template(
         'general/fancy_gallery.html',
-        sub=sub,
-        images=images
-    )
+        sub=target_folder,
+        display_name=display_name,
+        category_tag=category_tag,
+        category_icon_url=category_icon_url,
+        images=images,
+        is_admin=is_admin,
+        all_categories=all_categories,
+    ))
+    if is_admin:
+        resp.headers["Cache-Control"] = "no-store, max-age=0"
+    else:
+        resp.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    return resp
 
 
 # ------------------ Page: Unified Address Resolver & Geocoding Manager ------------------
@@ -507,68 +1058,31 @@ def catalogue_sync():
         ]
 
 
-        # 3. Fancy categories & items
-        icon_map = {
-            "Bhagwan": "bhagwan.png",
-            "Mataji": "mataji.png",
-            "Profession": "Proffesion.png",
-            "Freedom Fighter": "Freedom Fighter.png",
-            "Regional": "Regional.png",
-            "Wild Animals": "Wild Animal.png",
-            "Domestic Animals": "Domestic Animal.png",
-            "Water Animals": "Water Animal.png",
-            "Insects": "Insect.png",
-            "Birds": "Bird.png",
-            "Fruits": "fruit.png",
-            "Vegetables": "vegetable.png",
-            "Halloween": "Halloween.png",
-            "Christmas": "Christmas.png",
-            "Cartoon": "Cartoon.png",
-            "Superhero": "Superhero.png",
-            "International": "International.png",
-            "Flexi": "Flex.png",
-            "Nature": "Nature.png",
-            "Tiranga": "Tiranga.png",
-            "Others": "Other.png"
-        }
+        # 3. Fancy categories & items (cached order + single batch photo index, no N+1 queries)
+        icon_map, icon_urls, _, meta_map = get_ordered_fancy_catalogue_context()
+        from website.general.catalogue_manager import get_category_photos, get_cached_descriptions
 
-        desc_path = os.path.join(current_app.root_path, 'static', 'fancy_descriptions.json')
-        descriptions = {}
-        if os.path.exists(desc_path):
-            try:
-                with open(desc_path, 'r', encoding='utf-8') as df:
-                    descriptions = json.load(df)
-            except Exception:
-                pass
+        static_root = os.path.join(current_app.root_path, 'static')
+        descriptions = get_cached_descriptions(static_root)
 
-        base_fancy_dir = os.path.join(current_app.root_path, 'static', 'Products', 'Fancy')
         fancy_categories = []
         for subfolder, icon in icon_map.items():
-            folder_path = os.path.join(base_fancy_dir, subfolder)
-            cat_items = []
-            if os.path.exists(folder_path):
-                raw_images = [
-                    f for f in os.listdir(folder_path)
-                    if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))
-                ]
-                for f in sorted(raw_images):
-                    stem = os.path.splitext(f)[0]
-                    clean = stem.replace('_', ' ').replace('-', ' ')
-                    clean = re.sub(r'[^a-zA-Z ]', '', clean)
-                    clean = re.sub(r'\s+', ' ', clean).strip().title()
-                    key = f"{subfolder}/{f}"
-                    desc = descriptions.get(key, f"A premium quality stage-wear costume representing {clean}, designed with comfortable fabrics and vibrant colors.")
-                    cat_items.append({
-                        'file': f,
-                        'name': clean,
-                        'desc': desc,
-                        'img_url': f"/static/Products/Fancy/{subfolder}/{f}"
-                    })
+            folder_key = meta_map[subfolder]["folder"]
+            merged_photos = get_category_photos(folder_key, static_root, descriptions, include_pending=False)
+            cat_items = [
+                {
+                    'file': p['file'],
+                    'name': p['name'],
+                    'desc': p['desc'],
+                    'img_url': p['img_url'],
+                }
+                for p in merged_photos
+            ]
             fancy_categories.append({
                 'name': subfolder,
                 'icon': icon,
-                'icon_url': f"/static/Icons/{icon}",
-                'url': f"/catalogue/fancy/{subfolder}/",
+                'icon_url': icon_urls.get(subfolder, f"/static/Icons/{icon}"),
+                'url': f"/catalogue/fancy/{folder_key}/",
                 'item_count': len(cat_items),
                 'items': cat_items
             })

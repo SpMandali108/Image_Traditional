@@ -904,6 +904,754 @@ Browse our {{ sub }} Fancy Dress collection.
     .lightbox-sidebar h2 { font-size: 1.1rem; }
     .zoom-helper-text { font-size: 0.6rem; padding: 4px 9px; }
   }
+
+  /* ── Admin Photo Upload UI ───────────────────────────── */
+  .pd-admin-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .pd-admin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid rgba(201,168,76,0.5);
+    background: rgba(201,168,76,0.12);
+    color: var(--gold-lt);
+    transition: all 0.2s var(--ease-std);
+  }
+  .pd-admin-btn.primary {
+    background: linear-gradient(135deg, var(--gold-lt), var(--gold), var(--gold-dim));
+    color: var(--navy);
+    border-color: transparent;
+  }
+  .pd-admin-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 18px rgba(201,168,76,0.28);
+  }
+  .pd-admin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .pd-admin-btn.danger {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fca5a5;
+  }
+  .pd-admin-btn.danger:hover:not(:disabled) {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+    box-shadow: 0 5px 18px rgba(220, 38, 38, 0.35);
+  }
+  .pd-admin-btn.danger-solid {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border-color: transparent;
+    color: #fff;
+  }
+  .pd-admin-btn.danger-solid:hover:not(:disabled) {
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45);
+  }
+
+  .pd-card-actions {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: flex;
+    gap: 6px;
+  }
+  .pd-card-act-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(201, 168, 76, 0.55);
+    background: rgba(5, 13, 31, 0.86);
+    color: var(--gold-lt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.18s;
+    backdrop-filter: blur(4px);
+  }
+  .pd-card-act-btn:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+    transform: scale(1.08);
+  }
+  .pd-card-act-btn.del {
+    border-color: rgba(248, 113, 113, 0.6);
+    color: #fca5a5;
+  }
+  .pd-card-act-btn.del:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+  }
+
+  .pd-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: rgba(201, 168, 76, 0.1);
+    border: 1px solid rgba(201, 168, 76, 0.32);
+    color: var(--gold-bright);
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .pd-textarea {
+    width: 100%;
+    min-height: 82px;
+    resize: vertical;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(201, 168, 76, 0.28);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.5;
+    outline: none;
+  }
+  .pd-textarea:focus { border-color: var(--gold); }
+
+  .pd-caution-box {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .pd-caution-box i { color: #f87171; font-size: 1.15rem; margin-top: 2px; flex-shrink: 0; }
+  .pd-preview-thumb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(10, 22, 40, 0.72);
+    border: 1px solid var(--border);
+  }
+  .pd-preview-thumb-row img {
+    width: 58px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid rgba(201, 168, 76, 0.35);
+    flex-shrink: 0;
+  }
+  .pd-preview-thumb-row.icon img {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    border-radius: 50%;
+    padding: 6px;
+    background: rgba(27, 79, 158, 0.16);
+  }
+  .pd-preview-thumb-meta { font-size: 12px; color: var(--text-mid); min-width: 0; }
+  .pd-preview-thumb-meta strong { display: block; color: var(--text-bright); font-size: 13.5px; margin-bottom: 2px; }
+
+  .pd-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #fecaca;
+    cursor: pointer;
+    line-height: 1.45;
+  }
+  .pd-check-row input { margin-top: 2px; accent-color: #ef4444; cursor: pointer; }
+  .pd-check-row.gold { color: var(--text-mid); }
+  .pd-check-row.gold input { accent-color: var(--gold); }
+
+  .pd-modal-head.danger h3 { color: #fca5a5; }
+  .pd-modal.danger { border-color: rgba(248, 113, 113, 0.55); }
+
+  .pd-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--navy-4);
+    border: 1px solid var(--gold);
+    color: var(--text-bright);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s, transform 0.22s;
+    z-index: 12000;
+  }
+  .pd-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  .pd-toast a { color: var(--gold-bright); font-weight: 700; text-decoration: underline; margin-left: 8px; }
+  .pd-toast.error { border-color: #f87171; color: #fecaca; }
+
+  .pd-select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(201,168,76,0.28);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    outline: none;
+  }
+  .pd-select:focus { border-color: var(--gold); }
+
+  .pd-pipeline-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(5, 13, 31, 0.86);
+    border: 1px solid rgba(201, 168, 76, 0.65);
+    color: var(--gold-bright);
+    pointer-events: none;
+  }
+
+  .pd-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 8, 18, 0.84);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10000;
+  }
+  .pd-modal-backdrop.open { display: flex; }
+
+  .pd-modal {
+    width: 100%;
+    max-width: 540px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: var(--navy-3);
+    border: 1px solid rgba(201,168,76,0.42);
+    border-radius: 20px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+    padding: 24px 24px 20px;
+    color: var(--text-bright);
+  }
+  .pd-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 13px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pd-modal-head h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--gold-lt);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pd-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-mid);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pd-modal-close:hover { border-color: var(--gold); color: var(--gold-lt); }
+
+  .pd-field { margin-bottom: 14px; }
+  .pd-field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--gold-lt);
+    margin-bottom: 6px;
+  }
+  .pd-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(201,168,76,0.28);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    outline: none;
+  }
+  .pd-input:focus { border-color: var(--gold); }
+
+  .pd-dropzone {
+    border: 1.5px dashed rgba(201,168,76,0.45);
+    border-radius: 12px;
+    background: rgba(5, 13, 31, 0.45);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .pd-dropzone:hover, .pd-dropzone.dragover {
+    border-color: var(--gold-bright);
+    background: rgba(201,168,76,0.08);
+  }
+  .pd-dropzone i { font-size: 1.6rem; color: var(--gold); }
+  .pd-dropzone strong { font-size: 13px; color: var(--text-bright); }
+  .pd-dropzone span { font-size: 11.5px; color: var(--text-mid); }
+  .pd-dropzone input[type="file"] { display: none; }
+
+  .pd-selected-list {
+    margin-top: 11px;
+    max-height: 270px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pd-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(10, 22, 40, 0.8);
+    border: 1px solid rgba(201, 168, 76, 0.24);
+  }
+  .pd-upload-thumb {
+    width: 46px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: 7px;
+    border: 1px solid rgba(201, 168, 76, 0.32);
+    background: var(--navy-4);
+    flex-shrink: 0;
+  }
+  .pd-upload-row-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pd-upload-row-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10.5px;
+    color: var(--text-mid);
+  }
+  .pd-upload-row-meta .orig {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pd-upload-row-meta .sz {
+    color: var(--gold-lt);
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+  .pd-upload-name-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(201, 168, 76, 0.3);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .pd-upload-name-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.14);
+  }
+  .pd-upload-remove {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: rgba(239, 68, 68, 0.1);
+    color: #fca5a5;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .pd-upload-remove:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+  }
+
+  .pd-hint {
+    font-size: 11.5px;
+    color: var(--text-mid);
+    line-height: 1.5;
+  }
+  .pd-hint i { color: var(--gold); margin-right: 4px; }
+
+  .pd-modal-error {
+    display: none;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+    font-size: 12px;
+  }
+  .pd-modal-error.show { display: block; }
+
+  .pd-modal-results {
+    display: none;
+    margin-top: 10px;
+    max-height: 170px;
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pd-modal-results.show { display: flex; }
+  .pd-result-item {
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    background: rgba(16, 185, 129, 0.1);
+    color: #d1fae5;
+    line-height: 1.45;
+  }
+  .pd-result-item.err {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: rgba(239, 68, 68, 0.1);
+    color: #fecaca;
+  }
+  .pd-pipe-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: rgba(201,168,76,0.2);
+    border: 1px solid rgba(201,168,76,0.45);
+    color: var(--gold-bright);
+  }
+  .pd-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 16px;
+    padding-top: 13px;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  /* ── Compact UX-Friendly Photo Reorder Modal ─────────── */
+  .pd-reorder-modal {
+    max-width: 600px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    overflow: hidden;
+  }
+  .pd-reorder-modal-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .pd-reorder-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pd-reorder-head-row h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--gold-lt);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .pd-unsaved-pill {
+    display: none;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(245, 213, 128, 0.16);
+    border: 1px solid rgba(245, 213, 128, 0.5);
+    color: var(--gold-bright);
+  }
+  .pd-unsaved-pill.show { display: inline-flex; }
+  .pd-reorder-sub {
+    font-size: 12px;
+    color: var(--text-mid);
+    margin-top: 6px;
+  }
+  .pd-reorder-search {
+    margin-top: 11px;
+    position: relative;
+  }
+  .pd-reorder-search i {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold-dim);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .pd-reorder-search input {
+    width: 100%;
+    padding: 8px 12px 8px 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(201, 168, 76, 0.25);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .pd-reorder-search input:focus { border-color: var(--gold); }
+
+  .pd-reorder-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pd-ro-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(10, 22, 40, 0.85);
+    border: 1px solid rgba(201, 168, 76, 0.2);
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.12s;
+    position: relative;
+  }
+  .pd-ro-item:hover {
+    border-color: rgba(201, 168, 76, 0.45);
+    background: rgba(22, 40, 72, 0.92);
+  }
+  .pd-ro-item.dragging {
+    opacity: 0.92;
+    border-color: var(--gold-bright);
+    background: var(--navy-4);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(245, 213, 128, 0.35);
+    z-index: 5;
+  }
+  .pd-ro-item.drop-above { box-shadow: 0 -3px 0 0 var(--gold-bright); }
+  .pd-ro-item.drop-below { box-shadow: 0 3px 0 0 var(--gold-bright); }
+
+  .pd-ro-grip {
+    width: 24px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-dim);
+    cursor: grab;
+    touch-action: none;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+  .pd-ro-grip:hover { color: var(--gold-bright); }
+  .pd-ro-grip:active { cursor: grabbing; }
+
+  .pd-ro-pos {
+    width: 44px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid rgba(201, 168, 76, 0.38);
+    background: var(--navy-2);
+    color: var(--gold-bright);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    flex-shrink: 0;
+    -moz-appearance: textfield;
+  }
+  .pd-ro-pos::-webkit-outer-spin-button,
+  .pd-ro-pos::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .pd-ro-pos:focus { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(245, 213, 128, 0.18); }
+
+  .pd-ro-thumb {
+    width: 40px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid rgba(201, 168, 76, 0.3);
+    background: var(--navy-4);
+    flex-shrink: 0;
+  }
+  .pd-ro-meta { flex: 1; min-width: 0; }
+  .pd-ro-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-bright);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pd-ro-file {
+    font-size: 10.5px;
+    color: var(--text-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 1px;
+  }
+  .pd-ro-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .pd-ro-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(201, 168, 76, 0.28);
+    background: rgba(201, 168, 76, 0.08);
+    color: var(--gold-lt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all 0.14s;
+  }
+  .pd-ro-btn:hover:not(:disabled) {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+  .pd-ro-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  .pd-reorder-modal-foot {
+    padding: 13px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--navy-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .pd-reorder-foot-right { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pd-ro-empty {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-soft);
+    font-size: 13px;
+  }
+  @media (max-width: 480px) {
+    .pd-ro-item { gap: 7px; padding: 6px 8px; }
+    .pd-ro-pos { width: 38px; height: 28px; font-size: 11.5px; }
+    .pd-ro-thumb { width: 34px; height: 42px; }
+    .pd-ro-btn { width: 26px; height: 26px; }
+  }
+
+  /* ── Move / Copy Segmented Control ───────────────────── */
+  .pd-mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .pd-mode-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 11px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(201, 168, 76, 0.28);
+    background: var(--navy-2);
+    color: var(--text-mid);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .pd-mode-opt i { font-size: 14px; color: var(--gold-dim); }
+  .pd-mode-opt span { font-size: 10.5px; font-weight: 500; opacity: 0.8; }
+  .pd-mode-opt.active {
+    border-color: var(--gold);
+    background: rgba(201, 168, 76, 0.14);
+    color: var(--gold-bright);
+    box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.18);
+  }
+  .pd-mode-opt.active i { color: var(--gold-bright); }
+  .pd-goto-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    color: var(--gold-bright);
+    font-weight: 700;
+    text-decoration: underline;
+  }
 </style>
 
 <!-- ── Page Header ─────────────────────────────────────── -->
@@ -914,12 +1662,12 @@ Browse our {{ sub }} Fancy Dress collection.
       <i class="fa-solid fa-arrow-left"></i> All Collections
     </a>
 
-    <div class="pd-count-badge">
+    <div class="pd-count-badge" id="pd-count-badge">
       <i class="fa-solid fa-images"></i>
       {{ images | length }} costume{{ 's' if images | length != 1 else '' }}
     </div>
 
-    <h1><span>{{ sub }}</span></h1>
+    <h1><span>{{ display_name if display_name is defined else sub }}</span></h1>
 
     <div class="pd-ornament">
       <div class="pd-ornament-line"></div>
@@ -928,23 +1676,60 @@ Browse our {{ sub }} Fancy Dress collection.
       <i class="fa-solid fa-diamond"></i>
       <div class="pd-ornament-line"></div>
     </div>
+
+    {% if is_admin %}
+    <div class="pd-admin-bar">
+      <button type="button" class="pd-admin-btn primary" onclick="openGalleryUploadModal()">
+        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Photos
+      </button>
+      <button type="button" class="pd-admin-btn" id="pd-reorder-toggle" onclick="enterPhotoReorderMode()">
+        <i class="fa-solid fa-arrows-up-down-left-right"></i> Reorder Photos
+      </button>
+      <button type="button" class="pd-admin-btn" id="pd-run-pipeline-btn" onclick="triggerCategoryPipeline()" style="display: none;">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Descriptions
+      </button>
+      <button type="button" class="pd-admin-btn" onclick="openEditCatModal()">
+        <i class="fa-solid fa-pen-to-square"></i> Edit Category
+      </button>
+      <button type="button" class="pd-admin-btn danger" onclick="openDeleteCatModal()">
+        <i class="fa-solid fa-trash-can"></i> Delete Category
+      </button>
+    </div>
+    {% endif %}
   </div>
 </div>
 
 <!-- ── Product Grid ────────────────────────────────────── -->
 <section class="pd-section">
-  <div class="pd-grid">
+  <div class="pd-grid" id="pd-grid">
 
     {% for image in images %}
-    <div class="pd-card" style="cursor: pointer;" onclick="openLightbox({{ loop.index0 }})">
+    <div class="pd-card" data-file="{{ image.file }}" style="cursor: pointer;" onclick="openLightboxByFile(this.dataset.file)">
 
       <div class="pd-card-img-wrap">
-        <img src="{{ url_for('static', filename='Products/Fancy/' + sub + '/' + image.file) }}"
+        {% if is_admin and image.pipeline_pending %}
+        <span class="pd-pipeline-badge">{{ 'Hidden · Generating...' if image.pipeline_status == 'processing' else ('Hidden · Retry Needed' if image.pipeline_status == 'failed' else 'Hidden · Pending') }}</span>
+        {% endif %}
+        {% if is_admin %}
+        <div class="pd-card-actions">
+          <button type="button" class="pd-card-act-btn" title="Move or copy to another category" aria-label="Move or copy {{ image.name }}" onclick="event.stopPropagation(); openTransferPhotoModal(this.closest('.pd-card').dataset.file)">
+            <i class="fa-solid fa-right-left"></i>
+          </button>
+          <button type="button" class="pd-card-act-btn" title="Edit photo" aria-label="Edit {{ image.name }}" onclick="event.stopPropagation(); openEditPhotoModal(this.closest('.pd-card').dataset.file)">
+            <i class="fa-solid fa-pen"></i>
+          </button>
+          <button type="button" class="pd-card-act-btn del" title="Delete photo" aria-label="Delete {{ image.name }}" onclick="event.stopPropagation(); openDeletePhotoModal(this.closest('.pd-card').dataset.file)">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+        {% endif %}
+        <img src="{{ image.img_url if image.img_url is defined else url_for('static', filename='Products/Fancy/' + sub + '/' + image.file) }}"
              alt="{{ image.name }}"
-             loading="lazy">
+             decoding="async"
+             {% if loop.index0 < 4 %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
         <div class="pd-card-overlay">
           <a href="javascript:void(0);"
-             onclick="event.stopPropagation(); openLightbox({{ loop.index0 }});"
+             onclick="event.stopPropagation(); openLightboxByFile(this.closest('.pd-card').dataset.file);"
              class="pd-card-zoom">
             <i class="fa-solid fa-magnifying-glass-plus"></i>
           </a>
@@ -954,7 +1739,7 @@ Browse our {{ sub }} Fancy Dress collection.
       <div class="pd-card-footer">
         <div class="pd-card-name">{{ image.name }}</div>
         <a href="javascript:void(0);"
-           onclick="event.stopPropagation(); openLightbox({{ loop.index0 }});"
+           onclick="event.stopPropagation(); openLightboxByFile(this.closest('.pd-card').dataset.file);"
            class="pd-card-btn">
           <i class="fa-solid fa-expand"></i> Quick View
         </a>
@@ -1029,9 +1814,9 @@ Browse our {{ sub }} Fancy Dress collection.
 
     function openLightbox(index) {
         const lightbox = document.getElementById("galleryLightbox");
-        if (!lightbox) return;
+        if (!lightbox || !productsList.length) return;
 
-        currentActiveIndex = index;
+        currentActiveIndex = Math.max(0, Math.min(index, productsList.length - 1));
         updateLightboxDetails();
 
         lightbox.classList.add("active");
@@ -1040,6 +1825,11 @@ Browse our {{ sub }} Fancy Dress collection.
         } else {
             document.body.style.overflow = "hidden";
         }
+    }
+
+    function openLightboxByFile(filename) {
+        const idx = productsList.findIndex(p => p.file === filename);
+        if (idx >= 0) openLightbox(idx);
     }
 
     function closeLightbox() {
@@ -1092,7 +1882,7 @@ Browse our {{ sub }} Fancy Dress collection.
         const filename = activeProduct.file;
         const code = filename.substring(0, filename.lastIndexOf('.')) || filename;
 
-        img.src = `/static/Products/Fancy/{{ sub }}/${activeProduct.file}`;
+        img.src = activeProduct.img_url || `/static/Products/Fancy/{{ sub }}/${activeProduct.file}`;
         img.onerror = function() {
             this.onerror = null;
             this.src = '/static/Home_Img/favicon.png';
@@ -1237,4 +2027,1511 @@ Browse our {{ sub }} Fancy Dress collection.
         });
     });
 </script>
+
+{% if is_admin %}
+<!-- Streamlined Upload Photos Modal (category auto-fetched, photo names taken from filenames) -->
+<div class="pd-modal-backdrop" id="pd-upload-modal" role="dialog" aria-modal="true" aria-labelledby="pd-upload-title">
+  <div class="pd-modal">
+    <div class="pd-modal-head">
+      <h3 id="pd-upload-title"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Photos</h3>
+      <button type="button" class="pd-modal-close" onclick="closeGalleryUploadModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="pd-upload-form">
+      <input type="hidden" name="category" id="pd-upload-category" value="{{ sub }}">
+
+      <div class="pd-cat-pill">
+        <i class="fa-solid fa-folder-open"></i>
+        Category: <span id="pd-upload-cat-label">{{ display_name if display_name is defined else sub }}</span>
+      </div>
+
+      <div class="pd-field">
+        <label>Select Photos (JPEG, PNG, or WebP)</label>
+        <div class="pd-dropzone" id="pd-dropzone" tabindex="0">
+          <i class="fa-solid fa-images"></i>
+          <strong>Click or drop one or more photos</strong>
+          <span>Edit each photo&apos;s name below &bull; Auto-converted to WebP &le; 40 KB</span>
+          <input type="file" id="pd-photo-input" name="photos" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple>
+        </div>
+        <div class="pd-selected-list" id="pd-selected-list"></div>
+      </div>
+
+      <div class="pd-hint">
+        <i class="fa-solid fa-eye-slash"></i>
+        New photos stay <strong>hidden from customers</strong> until their Gemini description finishes &mdash; then go live automatically with zero lag.
+      </div>
+
+      <div class="pd-modal-error" id="pd-upload-error"></div>
+      <div class="pd-modal-results" id="pd-upload-results"></div>
+
+      <div class="pd-modal-footer">
+        <button type="button" class="pd-admin-btn" onclick="closeGalleryUploadModal()">Close</button>
+        <button type="submit" class="pd-admin-btn primary" id="pd-upload-submit">
+          <i class="fa-solid fa-upload"></i> Upload &amp; Compress
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Photo Modal -->
+<div class="pd-modal-backdrop" id="pd-edit-photo-modal" role="dialog" aria-modal="true" aria-labelledby="pd-edit-photo-title">
+  <div class="pd-modal">
+    <div class="pd-modal-head">
+      <h3 id="pd-edit-photo-title"><i class="fa-solid fa-pen"></i> Edit Photo</h3>
+      <button type="button" class="pd-modal-close" onclick="closeEditPhotoModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="pd-edit-photo-form">
+      <input type="hidden" name="category" value="{{ sub }}">
+      <input type="hidden" name="old_file" id="pd-edit-old-file" value="">
+
+      <div class="pd-preview-thumb-row">
+        <img id="pd-edit-photo-thumb" src="" alt="Current photo">
+        <div class="pd-preview-thumb-meta">
+          <strong id="pd-edit-photo-label"></strong>
+          <span id="pd-edit-photo-filename"></span>
+        </div>
+      </div>
+
+      <div class="pd-field">
+        <label for="pd-edit-photo-name">Photo Filename / Name</label>
+        <input type="text" id="pd-edit-photo-name" name="name" class="pd-input" maxlength="64" required>
+        <div class="pd-hint">Updating this renames the file safely and preserves its description key.</div>
+      </div>
+
+      <div class="pd-field">
+        <label for="pd-edit-photo-desc">Description (optional &mdash; leave blank for pipeline)</label>
+        <textarea id="pd-edit-photo-desc" name="description" class="pd-textarea" placeholder="Leave blank if your pipeline generates descriptions..."></textarea>
+      </div>
+
+      <div class="pd-field">
+        <label for="pd-edit-photo-file">Replace Image (optional &mdash; auto-compressed to WebP &le; 40 KB)</label>
+        <input type="file" id="pd-edit-photo-file" name="photo" class="pd-input" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+      </div>
+
+      <div class="pd-modal-error" id="pd-edit-photo-error"></div>
+
+      <div class="pd-modal-footer">
+        <button type="button" class="pd-admin-btn" onclick="closeEditPhotoModal()">Cancel</button>
+        <button type="submit" class="pd-admin-btn primary" id="pd-edit-photo-submit">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Move / Copy Photo Modal -->
+<div class="pd-modal-backdrop" id="pd-transfer-modal" role="dialog" aria-modal="true" aria-labelledby="pd-transfer-title">
+  <div class="pd-modal">
+    <div class="pd-modal-head">
+      <h3 id="pd-transfer-title"><i class="fa-solid fa-right-left"></i> Move or Copy Photo</h3>
+      <button type="button" class="pd-modal-close" onclick="closeTransferPhotoModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="pd-transfer-form">
+      <div class="pd-preview-thumb-row">
+        <img id="pd-transfer-thumb" src="" alt="Photo to transfer">
+        <div class="pd-preview-thumb-meta">
+          <strong id="pd-transfer-name"></strong>
+          <span id="pd-transfer-file"></span>
+        </div>
+      </div>
+
+      <div class="pd-mode-switch" role="radiogroup" aria-label="Transfer action">
+        <button type="button" class="pd-mode-opt active" id="pd-mode-move" onclick="setTransferMode('move')">
+          <i class="fa-solid fa-arrow-right-arrow-left"></i>
+          <strong>Move (Transfer)</strong>
+          <span>Remove from {{ display_name if display_name is defined else sub }}</span>
+        </button>
+        <button type="button" class="pd-mode-opt" id="pd-mode-copy" onclick="setTransferMode('copy')">
+          <i class="fa-solid fa-copy"></i>
+          <strong>Copy (Duplicate)</strong>
+          <span>Keep in both categories</span>
+        </button>
+      </div>
+
+      <div class="pd-field">
+        <label for="pd-transfer-dest">Destination Category</label>
+        <select id="pd-transfer-dest" class="pd-select" required>
+          {% for cat in (all_categories if all_categories is defined else []) %}
+          <option value="{{ cat.folder }}">{{ cat.name }}</option>
+          {% else %}
+          <option value="">No other categories available</option>
+          {% endfor %}
+        </select>
+        <div class="pd-hint">
+          <i class="fa-solid fa-circle-info"></i>
+          Existing description is carried over automatically. Duplicate filenames are safely suffixed (e.g. <code>_2</code>).
+        </div>
+      </div>
+
+      <div class="pd-modal-error" id="pd-transfer-error"></div>
+      <div class="pd-modal-results" id="pd-transfer-results"></div>
+
+      <div class="pd-modal-footer">
+        <button type="button" class="pd-admin-btn" onclick="closeTransferPhotoModal()">Close</button>
+        <button type="submit" class="pd-admin-btn primary" id="pd-transfer-submit">
+          <i class="fa-solid fa-right-left"></i> Move Photo
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Caution Delete Photo Modal -->
+<div class="pd-modal-backdrop" id="pd-del-photo-modal" role="dialog" aria-modal="true" aria-labelledby="pd-del-photo-title">
+  <div class="pd-modal danger">
+    <div class="pd-modal-head danger">
+      <h3 id="pd-del-photo-title"><i class="fa-solid fa-triangle-exclamation"></i> Delete Photo</h3>
+      <button type="button" class="pd-modal-close" onclick="closeDeletePhotoModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="pd-caution-box">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <div>
+        <strong>Caution:</strong> This will permanently remove the photo file, its database copy, and its description entry. This action cannot be undone.
+      </div>
+    </div>
+
+    <div class="pd-preview-thumb-row">
+      <img id="pd-del-photo-thumb" src="" alt="Photo to delete">
+      <div class="pd-preview-thumb-meta">
+        <strong id="pd-del-photo-name"></strong>
+        <span id="pd-del-photo-file"></span>
+      </div>
+    </div>
+
+    <label class="pd-check-row">
+      <input type="checkbox" id="pd-del-photo-confirm-chk">
+      <span>I understand this photo will be permanently deleted from the catalogue.</span>
+    </label>
+
+    <div class="pd-modal-error" id="pd-del-photo-error"></div>
+
+    <div class="pd-modal-footer">
+      <button type="button" class="pd-admin-btn" onclick="closeDeletePhotoModal()">Cancel</button>
+      <button type="button" class="pd-admin-btn danger-solid" id="pd-del-photo-submit" disabled>
+        <i class="fa-solid fa-trash-can"></i> Delete Permanently
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div class="pd-modal-backdrop" id="pd-edit-cat-modal" role="dialog" aria-modal="true" aria-labelledby="pd-edit-cat-title">
+  <div class="pd-modal">
+    <div class="pd-modal-head">
+      <h3 id="pd-edit-cat-title"><i class="fa-solid fa-pen-to-square"></i> Edit Category</h3>
+      <button type="button" class="pd-modal-close" onclick="closeEditCatModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="pd-edit-cat-form">
+      <input type="hidden" name="target" value="{{ sub }}">
+
+      {% if category_icon_url is defined and category_icon_url %}
+      <div class="pd-preview-thumb-row icon">
+        <img id="pd-edit-cat-icon-preview" src="{{ category_icon_url }}" alt="{{ display_name if display_name is defined else sub }}">
+        <div class="pd-preview-thumb-meta">
+          <strong>{{ display_name if display_name is defined else sub }}</strong>
+          <span>Folder: {{ sub }}</span>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="pd-field">
+        <label for="pd-edit-cat-name">Category Name</label>
+        <input type="text" id="pd-edit-cat-name" name="name" class="pd-input" maxlength="40" value="{{ display_name if display_name is defined else sub }}" required>
+      </div>
+
+      <div class="pd-field">
+        <label for="pd-edit-cat-tag">Filter Tab Group</label>
+        <select id="pd-edit-cat-tag" name="tag" class="pd-select">
+          <option value="fun" {% if (category_tag | default('')) == 'fun' %}selected{% endif %}>Fun &amp; Fantasy</option>
+          <option value="divine" {% if (category_tag | default('')) == 'divine' %}selected{% endif %}>Divine</option>
+          <option value="nature" {% if (category_tag | default('')) == 'nature' %}selected{% endif %}>Nature &amp; Animals</option>
+          <option value="culture" {% if (category_tag | default('')) == 'culture' %}selected{% endif %}>Culture &amp; Heritage</option>
+        </select>
+      </div>
+
+      <div class="pd-field">
+        <label for="pd-edit-cat-icon">Replace Icon (optional JPEG/PNG &rarr; compressed 512&times;512 PNG)</label>
+        <input type="file" id="pd-edit-cat-icon" name="icon" class="pd-input" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+        <label class="pd-check-row gold">
+          <input type="checkbox" name="remove_bg" value="1">
+          <span>Remove plain solid outer background (corner flood-fill).</span>
+        </label>
+      </div>
+
+      <div class="pd-modal-error" id="pd-edit-cat-error"></div>
+
+      <div class="pd-modal-footer">
+        <button type="button" class="pd-admin-btn" onclick="closeEditCatModal()">Cancel</button>
+        <button type="submit" class="pd-admin-btn primary" id="pd-edit-cat-submit">
+          <i class="fa-solid fa-floppy-disk"></i> Save Category
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Compact UX-Friendly Reorder Photos Modal -->
+<div class="pd-modal-backdrop" id="pd-reorder-modal" role="dialog" aria-modal="true" aria-labelledby="pd-reorder-title">
+  <div class="pd-modal pd-reorder-modal">
+    <div class="pd-reorder-modal-head">
+      <div class="pd-reorder-head-row">
+        <h3 id="pd-reorder-title">
+          <i class="fa-solid fa-arrow-down-short-wide"></i> Reorder Photos
+          <span class="pd-unsaved-pill" id="pd-ro-unsaved">Unsaved</span>
+        </h3>
+        <button type="button" class="pd-modal-close" onclick="closePhotoReorderModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="pd-reorder-sub">Drag the handle, type a position number to jump straight there, or use quick arrows.</div>
+      <div class="pd-reorder-search" id="pd-ro-search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="pd-ro-search" placeholder="Filter photos by name..." autocomplete="off">
+      </div>
+    </div>
+
+    <div class="pd-reorder-list" id="pd-ro-list"></div>
+
+    <div class="pd-reorder-modal-foot">
+      <button type="button" class="pd-admin-btn" id="pd-reorder-reset" onclick="resetPhotoOrder()">
+        <i class="fa-solid fa-rotate-left"></i> Reset Default
+      </button>
+      <div class="pd-reorder-foot-right">
+        <button type="button" class="pd-admin-btn" id="pd-reorder-cancel" onclick="closePhotoReorderModal()">Cancel</button>
+        <button type="button" class="pd-admin-btn primary" id="pd-reorder-save" onclick="savePhotoOrder()" disabled>
+          <i class="fa-solid fa-floppy-disk"></i> Save Order
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Caution Delete Category Modal -->
+<div class="pd-modal-backdrop" id="pd-del-cat-modal" role="dialog" aria-modal="true" aria-labelledby="pd-del-cat-title">
+  <div class="pd-modal danger">
+    <div class="pd-modal-head danger">
+      <h3 id="pd-del-cat-title"><i class="fa-solid fa-triangle-exclamation"></i> Delete Category</h3>
+      <button type="button" class="pd-modal-close" onclick="closeDeleteCatModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="pd-caution-box">
+      <i class="fa-solid fa-shield-halved"></i>
+      <div>
+        <strong>Extreme Caution:</strong> Deleting <strong>{{ display_name if display_name is defined else sub }}</strong> will permanently remove the category and <strong id="pd-del-cat-count">{{ images | length }}</strong> costume photo(s) inside it (files, database records, and descriptions). This cannot be undone.
+      </div>
+    </div>
+
+    <div class="pd-field">
+      <label for="pd-del-cat-confirm-input">Type <strong>{{ display_name if display_name is defined else sub }}</strong> to confirm deletion</label>
+      <input type="text" id="pd-del-cat-confirm-input" class="pd-input" autocomplete="off" placeholder="{{ display_name if display_name is defined else sub }}">
+    </div>
+
+    <div class="pd-modal-error" id="pd-del-cat-error"></div>
+
+    <div class="pd-modal-footer">
+      <button type="button" class="pd-admin-btn" onclick="closeDeleteCatModal()">Cancel</button>
+      <button type="button" class="pd-admin-btn danger-solid" id="pd-del-cat-submit" disabled>
+        <i class="fa-solid fa-trash-can"></i> Delete Category &amp; All Photos
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="pd-toast" id="pd-toast" role="status" aria-live="polite"></div>
+
+<script>
+  (function () {
+    const CURRENT_FOLDER = {{ sub | tojson }};
+    const CURRENT_CAT_NAME = {{ (display_name if display_name is defined else sub) | tojson }};
+
+    const grid = document.getElementById('pd-grid');
+    const countBadge = document.getElementById('pd-count-badge');
+    const toastEl = document.getElementById('pd-toast');
+    let toastTimer = null;
+
+    function showToast(msg, isError, linkUrl, linkLabel) {
+      toastEl.textContent = '';
+      toastEl.appendChild(document.createTextNode(msg));
+      if (linkUrl && linkLabel && !isError) {
+        const a = document.createElement('a');
+        a.href = linkUrl;
+        a.textContent = linkLabel;
+        toastEl.appendChild(a);
+      }
+      toastEl.classList.toggle('error', !!isError);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), linkUrl ? 5500 : 3200);
+    }
+
+    function fmtKB(bytes) {
+      return (bytes / 1024).toFixed(1) + ' KB';
+    }
+
+    function cleanLabelFromFilename(fname) {
+      const stem = fname.replace(/\.[^.]+$/, '');
+      return stem.replace(/[_-]+/g, ' ').replace(/[^a-zA-Z ]/g, '').replace(/\s+/g, ' ').trim() || stem;
+    }
+
+    function updateCountBadge() {
+      if (!countBadge) return;
+      const total = productsList.length;
+      countBadge.textContent = '';
+      const icon = document.createElement('i');
+      icon.className = 'fa-solid fa-images';
+      countBadge.appendChild(icon);
+      countBadge.appendChild(document.createTextNode(' ' + total + ' costume' + (total === 1 ? '' : 's')));
+      const delCount = document.getElementById('pd-del-cat-count');
+      if (delCount) delCount.textContent = String(total);
+    }
+
+    function openModal(el) {
+      el.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal(el) {
+      el.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    // Close modals on backdrop click or Escape
+    const allModals = [
+      'pd-upload-modal',
+      'pd-edit-photo-modal',
+      'pd-transfer-modal',
+      'pd-del-photo-modal',
+      'pd-edit-cat-modal',
+      'pd-del-cat-modal',
+      'pd-reorder-modal',
+    ].map(id => document.getElementById(id)).filter(Boolean);
+
+    allModals.forEach(m => {
+      m.addEventListener('click', (e) => {
+        if (e.target === m) closeModal(m);
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        allModals.forEach(m => {
+          if (m.classList.contains('open')) closeModal(m);
+        });
+      }
+    });
+
+    // ── Streamlined Multi-Photo Upload with Per-Photo Editable Filename ──
+    const uploadModal = document.getElementById('pd-upload-modal');
+    const uploadForm = document.getElementById('pd-upload-form');
+    const dropzone = document.getElementById('pd-dropzone');
+    const input = document.getElementById('pd-photo-input');
+    const selectedList = document.getElementById('pd-selected-list');
+    const errBox = document.getElementById('pd-upload-error');
+    const resBox = document.getElementById('pd-upload-results');
+    const submitBtn = document.getElementById('pd-upload-submit');
+
+    // Tracks queued files + their user-edited names + preview URLs
+    let queuedUploads = [];
+
+    function stemFromFilename(fname) {
+      return String(fname || '').replace(/\.[^.]+$/, '').replace(/\s+/g, ' ').trim() || 'Costume';
+    }
+
+    function clearQueuedUploads() {
+      queuedUploads.forEach(item => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+      queuedUploads = [];
+      selectedList.textContent = '';
+      if (input) input.value = '';
+    }
+
+    function renderQueuedUploads() {
+      selectedList.textContent = '';
+      queuedUploads.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'pd-upload-row';
+
+        const thumb = document.createElement('img');
+        thumb.className = 'pd-upload-thumb';
+        thumb.src = item.previewUrl;
+        thumb.alt = item.file.name;
+        row.appendChild(thumb);
+
+        const body = document.createElement('div');
+        body.className = 'pd-upload-row-body';
+
+        const meta = document.createElement('div');
+        meta.className = 'pd-upload-row-meta';
+        const orig = document.createElement('span');
+        orig.className = 'orig';
+        orig.textContent = item.file.name;
+        const sz = document.createElement('span');
+        sz.className = 'sz';
+        sz.textContent = fmtKB(item.file.size);
+        meta.appendChild(orig);
+        meta.appendChild(sz);
+        body.appendChild(meta);
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'pd-upload-name-input';
+        nameInput.maxLength = 64;
+        nameInput.placeholder = 'Enter photo name (e.g. Shivaji Maharaj)';
+        nameInput.value = item.customName;
+        nameInput.setAttribute('aria-label', 'File name for ' + item.file.name);
+        nameInput.addEventListener('input', () => {
+          item.customName = nameInput.value;
+        });
+        body.appendChild(nameInput);
+
+        row.appendChild(body);
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'pd-upload-remove';
+        rmBtn.title = 'Remove photo';
+        rmBtn.setAttribute('aria-label', 'Remove ' + item.file.name);
+        rmBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        rmBtn.addEventListener('click', () => {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+          queuedUploads.splice(idx, 1);
+          renderQueuedUploads();
+        });
+        row.appendChild(rmBtn);
+
+        selectedList.appendChild(row);
+      });
+    }
+
+    function addFilesToQueue(fileList) {
+      Array.from(fileList || []).forEach(f => {
+        queuedUploads.push({
+          file: f,
+          customName: stemFromFilename(f.name),
+          previewUrl: URL.createObjectURL(f),
+        });
+      });
+      if (input) input.value = '';
+      renderQueuedUploads();
+    }
+
+    window.openGalleryUploadModal = function () {
+      errBox.classList.remove('show');
+      resBox.classList.remove('show');
+      resBox.textContent = '';
+      openModal(uploadModal);
+    };
+    window.closeGalleryUploadModal = function () { closeModal(uploadModal); };
+
+    if (dropzone && input) {
+      dropzone.addEventListener('click', () => input.click());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+      });
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          addFilesToQueue(e.dataTransfer.files);
+        }
+      });
+      input.addEventListener('change', () => addFilesToQueue(input.files));
+    }
+
+    function appendPhotoCard(p) {
+      const emptyEl = grid.querySelector('.pd-empty');
+      if (emptyEl) emptyEl.remove();
+
+      productsList.push({
+        file: p.file,
+        name: p.name,
+        desc: p.desc,
+        raw_desc: '',
+        img_url: p.img_url,
+        pipeline_pending: true
+      });
+
+      const card = document.createElement('div');
+      card.className = 'pd-card';
+      card.dataset.file = p.file;
+      card.style.cursor = 'pointer';
+      card.addEventListener('click', () => openLightboxByFile(card.dataset.file));
+
+      const wrap = document.createElement('div');
+      wrap.className = 'pd-card-img-wrap';
+
+      const posBadge = document.createElement('span');
+      posBadge.className = 'pd-pos-badge';
+      posBadge.textContent = String(productsList.length);
+      wrap.appendChild(posBadge);
+
+      const grip = document.createElement('span');
+      grip.className = 'pd-drag-grip';
+      grip.title = 'Drag to reorder';
+      grip.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
+      wrap.appendChild(grip);
+
+      const badge = document.createElement('span');
+      badge.className = 'pd-pipeline-badge';
+      badge.textContent = 'Hidden · Generating...';
+      wrap.appendChild(badge);
+
+      const actions = document.createElement('div');
+      actions.className = 'pd-card-actions';
+      const xferBtn = document.createElement('button');
+      xferBtn.type = 'button';
+      xferBtn.className = 'pd-card-act-btn';
+      xferBtn.title = 'Move or copy to another category';
+      xferBtn.innerHTML = '<i class="fa-solid fa-right-left"></i>';
+      xferBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTransferPhotoModal(card.dataset.file);
+      });
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'pd-card-act-btn';
+      editBtn.title = 'Edit photo';
+      editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEditPhotoModal(card.dataset.file);
+      });
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'pd-card-act-btn del';
+      delBtn.title = 'Delete photo';
+      delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeletePhotoModal(card.dataset.file);
+      });
+      actions.appendChild(xferBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      wrap.appendChild(actions);
+
+      const img = document.createElement('img');
+      img.src = p.img_url;
+      img.alt = p.name;
+      img.decoding = 'async';
+      img.loading = 'lazy';
+      wrap.appendChild(img);
+
+      const overlay = document.createElement('div');
+      overlay.className = 'pd-card-overlay';
+      const zoom = document.createElement('a');
+      zoom.href = 'javascript:void(0);';
+      zoom.className = 'pd-card-zoom';
+      zoom.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus"></i>';
+      zoom.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLightboxByFile(card.dataset.file);
+      });
+      overlay.appendChild(zoom);
+      wrap.appendChild(overlay);
+      card.appendChild(wrap);
+
+      const footer = document.createElement('div');
+      footer.className = 'pd-card-footer';
+      const nm = document.createElement('div');
+      nm.className = 'pd-card-name';
+      nm.textContent = p.name;
+      footer.appendChild(nm);
+
+      const btn = document.createElement('a');
+      btn.href = 'javascript:void(0);';
+      btn.className = 'pd-card-btn';
+      btn.innerHTML = '<i class="fa-solid fa-expand"></i> Quick View';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLightboxByFile(card.dataset.file);
+      });
+      footer.appendChild(btn);
+
+      const moves = document.createElement('div');
+      moves.className = 'pd-move-controls';
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'pd-move-btn pd-move-prev';
+      prevBtn.title = 'Move earlier';
+      prevBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i>';
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'pd-move-btn pd-move-next';
+      nextBtn.title = 'Move later';
+      nextBtn.innerHTML = '<i class="fa-solid fa-arrow-right"></i>';
+      moves.appendChild(prevBtn);
+      moves.appendChild(nextBtn);
+      footer.appendChild(moves);
+
+      card.appendChild(footer);
+
+      grid.appendChild(card);
+      updateCountBadge();
+    }
+
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errBox.classList.remove('show');
+      resBox.classList.remove('show');
+      resBox.textContent = '';
+
+      if (!queuedUploads.length) {
+        errBox.textContent = 'Please select at least one photo.';
+        errBox.classList.add('show');
+        return;
+      }
+
+      const origHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Compressing...';
+
+      try {
+        const fd = new FormData();
+        fd.append('category', CURRENT_FOLDER);
+        queuedUploads.forEach(item => {
+          fd.append('photos', item.file, item.file.name);
+          fd.append('photo_names', (item.customName || '').trim());
+        });
+
+        const res = await fetch('/api/catalogue/fancy/photos', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Upload failed.');
+
+        (data.uploaded || []).forEach(p => {
+          appendPhotoCard(p);
+          const row = document.createElement('div');
+          row.className = 'pd-result-item';
+          row.textContent =
+            p.file + ' — ' + fmtKB(p.original_size_bytes) + ' -> ' + fmtKB(p.size_bytes) +
+            ' WebP (' + p.width + 'x' + p.height + ', q=' + p.quality + ')';
+          const pill = document.createElement('span');
+          pill.className = 'pd-pipe-pill';
+          pill.textContent = data.pipeline_started ? 'Generating Description...' : 'Pipeline Pending';
+          row.appendChild(pill);
+          resBox.appendChild(row);
+        });
+
+        if (data.pipeline_started && typeof startPipelinePolling === 'function') {
+          startPipelinePolling();
+        }
+
+        (data.errors || []).forEach(er => {
+          const row = document.createElement('div');
+          row.className = 'pd-result-item err';
+          row.textContent = (er.filename || 'File') + ': ' + (er.error || 'Failed');
+          resBox.appendChild(row);
+        });
+
+        clearQueuedUploads();
+        if (!data.errors || !data.errors.length) {
+          closeModal(uploadModal);
+        } else {
+          resBox.classList.add('show');
+        }
+        showToast(data.message || 'Photos uploaded!', false);
+      } catch (err) {
+        errBox.textContent = err.message || 'Upload failed.';
+        errBox.classList.add('show');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origHtml;
+      }
+    });
+
+    // ── Edit Photo ──
+    const editPhotoModal = document.getElementById('pd-edit-photo-modal');
+    const editPhotoForm = document.getElementById('pd-edit-photo-form');
+    const editOldFile = document.getElementById('pd-edit-old-file');
+    const editPhotoThumb = document.getElementById('pd-edit-photo-thumb');
+    const editPhotoLabel = document.getElementById('pd-edit-photo-label');
+    const editPhotoFilename = document.getElementById('pd-edit-photo-filename');
+    const editPhotoName = document.getElementById('pd-edit-photo-name');
+    const editPhotoDesc = document.getElementById('pd-edit-photo-desc');
+    const editPhotoFile = document.getElementById('pd-edit-photo-file');
+    const editPhotoErr = document.getElementById('pd-edit-photo-error');
+    const editPhotoSubmit = document.getElementById('pd-edit-photo-submit');
+
+    window.openEditPhotoModal = function (filename) {
+      const p = productsList.find(x => x.file === filename);
+      if (!p) return;
+      editPhotoErr.classList.remove('show');
+      editOldFile.value = p.file;
+      editPhotoThumb.src = p.img_url || (`/static/Products/Fancy/${CURRENT_FOLDER}/${p.file}`);
+      editPhotoLabel.textContent = p.name;
+      editPhotoFilename.textContent = p.file;
+      editPhotoName.value = p.file.replace(/\.[^.]+$/, '');
+      editPhotoDesc.value = p.raw_desc || '';
+      editPhotoFile.value = '';
+      openModal(editPhotoModal);
+    };
+    window.closeEditPhotoModal = function () { closeModal(editPhotoModal); };
+
+    editPhotoForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      editPhotoErr.classList.remove('show');
+      const origHtml = editPhotoSubmit.innerHTML;
+      editPhotoSubmit.disabled = true;
+      editPhotoSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+      try {
+        const fd = new FormData(editPhotoForm);
+        const res = await fetch('/api/catalogue/fancy/photos/update', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not update photo.');
+
+        const np = data.photo;
+        const idx = productsList.findIndex(x => x.file === data.old_file);
+        if (idx >= 0) {
+          productsList[idx] = {
+            file: np.file,
+            name: np.name,
+            desc: np.desc,
+            raw_desc: np.raw_desc || '',
+            img_url: np.img_url,
+            pipeline_pending: !!np.pipeline_pending,
+          };
+        }
+
+        const card = Array.from(grid.querySelectorAll('.pd-card')).find(c => c.dataset.file === data.old_file);
+        if (card) {
+          card.dataset.file = np.file;
+          const img = card.querySelector('.pd-card-img-wrap img');
+          if (img) {
+            img.src = np.img_url + (np.image_meta ? ('?v=' + Date.now()) : '');
+            img.alt = np.name;
+          }
+          const nm = card.querySelector('.pd-card-name');
+          if (nm) nm.textContent = np.name;
+          let badge = card.querySelector('.pd-pipeline-badge');
+          if (np.pipeline_pending && !badge) {
+            badge = document.createElement('span');
+            badge.className = 'pd-pipeline-badge';
+            badge.textContent = 'Pipeline Pending';
+            card.querySelector('.pd-card-img-wrap').appendChild(badge);
+          } else if (!np.pipeline_pending && badge) {
+            badge.remove();
+          }
+        }
+
+        closeModal(editPhotoModal);
+        showToast(data.message || 'Photo updated.', false);
+      } catch (err) {
+        editPhotoErr.textContent = err.message || 'Update failed.';
+        editPhotoErr.classList.add('show');
+      } finally {
+        editPhotoSubmit.disabled = false;
+        editPhotoSubmit.innerHTML = origHtml;
+      }
+    });
+
+    // ── Move / Copy Photo Between Categories ──
+    const xferModal = document.getElementById('pd-transfer-modal');
+    const xferForm = document.getElementById('pd-transfer-form');
+    const xferThumb = document.getElementById('pd-transfer-thumb');
+    const xferName = document.getElementById('pd-transfer-name');
+    const xferFile = document.getElementById('pd-transfer-file');
+    const xferDest = document.getElementById('pd-transfer-dest');
+    const xferErr = document.getElementById('pd-transfer-error');
+    const xferRes = document.getElementById('pd-transfer-results');
+    const xferSubmit = document.getElementById('pd-transfer-submit');
+    const modeMoveBtn = document.getElementById('pd-mode-move');
+    const modeCopyBtn = document.getElementById('pd-mode-copy');
+    let pendingTransferFile = '';
+    let transferMode = 'move';
+
+    window.setTransferMode = function (mode) {
+      transferMode = mode === 'copy' ? 'copy' : 'move';
+      if (modeMoveBtn) modeMoveBtn.classList.toggle('active', transferMode === 'move');
+      if (modeCopyBtn) modeCopyBtn.classList.toggle('active', transferMode === 'copy');
+      if (xferSubmit) {
+        xferSubmit.innerHTML = transferMode === 'copy'
+          ? '<i class="fa-solid fa-copy"></i> Copy Photo'
+          : '<i class="fa-solid fa-right-left"></i> Move Photo';
+      }
+    };
+
+    window.openTransferPhotoModal = function (filename) {
+      const p = productsList.find(x => x.file === filename);
+      if (!p) return;
+      pendingTransferFile = p.file;
+      xferErr.classList.remove('show');
+      xferRes.classList.remove('show');
+      xferRes.textContent = '';
+      xferThumb.src = p.img_url || (`/static/Products/Fancy/${CURRENT_FOLDER}/${p.file}`);
+      xferName.textContent = p.name;
+      xferFile.textContent = p.file + ' · Currently in ' + CURRENT_CAT_NAME;
+      setTransferMode('move');
+      xferSubmit.disabled = !xferDest.value;
+      openModal(xferModal);
+    };
+    window.closeTransferPhotoModal = function () { closeModal(xferModal); };
+
+    if (xferForm) {
+      xferForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!pendingTransferFile || !xferDest.value) return;
+        xferErr.classList.remove('show');
+        xferRes.classList.remove('show');
+        xferRes.textContent = '';
+
+        const origHtml = xferSubmit.innerHTML;
+        xferSubmit.disabled = true;
+        xferSubmit.innerHTML = transferMode === 'copy'
+          ? '<i class="fa-solid fa-spinner fa-spin"></i> Copying...'
+          : '<i class="fa-solid fa-spinner fa-spin"></i> Moving...';
+
+        try {
+          const res = await fetch('/api/catalogue/fancy/photos/transfer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              category: CURRENT_FOLDER,
+              file: pendingTransferFile,
+              target_category: xferDest.value,
+              mode: transferMode,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || 'Transfer failed.');
+
+          if (data.mode === 'move') {
+            const idx = productsList.findIndex(x => x.file === data.source_file);
+            if (idx >= 0) productsList.splice(idx, 1);
+            const card = Array.from(grid.querySelectorAll('.pd-card')).find(c => c.dataset.file === data.source_file);
+            if (card) card.remove();
+            if (!productsList.length && !grid.querySelector('.pd-empty')) {
+              const empty = document.createElement('div');
+              empty.className = 'pd-empty';
+              empty.innerHTML = '<i class="fa-solid fa-box-open"></i><p>No costumes found in this collection.</p>';
+              grid.appendChild(empty);
+            }
+            updateCountBadge();
+            pendingTransferFile = '';
+          }
+
+          closeModal(xferModal);
+          showToast(
+            data.message || 'Done!',
+            false,
+            data.target_url || '',
+            data.target_category_name ? ('Open ' + data.target_category_name + ' ->') : ''
+          );
+        } catch (err) {
+          xferErr.textContent = err.message || 'Transfer failed.';
+          xferErr.classList.add('show');
+        } finally {
+          xferSubmit.disabled = (transferMode === 'move' && !pendingTransferFile) || !xferDest.value;
+          xferSubmit.innerHTML = origHtml;
+        }
+      });
+    }
+
+    // ── Caution Delete Photo ──
+    const delPhotoModal = document.getElementById('pd-del-photo-modal');
+    const delPhotoThumb = document.getElementById('pd-del-photo-thumb');
+    const delPhotoName = document.getElementById('pd-del-photo-name');
+    const delPhotoFile = document.getElementById('pd-del-photo-file');
+    const delPhotoChk = document.getElementById('pd-del-photo-confirm-chk');
+    const delPhotoErr = document.getElementById('pd-del-photo-error');
+    const delPhotoSubmit = document.getElementById('pd-del-photo-submit');
+    let pendingDeleteFile = '';
+
+    window.openDeletePhotoModal = function (filename) {
+      const p = productsList.find(x => x.file === filename);
+      if (!p) return;
+      pendingDeleteFile = p.file;
+      delPhotoErr.classList.remove('show');
+      delPhotoThumb.src = p.img_url || (`/static/Products/Fancy/${CURRENT_FOLDER}/${p.file}`);
+      delPhotoName.textContent = p.name;
+      delPhotoFile.textContent = p.file;
+      delPhotoChk.checked = false;
+      delPhotoSubmit.disabled = true;
+      openModal(delPhotoModal);
+    };
+    window.closeDeletePhotoModal = function () { closeModal(delPhotoModal); };
+
+    delPhotoChk.addEventListener('change', () => {
+      delPhotoSubmit.disabled = !delPhotoChk.checked;
+    });
+
+    delPhotoSubmit.addEventListener('click', async () => {
+      if (!pendingDeleteFile || !delPhotoChk.checked) return;
+      delPhotoErr.classList.remove('show');
+      const origHtml = delPhotoSubmit.innerHTML;
+      delPhotoSubmit.disabled = true;
+      delPhotoSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+      try {
+        const res = await fetch('/api/catalogue/fancy/photos/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: CURRENT_FOLDER,
+            file: pendingDeleteFile,
+            confirmed: true,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Delete failed.');
+
+        const idx = productsList.findIndex(x => x.file === pendingDeleteFile);
+        if (idx >= 0) productsList.splice(idx, 1);
+
+        const card = Array.from(grid.querySelectorAll('.pd-card')).find(c => c.dataset.file === pendingDeleteFile);
+        if (card) card.remove();
+
+        if (!productsList.length && !grid.querySelector('.pd-empty')) {
+          const empty = document.createElement('div');
+          empty.className = 'pd-empty';
+          empty.innerHTML = '<i class="fa-solid fa-box-open"></i><p>No costumes found in this collection.</p>';
+          grid.appendChild(empty);
+        }
+
+        updateCountBadge();
+        closeModal(delPhotoModal);
+        showToast(data.message || 'Photo deleted.', false);
+      } catch (err) {
+        delPhotoErr.textContent = err.message || 'Delete failed.';
+        delPhotoErr.classList.add('show');
+        delPhotoSubmit.disabled = !delPhotoChk.checked;
+      } finally {
+        delPhotoSubmit.innerHTML = origHtml;
+      }
+    });
+
+    // ── Edit Category ──
+    const editCatModal = document.getElementById('pd-edit-cat-modal');
+    const editCatForm = document.getElementById('pd-edit-cat-form');
+    const editCatErr = document.getElementById('pd-edit-cat-error');
+    const editCatSubmit = document.getElementById('pd-edit-cat-submit');
+
+    window.openEditCatModal = function () {
+      editCatErr.classList.remove('show');
+      openModal(editCatModal);
+    };
+    window.closeEditCatModal = function () { closeModal(editCatModal); };
+
+    editCatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      editCatErr.classList.remove('show');
+      const origHtml = editCatSubmit.innerHTML;
+      editCatSubmit.disabled = true;
+      editCatSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+      try {
+        const fd = new FormData(editCatForm);
+        const res = await fetch('/api/catalogue/fancy/categories/update', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not update category.');
+        showToast(data.message || 'Category updated!', false);
+        const targetUrl = (data.category && data.category.url) ? data.category.url : window.location.href;
+        setTimeout(() => { window.location.href = targetUrl; }, 450);
+      } catch (err) {
+        editCatErr.textContent = err.message || 'Update failed.';
+        editCatErr.classList.add('show');
+        editCatSubmit.disabled = false;
+        editCatSubmit.innerHTML = origHtml;
+      }
+    });
+
+    // ── Caution Delete Category (type exact name to unlock) ──
+    const delCatModal = document.getElementById('pd-del-cat-modal');
+    const delCatInput = document.getElementById('pd-del-cat-confirm-input');
+    const delCatErr = document.getElementById('pd-del-cat-error');
+    const delCatSubmit = document.getElementById('pd-del-cat-submit');
+
+    window.openDeleteCatModal = function () {
+      delCatErr.classList.remove('show');
+      delCatInput.value = '';
+      delCatSubmit.disabled = true;
+      updateCountBadge();
+      openModal(delCatModal);
+      setTimeout(() => delCatInput.focus(), 50);
+    };
+    window.closeDeleteCatModal = function () { closeModal(delCatModal); };
+
+    delCatInput.addEventListener('input', () => {
+      delCatSubmit.disabled = delCatInput.value.trim().toLowerCase() !== CURRENT_CAT_NAME.trim().toLowerCase();
+    });
+
+    delCatSubmit.addEventListener('click', async () => {
+      delCatErr.classList.remove('show');
+      const origHtml = delCatSubmit.innerHTML;
+      delCatSubmit.disabled = true;
+      delCatSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+      try {
+        const res = await fetch('/api/catalogue/fancy/categories/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target: CURRENT_FOLDER,
+            confirm_name: delCatInput.value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not delete category.');
+        showToast(data.message || 'Category deleted.', false);
+        setTimeout(() => { window.location.href = '/catalogue/fancy/'; }, 500);
+      } catch (err) {
+        delCatErr.textContent = err.message || 'Delete failed.';
+        delCatErr.classList.add('show');
+        delCatSubmit.disabled = delCatInput.value.trim().toLowerCase() !== CURRENT_CAT_NAME.trim().toLowerCase();
+        delCatSubmit.innerHTML = origHtml;
+      }
+    });
+
+    // ── Compact UX-Friendly Photo Reorder Modal (Pointer drag + type-to-jump + quick arrows) ──
+    const reorderModal = document.getElementById('pd-reorder-modal');
+    const roListEl = document.getElementById('pd-ro-list');
+    const roSearchInput = document.getElementById('pd-ro-search');
+    const roUnsavedPill = document.getElementById('pd-ro-unsaved');
+    const reorderSaveBtn = document.getElementById('pd-reorder-save');
+    const reorderResetBtn = document.getElementById('pd-reorder-reset');
+    const reorderCancelBtn = document.getElementById('pd-reorder-cancel');
+
+    let roInitialOrder = [];
+    let roWorkingOrder = [];
+    let roFilterQuery = '';
+
+    function getPhotoCards() {
+      return Array.from(grid.querySelectorAll('.pd-card[data-file]'));
+    }
+
+    function arraysEqual(a, b) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      return true;
+    }
+
+    function syncProductsListToOrder(orderList) {
+      const byFile = new Map(productsList.map(p => [p.file, p]));
+      const reordered = [];
+      orderList.forEach(fn => {
+        const item = byFile.get(fn);
+        if (item) { reordered.push(item); byFile.delete(fn); }
+      });
+      byFile.forEach(item => reordered.push(item));
+      productsList.length = 0;
+      reordered.forEach(item => productsList.push(item));
+    }
+
+    function applyPhotoOrderToDOM(orderList) {
+      const map = new Map(getPhotoCards().map(c => [c.dataset.file, c]));
+      orderList.forEach(fn => {
+        const card = map.get(fn);
+        if (card) { grid.appendChild(card); map.delete(fn); }
+      });
+      map.forEach(card => grid.appendChild(card));
+    }
+
+    function moveWorkingItem(fromIdx, toIdx) {
+      const maxIdx = roWorkingOrder.length - 1;
+      toIdx = Math.max(0, Math.min(maxIdx, toIdx));
+      if (fromIdx < 0 || fromIdx > maxIdx || fromIdx === toIdx) return;
+      const [item] = roWorkingOrder.splice(fromIdx, 1);
+      roWorkingOrder.splice(toIdx, 0, item);
+      renderReorderList();
+    }
+
+    function updateRoDirtyState() {
+      const dirty = !arraysEqual(roWorkingOrder, roInitialOrder);
+      if (reorderSaveBtn) reorderSaveBtn.disabled = !dirty;
+      if (roUnsavedPill) roUnsavedPill.classList.toggle('show', dirty);
+    }
+
+    function renderReorderList() {
+      if (!roListEl) return;
+      const prevScroll = roListEl.scrollTop;
+      roListEl.textContent = '';
+
+      const byFile = new Map(productsList.map(p => [p.file, p]));
+      const q = roFilterQuery.trim().toLowerCase();
+      let shown = 0;
+
+      roWorkingOrder.forEach((fname, idx) => {
+        const p = byFile.get(fname);
+        if (!p) return;
+        if (q && !p.name.toLowerCase().includes(q) && !fname.toLowerCase().includes(q)) return;
+        shown++;
+
+        const row = document.createElement('div');
+        row.className = 'pd-ro-item';
+        row.dataset.file = fname;
+
+        const grip = document.createElement('span');
+        grip.className = 'pd-ro-grip';
+        grip.title = 'Drag to move';
+        grip.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
+        grip.addEventListener('pointerdown', (e) => startPointerDrag(e, row, fname));
+        row.appendChild(grip);
+
+        const posInput = document.createElement('input');
+        posInput.type = 'number';
+        posInput.className = 'pd-ro-pos';
+        posInput.min = '1';
+        posInput.max = String(roWorkingOrder.length);
+        posInput.value = String(idx + 1);
+        posInput.title = 'Type position number & press Enter to jump';
+        posInput.setAttribute('aria-label', 'Position for ' + p.name);
+        const commitPos = () => {
+          const parsed = parseInt(posInput.value, 10);
+          if (!isNaN(parsed)) {
+            moveWorkingItem(idx, parsed - 1);
+          } else {
+            posInput.value = String(idx + 1);
+          }
+        };
+        posInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitPos(); }
+        });
+        posInput.addEventListener('change', commitPos);
+        row.appendChild(posInput);
+
+        const thumb = document.createElement('img');
+        thumb.className = 'pd-ro-thumb';
+        thumb.src = p.img_url || (`/static/Products/Fancy/${CURRENT_FOLDER}/${p.file}`);
+        thumb.alt = p.name;
+        thumb.loading = 'lazy';
+        row.appendChild(thumb);
+
+        const meta = document.createElement('div');
+        meta.className = 'pd-ro-meta';
+        const nm = document.createElement('div');
+        nm.className = 'pd-ro-name';
+        nm.textContent = p.name;
+        const fnEl = document.createElement('div');
+        fnEl.className = 'pd-ro-file';
+        fnEl.textContent = fname;
+        meta.appendChild(nm);
+        meta.appendChild(fnEl);
+        row.appendChild(meta);
+
+        const btns = document.createElement('div');
+        btns.className = 'pd-ro-btns';
+
+        const topBtn = document.createElement('button');
+        topBtn.type = 'button';
+        topBtn.className = 'pd-ro-btn';
+        topBtn.title = 'Move to #1 (Top)';
+        topBtn.disabled = idx === 0;
+        topBtn.innerHTML = '<i class="fa-solid fa-angles-up"></i>';
+        topBtn.addEventListener('click', () => moveWorkingItem(idx, 0));
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'pd-ro-btn';
+        upBtn.title = 'Move up 1';
+        upBtn.disabled = idx === 0;
+        upBtn.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+        upBtn.addEventListener('click', () => moveWorkingItem(idx, idx - 1));
+
+        const dnBtn = document.createElement('button');
+        dnBtn.type = 'button';
+        dnBtn.className = 'pd-ro-btn';
+        dnBtn.title = 'Move down 1';
+        dnBtn.disabled = idx === roWorkingOrder.length - 1;
+        dnBtn.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+        dnBtn.addEventListener('click', () => moveWorkingItem(idx, idx + 1));
+
+        btns.appendChild(topBtn);
+        btns.appendChild(upBtn);
+        btns.appendChild(dnBtn);
+        row.appendChild(btns);
+
+        roListEl.appendChild(row);
+      });
+
+      if (shown === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'pd-ro-empty';
+        empty.textContent = 'No matching photos.';
+        roListEl.appendChild(empty);
+      }
+
+      roListEl.scrollTop = prevScroll;
+      updateRoDirtyState();
+    }
+
+    function startPointerDrag(e, row, dragFile) {
+      e.preventDefault();
+      if (roFilterQuery.trim()) {
+        showToast('Clear filter before dragging.', true);
+        return;
+      }
+      row.classList.add('dragging');
+      let targetFile = dragFile;
+      let placeAfter = false;
+
+      const clearMarkers = () => {
+        roListEl.querySelectorAll('.pd-ro-item').forEach(el => el.classList.remove('drop-above', 'drop-below'));
+      };
+
+      const onMove = (ev) => {
+        const listRect = roListEl.getBoundingClientRect();
+        if (ev.clientY < listRect.top + 48) roListEl.scrollTop -= 12;
+        else if (ev.clientY > listRect.bottom - 48) roListEl.scrollTop += 12;
+
+        clearMarkers();
+        const items = Array.from(roListEl.querySelectorAll('.pd-ro-item')).filter(el => el !== row);
+        for (const el of items) {
+          const r = el.getBoundingClientRect();
+          if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
+            placeAfter = ev.clientY > (r.top + r.height / 2);
+            targetFile = el.dataset.file;
+            el.classList.add(placeAfter ? 'drop-below' : 'drop-above');
+            break;
+          }
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        row.classList.remove('dragging');
+        clearMarkers();
+
+        if (targetFile && targetFile !== dragFile) {
+          const fromIdx = roWorkingOrder.indexOf(dragFile);
+          roWorkingOrder.splice(fromIdx, 1);
+          let toIdx = roWorkingOrder.indexOf(targetFile);
+          if (placeAfter) toIdx += 1;
+          roWorkingOrder.splice(toIdx, 0, dragFile);
+          renderReorderList();
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    if (roSearchInput) {
+      roSearchInput.addEventListener('input', () => {
+        roFilterQuery = roSearchInput.value;
+        renderReorderList();
+      });
+    }
+
+    window.enterPhotoReorderMode = function () {
+      const files = getPhotoCards().map(c => c.dataset.file);
+      if (files.length < 2) {
+        showToast('Add at least 2 photos to reorder.', true);
+        return;
+      }
+      roInitialOrder = files.slice();
+      roWorkingOrder = files.slice();
+      roFilterQuery = '';
+      if (roSearchInput) roSearchInput.value = '';
+      const searchWrap = document.getElementById('pd-ro-search-wrap');
+      if (searchWrap) searchWrap.style.display = files.length > 5 ? 'block' : 'none';
+      renderReorderList();
+      openModal(reorderModal);
+    };
+
+    window.closePhotoReorderModal = function () {
+      closeModal(reorderModal);
+    };
+
+    function setPhotoReorderBusy(busy) {
+      if (reorderSaveBtn) {
+        reorderSaveBtn.disabled = busy || arraysEqual(roWorkingOrder, roInitialOrder);
+        reorderSaveBtn.innerHTML = busy
+          ? '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'
+          : '<i class="fa-solid fa-floppy-disk"></i> Save Order';
+      }
+      if (reorderResetBtn) reorderResetBtn.disabled = busy;
+      if (reorderCancelBtn) reorderCancelBtn.disabled = busy;
+    }
+
+    window.savePhotoOrder = async function () {
+      setPhotoReorderBusy(true);
+      try {
+        const res = await fetch('/api/catalogue/fancy/photos/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category: CURRENT_FOLDER, order: roWorkingOrder }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not save photo order.');
+        const finalOrder = Array.isArray(data.order) ? data.order : roWorkingOrder.slice();
+        applyPhotoOrderToDOM(finalOrder);
+        syncProductsListToOrder(finalOrder);
+        roInitialOrder = finalOrder.slice();
+        closePhotoReorderModal();
+        showToast(data.message || 'Photo order saved!', false);
+      } catch (err) {
+        showToast(err.message || 'Failed to save photo order.', true);
+      } finally {
+        setPhotoReorderBusy(false);
+      }
+    };
+
+    window.resetPhotoOrder = async function () {
+      if (!confirm('Reset all photos in this category back to alphabetical default order?')) return;
+      setPhotoReorderBusy(true);
+      try {
+        const res = await fetch('/api/catalogue/fancy/photos/order/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category: CURRENT_FOLDER }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not reset photo order.');
+        const finalOrder = Array.isArray(data.order) ? data.order : [];
+        if (finalOrder.length) {
+          applyPhotoOrderToDOM(finalOrder);
+          syncProductsListToOrder(finalOrder);
+          roInitialOrder = finalOrder.slice();
+        }
+        closePhotoReorderModal();
+        showToast(data.message || 'Photo order reset to default.', false);
+      } catch (err) {
+        showToast(err.message || 'Failed to reset photo order.', true);
+      } finally {
+        setPhotoReorderBusy(false);
+      }
+    };
+
+    // ── Live Auto-Pipeline Status Polling (admin only, stops automatically when done) ──
+    const runPipelineBtn = document.getElementById('pd-run-pipeline-btn');
+    let pollTimer = null;
+
+    function badgeLabelForStatus(st) {
+      if (st === 'processing') return 'Hidden · Generating...';
+      if (st === 'failed') return 'Hidden · Retry Needed';
+      return 'Hidden · Pending';
+    }
+
+    function refreshRunPipelineButton(pendingCount) {
+      if (!runPipelineBtn) return;
+      runPipelineBtn.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    function applyPipelineStatusUpdate(data) {
+      const photos = data.photos || [];
+      let pendingCount = 0;
+      let activeCount = 0;
+
+      photos.forEach(sp => {
+        const idx = productsList.findIndex(x => x.file === sp.file);
+        if (idx >= 0) {
+          productsList[idx].desc = sp.desc;
+          productsList[idx].raw_desc = sp.raw_desc || '';
+          productsList[idx].pipeline_pending = !!sp.pipeline_pending;
+          productsList[idx].pipeline_status = sp.pipeline_status || 'done';
+        }
+        const card = grid.querySelector('.pd-card[data-file="' + CSS.escape(sp.file) + '"]');
+        if (card) {
+          const wrap = card.querySelector('.pd-card-img-wrap');
+          let badge = card.querySelector('.pd-pipeline-badge');
+          if (sp.pipeline_pending) {
+            if (!badge && wrap) {
+              badge = document.createElement('span');
+              badge.className = 'pd-pipeline-badge';
+              wrap.appendChild(badge);
+            }
+            if (badge) badge.textContent = badgeLabelForStatus(sp.pipeline_status);
+          } else if (badge) {
+            badge.remove();
+          }
+        }
+        if (sp.pipeline_status === 'processing') activeCount++;
+        if (sp.pipeline_status === 'pending' || sp.pipeline_status === 'failed') pendingCount++;
+      });
+
+      refreshRunPipelineButton(pendingCount);
+      return { pendingCount, activeCount };
+    }
+
+    async function pollPipelineOnce() {
+      try {
+        const res = await fetch('/api/catalogue/fancy/pipeline/status?category=' + encodeURIComponent(CURRENT_FOLDER));
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) return false;
+        const { activeCount } = applyPipelineStatusUpdate(data);
+        if (activeCount === 0 && data.pending_count === 0) {
+          stopPipelinePolling();
+          showToast('Description ready — photo(s) now live for customers!', false);
+          return false;
+        }
+        return activeCount > 0;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function startPipelinePolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(async () => {
+        const keepGoing = await pollPipelineOnce();
+        if (!keepGoing) stopPipelinePolling();
+      }, 3000);
+    }
+
+    function stopPipelinePolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    window.triggerCategoryPipeline = async function () {
+      if (!runPipelineBtn) return;
+      const origHtml = runPipelineBtn.innerHTML;
+      runPipelineBtn.disabled = true;
+      runPipelineBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Starting...';
+      try {
+        const res = await fetch('/api/catalogue/fancy/pipeline/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category: CURRENT_FOLDER, async: true }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not start pipeline.');
+        showToast(data.message || 'Description pipeline started!', false);
+        if (data.started) {
+          refreshRunPipelineButton(0);
+          startPipelinePolling();
+        }
+      } catch (err) {
+        showToast(err.message || 'Pipeline failed to start.', true);
+      } finally {
+        runPipelineBtn.disabled = false;
+        runPipelineBtn.innerHTML = origHtml;
+      }
+    };
+
+    // On initial page load: show Retry/Generate button if any pending/failed, auto-poll if actively processing
+    const initialPending = productsList.filter(p => p.pipeline_status === 'pending' || p.pipeline_status === 'failed').length;
+    const initialProcessing = productsList.filter(p => p.pipeline_status === 'processing').length;
+    refreshRunPipelineButton(initialPending);
+    if (initialProcessing > 0) {
+      startPipelinePolling();
+    }
+  })();
+</script>
+{% endif %}
 {% endblock %}
