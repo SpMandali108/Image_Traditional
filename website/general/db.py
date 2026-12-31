@@ -303,6 +303,10 @@ def _ensure_performance_indexes(database):
         database["Fancy_Schools"].create_index("canonical_key")
         database["Fancy_Schools"].create_index("name")
         database["fancy_cycles"].create_index("status")
+        database["fancy_catalogue_categories"].create_index("icon_filename")
+        database["fancy_catalogue_categories"].create_index("pipeline_status")
+        database["fancy_catalogue_photos"].create_index("folder")
+        database["fancy_catalogue_photos"].create_index("pipeline_status")
         for cyc in database["fancy_cycles"].find({}, {"collection_name": 1}):
             col_name = cyc.get("collection_name")
             if col_name:

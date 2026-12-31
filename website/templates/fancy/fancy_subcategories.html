@@ -773,6 +773,738 @@
       display: none; /* Hide button on mobile as card is fully clickable link */
     }
   }
+
+  /* ── Admin Reorder Mode ─────────────────────────────── */
+  .it-section-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .it-admin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 2px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid rgba(201,168,76,0.45);
+    background: rgba(201,168,76,0.10);
+    color: var(--gold-lt);
+    transition: all 0.2s var(--ease-std);
+  }
+  .it-admin-btn:hover:not(:disabled) {
+    background: rgba(201,168,76,0.22);
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+  .it-admin-btn.primary {
+    background: linear-gradient(135deg, var(--gold-lt), var(--gold), var(--gold-dim));
+    border-color: transparent;
+    color: var(--navy);
+  }
+  .it-admin-btn.primary:hover:not(:disabled) {
+    box-shadow: 0 4px 16px rgba(201,168,76,0.35);
+    color: var(--navy);
+  }
+  .it-admin-btn.ghost {
+    background: transparent;
+    border-color: rgba(200,214,229,0.28);
+    color: var(--text-mid);
+  }
+  .it-admin-btn.ghost:hover:not(:disabled) {
+    border-color: var(--gold-dim);
+    color: var(--text-bright);
+    background: rgba(255,255,255,0.04);
+  }
+  .it-admin-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .it-reorder-bar {
+    display: none;
+    position: sticky;
+    top: 10px;
+    z-index: 40;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    padding: 12px 18px;
+    background: rgba(10, 22, 40, 0.96);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.55), 0 0 22px rgba(201,168,76,0.18);
+  }
+  body.reorder-active .it-reorder-bar { display: flex; }
+
+  .it-reorder-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-bright);
+    font-weight: 500;
+  }
+  .it-reorder-info i { color: var(--gold-lt); }
+  .it-reorder-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .it-pos-badge,
+  .it-drag-grip,
+  .it-move-controls {
+    display: none;
+  }
+
+  body.reorder-active .it-search-wrap,
+  body.reorder-active .it-filters {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  body.reorder-active .it-card {
+    cursor: grab;
+    border-style: dashed;
+    border-color: rgba(201,168,76,0.45);
+    user-select: none;
+    -webkit-user-select: none;
+    animation: none;
+    transform: none;
+  }
+  body.reorder-active .it-card:hover {
+    transform: none;
+    border-color: var(--gold-lt);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45), 0 0 0 1px rgba(201,168,76,0.35);
+  }
+  body.reorder-active .it-card:active { cursor: grabbing; }
+  body.reorder-active .it-card.is-dragging {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  body.reorder-active .it-card.is-drag-over {
+    border-style: solid;
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 0 3px rgba(245,213,128,0.35), 0 12px 32px rgba(0,0,0,0.55);
+    background: var(--navy-4);
+  }
+  body.reorder-active .it-card-cta { display: none; }
+
+  body.reorder-active .it-pos-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    min-width: 28px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--gold-lt), var(--gold));
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 800;
+    z-index: 3;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  body.reorder-active .it-drag-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 24px;
+    color: var(--gold-lt);
+    opacity: 0.8;
+    font-size: 13px;
+    z-index: 3;
+  }
+  body.reorder-active .it-move-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    position: relative;
+    z-index: 3;
+  }
+  .it-move-btn {
+    width: 30px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(201,168,76,0.35);
+    background: rgba(201,168,76,0.08);
+    color: var(--gold-lt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .it-move-btn:hover:not(:disabled) {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+  .it-move-btn:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+  }
+
+  .it-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-bright);
+    background: var(--navy-4);
+    border: 1px solid var(--gold);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .it-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .it-toast.error {
+    border-color: #f87171;
+    color: #fecaca;
+  }
+
+  /* ── Admin Modals (Add Category / Upload Photos) ─────── */
+  .it-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 8, 18, 0.82);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1100;
+  }
+  .it-modal-backdrop.open { display: flex; }
+
+  .it-modal {
+    width: 100%;
+    max-width: 540px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: var(--navy-3);
+    border: 1px solid rgba(201,168,76,0.42);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.65), 0 0 36px rgba(201,168,76,0.12);
+    padding: 26px 26px 22px;
+    position: relative;
+    color: var(--text-bright);
+  }
+  .it-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .it-modal-head h3 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--gold-lt);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    letter-spacing: 0.04em;
+  }
+  .it-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(200,214,229,0.22);
+    background: rgba(255,255,255,0.04);
+    color: var(--text-mid);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .it-modal-close:hover {
+    border-color: var(--gold);
+    color: var(--gold-lt);
+    background: rgba(201,168,76,0.12);
+  }
+
+  .it-field { margin-bottom: 15px; }
+  .it-field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold-lt);
+    margin-bottom: 7px;
+  }
+  .it-input, .it-select {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 8px;
+    border: 1px solid rgba(201,168,76,0.28);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .it-input:focus, .it-select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+  }
+  .it-hint {
+    font-size: 11.5px;
+    color: var(--text-mid);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .it-hint i { color: var(--gold); margin-right: 4px; }
+
+  .it-dropzone {
+    border: 1.5px dashed rgba(201,168,76,0.45);
+    border-radius: 12px;
+    background: rgba(5, 13, 31, 0.45);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .it-dropzone:hover, .it-dropzone.dragover {
+    border-color: var(--gold-bright);
+    background: rgba(201,168,76,0.08);
+  }
+  .it-dropzone i { font-size: 1.6rem; color: var(--gold); }
+  .it-dropzone strong { font-size: 13px; color: var(--text-bright); }
+  .it-dropzone span { font-size: 11.5px; color: var(--text-mid); }
+  .it-dropzone input[type="file"] { display: none; }
+
+  .it-icon-preview-row {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(10, 22, 40, 0.7);
+    border: 1px solid var(--border);
+  }
+  .it-icon-preview-row.show { display: flex; }
+  .it-icon-preview-ring {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: radial-gradient(circle at 35% 35%, rgba(201,168,76,0.15), rgba(27,79,158,0.12));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .it-icon-preview-ring img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+  .it-icon-preview-meta { font-size: 12px; color: var(--text-mid); line-height: 1.45; min-width: 0; }
+  .it-icon-preview-meta strong { color: var(--text-bright); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .it-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-mid);
+    cursor: pointer;
+    line-height: 1.45;
+  }
+  .it-checkbox-row input {
+    margin-top: 2px;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  .it-selected-files {
+    margin-top: 10px;
+    max-height: 150px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .it-file-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: rgba(10, 22, 40, 0.72);
+    border: 1px solid var(--border-soft);
+    font-size: 12px;
+    color: var(--text-bright);
+  }
+  .it-file-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .it-file-chip .size { color: var(--gold-lt); font-size: 11px; flex-shrink: 0; }
+
+  .it-modal-results {
+    margin-top: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .it-modal-results.show { display: flex; }
+  .it-result-item {
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    background: rgba(16, 185, 129, 0.1);
+    color: #d1fae5;
+  }
+  .it-result-item.err {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: rgba(239, 68, 68, 0.1);
+    color: #fecaca;
+  }
+  .it-pipeline-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    background: rgba(201,168,76,0.2);
+    border: 1px solid rgba(201,168,76,0.45);
+    color: var(--gold-bright);
+  }
+
+  .it-modal-error {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+    font-size: 12.5px;
+  }
+  .it-modal-error.show { display: block; }
+
+  .it-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-soft);
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 540px) {
+    .it-modal { padding: 20px 16px 18px; }
+    .it-section-meta { width: 100%; }
+  }
+
+  /* ── Admin Per-Card Edit / Delete Controls ───────────── */
+  .it-card-admin-acts {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    z-index: 4;
+    display: flex;
+    gap: 5px;
+  }
+  body.reorder-active .it-card-admin-acts { display: none; }
+
+  .it-card-act {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(201,168,76,0.48);
+    background: rgba(5, 13, 31, 0.88);
+    color: var(--gold-lt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .it-card-act:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+    transform: scale(1.08);
+  }
+  .it-card-act.del {
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fca5a5;
+  }
+  .it-card-act.del:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+  }
+
+  .it-modal.danger { border-color: rgba(248, 113, 113, 0.55); }
+  .it-modal-head.danger h3 { color: #fca5a5; }
+  .it-caution-box {
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    padding: 12px 13px;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .it-caution-box i { color: #f87171; font-size: 1.1rem; margin-top: 2px; flex-shrink: 0; }
+  .it-admin-btn.danger-solid {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border-color: transparent;
+    color: #fff;
+  }
+  .it-admin-btn.danger-solid:hover:not(:disabled) {
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45);
+    color: #fff;
+  }
+
+  /* ── Compact UX-Friendly Category Reorder Modal ──────── */
+  .it-reorder-modal {
+    max-width: 580px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    overflow: hidden;
+  }
+  .it-reorder-modal-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .it-reorder-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .it-reorder-head-row h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--gold-lt);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .it-unsaved-pill {
+    display: none;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(245, 213, 128, 0.16);
+    border: 1px solid rgba(245, 213, 128, 0.5);
+    color: var(--gold-bright);
+  }
+  .it-unsaved-pill.show { display: inline-flex; }
+  .it-reorder-sub { font-size: 12px; color: var(--text-mid); margin-top: 6px; }
+  .it-reorder-search { margin-top: 11px; position: relative; }
+  .it-reorder-search i {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold-dim);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .it-reorder-search input {
+    width: 100%;
+    padding: 8px 12px 8px 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(201, 168, 76, 0.25);
+    background: var(--navy-2);
+    color: var(--text-bright);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .it-reorder-search input:focus { border-color: var(--gold); }
+  .it-reorder-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .it-ro-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(10, 22, 40, 0.85);
+    border: 1px solid rgba(201, 168, 76, 0.2);
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+  .it-ro-item:hover {
+    border-color: rgba(201, 168, 76, 0.45);
+    background: rgba(22, 40, 72, 0.92);
+  }
+  .it-ro-item.dragging {
+    opacity: 0.92;
+    border-color: var(--gold-bright);
+    background: var(--navy-4);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(245, 213, 128, 0.35);
+  }
+  .it-ro-item.drop-above { box-shadow: 0 -3px 0 0 var(--gold-bright); }
+  .it-ro-item.drop-below { box-shadow: 0 3px 0 0 var(--gold-bright); }
+  .it-ro-grip {
+    width: 24px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-dim);
+    cursor: grab;
+    touch-action: none;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+  .it-ro-grip:hover { color: var(--gold-bright); }
+  .it-ro-grip:active { cursor: grabbing; }
+  .it-ro-pos {
+    width: 44px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid rgba(201, 168, 76, 0.38);
+    background: var(--navy-2);
+    color: var(--gold-bright);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    flex-shrink: 0;
+    -moz-appearance: textfield;
+  }
+  .it-ro-pos::-webkit-outer-spin-button,
+  .it-ro-pos::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .it-ro-pos:focus { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(245, 213, 128, 0.18); }
+  .it-ro-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    background: radial-gradient(circle at 35% 35%, rgba(201,168,76,0.16), rgba(27,79,158,0.14));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .it-ro-icon img { width: 28px; height: 28px; object-fit: contain; }
+  .it-ro-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-bright);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .it-ro-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .it-ro-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(201, 168, 76, 0.28);
+    background: rgba(201, 168, 76, 0.08);
+    color: var(--gold-lt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all 0.14s;
+  }
+  .it-ro-btn:hover:not(:disabled) {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+  .it-ro-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+  .it-reorder-modal-foot {
+    padding: 13px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--navy-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .it-reorder-foot-right { display: flex; gap: 8px; flex-wrap: wrap; }
+  .it-ro-empty { text-align: center; padding: 28px 16px; color: var(--text-soft); font-size: 13px; }
 </style>
 
 <!-- ── Hero ───────────────────────────────────────────── -->
@@ -796,7 +1528,7 @@
 
     <div class="it-hero-stats">
       <div class="it-hero-stat">
-        <div class="it-hero-stat-val">{{ subfolders | length }}</div>
+        <div class="it-hero-stat-val" id="it-hero-cat-count">{{ subfolders | length }}</div>
         <div class="it-hero-stat-lbl">Categories</div>
       </div>
       <div class="it-hero-stat">
@@ -842,20 +1574,47 @@
 <section class="it-section">
   <div class="it-section-head">
     <h2 class="it-section-title">All <span>Collections</span></h2>
-    <span class="it-section-count" id="it-count">{{ subfolders | length }} categor{{ 'y' if subfolders | length == 1 else 'ies' }}</span>
+    <div class="it-section-meta">
+      <span class="it-section-count" id="it-count">{{ subfolders | length }} categor{{ 'y' if subfolders | length == 1 else 'ies' }}</span>
+      {% if is_admin %}
+      <button type="button" class="it-admin-btn primary" id="it-add-cat-btn" onclick="openAddCategoryModal()">
+        <i class="fa-solid fa-folder-plus"></i> Add Category
+      </button>
+      <button type="button" class="it-admin-btn" id="it-reorder-toggle" onclick="enterReorderMode()">
+        <i class="fa-solid fa-arrows-up-down-left-right"></i> Reorder Categories
+      </button>
+      {% endif %}
+    </div>
   </div>
 
   <div class="it-grid" id="it-grid">
 
     {% for folder in subfolders %}
-    <a href="/catalogue/fancy/{{ folder }}"
+    <a href="/catalogue/fancy/{{ category_folders[folder] if category_folders is defined and folder in category_folders else folder }}"
        class="it-card"
        data-name="{{ folder | lower }}"
-       data-tag="fun">
+       data-category="{{ folder }}"
+       data-folder="{{ category_folders[folder] if category_folders is defined and folder in category_folders else folder }}"
+       data-tag="{{ category_tags[folder] if category_tags is defined and folder in category_tags else 'fun' }}">
+
+      {% if is_admin %}
+      <span class="it-pos-badge">{{ loop.index }}</span>
+      <span class="it-drag-grip" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
+      <div class="it-card-admin-acts">
+        <button type="button" class="it-card-act" title="Edit {{ folder }}" aria-label="Edit {{ folder }}" onclick="event.preventDefault(); event.stopPropagation(); openEditCatFromCard(this.closest('.it-card'))">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+        <button type="button" class="it-card-act del" title="Delete {{ folder }}" aria-label="Delete {{ folder }}" onclick="event.preventDefault(); event.stopPropagation(); openDeleteCatFromCard(this.closest('.it-card'))">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+      {% endif %}
 
       <div class="it-card-icon-ring">
-        {% if icon_map is defined and icon_map[folder] is defined %}
-          <img src="{{ url_for('static', filename='Icons/' ~ icon_map[folder]) }}" alt="{{ folder }}">
+        {% if icon_urls is defined and icon_urls[folder] is defined %}
+          <img src="{{ icon_urls[folder] }}" alt="{{ folder }}" width="52" height="52" decoding="async" {% if loop.index0 < 6 %}fetchpriority="high"{% elif loop.index0 >= 10 %}loading="lazy"{% endif %} draggable="false">
+        {% elif icon_map is defined and icon_map[folder] is defined %}
+          <img src="{{ url_for('static', filename='Icons/' ~ icon_map[folder]) }}" alt="{{ folder }}" width="52" height="52" decoding="async" {% if loop.index0 < 6 %}fetchpriority="high"{% elif loop.index0 >= 10 %}loading="lazy"{% endif %} draggable="false">
         {% else %}
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:46px;height:46px;color:var(--gold-dim)">
             <path d="M19.5 21a3 3 0 003-3v-4.5a3 3 0 00-3-3h-15a3 3 0 00-3 3V18a3 3 0 003 3h15zM1.5 10.146V6a3 3 0 013-3h5.379a2.25 2.25 0 011.59.659l2.122 2.121c.14.141.331.22.53.22H19.5a3 3 0 013 3v1.146A4.483 4.483 0 0019.5 9h-15a4.483 4.483 0 00-3 1.146z"/>
@@ -868,18 +1627,228 @@
         <span class="it-card-cta">
           View Collection <i class="fa-solid fa-arrow-right"></i>
         </span>
+        {% if is_admin %}
+        <div class="it-move-controls">
+          <button type="button" class="it-move-btn it-move-prev" title="Move earlier" aria-label="Move {{ folder }} earlier">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <button type="button" class="it-move-btn it-move-next" title="Move later" aria-label="Move {{ folder }} later">
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+        {% endif %}
       </div>
 
     </a>
-    {% else %}
-    <div class="it-empty" id="it-empty" style="display:none">
+    {% endfor %}
+
+    <div class="it-empty" id="it-empty" style="display: {{ 'flex' if not subfolders else 'none' }}">
       <i class="fa-solid fa-box-open"></i>
       <p>No collections found. Please check back soon!</p>
     </div>
-    {% endfor %}
-
-
+  </div>
 </section>
+
+{% if is_admin %}
+<!-- Add Category Modal -->
+<div class="it-modal-backdrop" id="it-add-cat-modal" role="dialog" aria-modal="true" aria-labelledby="it-add-cat-title">
+  <div class="it-modal">
+    <div class="it-modal-head">
+      <h3 id="it-add-cat-title"><i class="fa-solid fa-folder-plus"></i> Add Catalogue Category</h3>
+      <button type="button" class="it-modal-close" onclick="closeAddCategoryModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="it-add-cat-form">
+      <div class="it-field">
+        <label for="it-cat-name">Category Name</label>
+        <input type="text" id="it-cat-name" name="name" class="it-input" maxlength="40" placeholder="e.g. Folk Dance, Historical, Sports" required>
+      </div>
+
+      <div class="it-field">
+        <label for="it-cat-tag">Filter Tab Group</label>
+        <select id="it-cat-tag" name="tag" class="it-select">
+          <option value="fun">Fun &amp; Fantasy</option>
+          <option value="divine">Divine</option>
+          <option value="nature">Nature &amp; Animals</option>
+          <option value="culture">Culture &amp; Heritage</option>
+        </select>
+      </div>
+
+      <div class="it-field">
+        <label>Category Icon (JPEG or PNG)</label>
+        <div class="it-dropzone" id="it-cat-dropzone" tabindex="0">
+          <i class="fa-solid fa-image"></i>
+          <strong>Click or drop a JPEG / PNG icon</strong>
+          <span>Auto-converted to a compressed 512&times;512 RGBA PNG matching catalogue icons.</span>
+          <input type="file" id="it-cat-icon-input" name="icon" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required>
+        </div>
+
+        <div class="it-icon-preview-row" id="it-cat-preview-row">
+          <div class="it-icon-preview-ring">
+            <img id="it-cat-preview-img" src="" alt="Icon preview">
+          </div>
+          <div class="it-icon-preview-meta">
+            <strong id="it-cat-preview-name"></strong>
+            <span id="it-cat-preview-size"></span>
+          </div>
+        </div>
+
+        <label class="it-checkbox-row">
+          <input type="checkbox" id="it-cat-remove-bg" name="remove_bg" value="1">
+          <span>Remove plain solid outer background (optional &mdash; uses corner flood-fill to protect interior whites).</span>
+        </label>
+      </div>
+
+      <div class="it-hint">
+        <i class="fa-solid fa-gears"></i>
+        New category is marked <strong>Pending Pipeline</strong> so downstream jobs can pick it up.
+      </div>
+
+      <div class="it-modal-error" id="it-cat-error"></div>
+      <div class="it-modal-results" id="it-cat-results"></div>
+
+      <div class="it-modal-footer">
+        <button type="button" class="it-admin-btn ghost" onclick="closeAddCategoryModal()">Cancel</button>
+        <button type="submit" class="it-admin-btn primary" id="it-cat-submit">
+          <i class="fa-solid fa-plus"></i> Create Category
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div class="it-modal-backdrop" id="it-edit-cat-modal" role="dialog" aria-modal="true" aria-labelledby="it-edit-cat-title">
+  <div class="it-modal">
+    <div class="it-modal-head">
+      <h3 id="it-edit-cat-title"><i class="fa-solid fa-pen-to-square"></i> Edit Category</h3>
+      <button type="button" class="it-modal-close" onclick="closeEditCatCardModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="it-edit-cat-form">
+      <input type="hidden" name="target" id="it-edit-cat-target" value="">
+
+      <div class="it-icon-preview-row show" style="margin-top:0;margin-bottom:14px;">
+        <div class="it-icon-preview-ring">
+          <img id="it-edit-cat-icon-img" src="" alt="Category icon">
+        </div>
+        <div class="it-icon-preview-meta">
+          <strong id="it-edit-cat-cur-name"></strong>
+          <span id="it-edit-cat-cur-folder"></span>
+        </div>
+      </div>
+
+      <div class="it-field">
+        <label for="it-edit-cat-name">Category Name</label>
+        <input type="text" id="it-edit-cat-name" name="name" class="it-input" maxlength="40" required>
+      </div>
+
+      <div class="it-field">
+        <label for="it-edit-cat-tag">Filter Tab Group</label>
+        <select id="it-edit-cat-tag" name="tag" class="it-select">
+          <option value="fun">Fun &amp; Fantasy</option>
+          <option value="divine">Divine</option>
+          <option value="nature">Nature &amp; Animals</option>
+          <option value="culture">Culture &amp; Heritage</option>
+        </select>
+      </div>
+
+      <div class="it-field">
+        <label for="it-edit-cat-icon">Replace Icon (optional JPEG/PNG &rarr; compressed 512&times;512 PNG)</label>
+        <input type="file" id="it-edit-cat-icon" name="icon" class="it-input" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+        <label class="it-checkbox-row">
+          <input type="checkbox" name="remove_bg" value="1">
+          <span>Remove plain solid outer background (corner flood-fill).</span>
+        </label>
+      </div>
+
+      <div class="it-modal-error" id="it-edit-cat-error"></div>
+
+      <div class="it-modal-footer">
+        <button type="button" class="it-admin-btn ghost" onclick="closeEditCatCardModal()">Cancel</button>
+        <button type="submit" class="it-admin-btn primary" id="it-edit-cat-submit">
+          <i class="fa-solid fa-floppy-disk"></i> Save Category
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Compact UX-Friendly Reorder Categories Modal -->
+<div class="it-modal-backdrop" id="it-reorder-modal" role="dialog" aria-modal="true" aria-labelledby="it-reorder-title">
+  <div class="it-modal it-reorder-modal">
+    <div class="it-reorder-modal-head">
+      <div class="it-reorder-head-row">
+        <h3 id="it-reorder-title">
+          <i class="fa-solid fa-arrow-down-short-wide"></i> Reorder Categories
+          <span class="it-unsaved-pill" id="it-ro-unsaved">Unsaved</span>
+        </h3>
+        <button type="button" class="it-modal-close" onclick="closeCategoryReorderModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="it-reorder-sub">Drag the handle, type a position number to jump straight there, or use quick arrows.</div>
+      <div class="it-reorder-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="it-ro-search" placeholder="Filter categories by name..." autocomplete="off">
+      </div>
+    </div>
+
+    <div class="it-reorder-list" id="it-ro-list"></div>
+
+    <div class="it-reorder-modal-foot">
+      <button type="button" class="it-admin-btn ghost" id="it-reorder-reset" onclick="resetCategoryOrder()">
+        <i class="fa-solid fa-rotate-left"></i> Reset Default
+      </button>
+      <div class="it-reorder-foot-right">
+        <button type="button" class="it-admin-btn ghost" id="it-reorder-cancel" onclick="closeCategoryReorderModal()">Cancel</button>
+        <button type="button" class="it-admin-btn primary" id="it-reorder-save" onclick="saveCategoryOrder()" disabled>
+          <i class="fa-solid fa-floppy-disk"></i> Save Order
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Caution Delete Category Modal -->
+<div class="it-modal-backdrop" id="it-del-cat-modal" role="dialog" aria-modal="true" aria-labelledby="it-del-cat-title">
+  <div class="it-modal danger">
+    <div class="it-modal-head danger">
+      <h3 id="it-del-cat-title"><i class="fa-solid fa-triangle-exclamation"></i> Delete Category</h3>
+      <button type="button" class="it-modal-close" onclick="closeDeleteCatCardModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="it-caution-box">
+      <i class="fa-solid fa-shield-halved"></i>
+      <div>
+        <strong>Extreme Caution:</strong> Deleting <strong id="it-del-cat-name-lbl"></strong> will permanently delete the category and <strong>ALL photos inside it</strong> (files, database records, and descriptions). This cannot be undone.
+      </div>
+    </div>
+
+    <div class="it-field">
+      <label for="it-del-cat-confirm-input">Type <strong id="it-del-cat-hint-name"></strong> to confirm deletion</label>
+      <input type="text" id="it-del-cat-confirm-input" class="it-input" autocomplete="off" placeholder="Type category name exactly">
+    </div>
+
+    <div class="it-modal-error" id="it-del-cat-error"></div>
+
+    <div class="it-modal-footer">
+      <button type="button" class="it-admin-btn ghost" onclick="closeDeleteCatCardModal()">Cancel</button>
+      <button type="button" class="it-admin-btn danger-solid" id="it-del-cat-submit" disabled>
+        <i class="fa-solid fa-trash-can"></i> Delete Category &amp; All Photos
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="it-toast" id="it-toast" role="status" aria-live="polite"></div>
+{% endif %}
 
 
 <script>
@@ -906,14 +1875,23 @@
     'fairy': 'fun', 'witch': 'fun', 'clown': 'fun',
     'robot': 'fun', 'alien': 'fun', 'magic': 'fun',
     'halloween' : 'fun', "'haloween" : 'fun',
-    'christmas': 'fun'
+    'christmas': 'fun',
+    'bollywood': 'fun',
+    'mascot': 'fun',
+    'mask': 'fun',
+    'rishimuni': 'divine'
   };
 
   function normalise(name) {
     return name.toLowerCase().replace(/[-_]+/g, ' ').trim();
   }
 
+  const SERVER_CATEGORY_TAGS = {{ (category_tags if category_tags is defined else {}) | tojson }};
+
   function getTag(name) {
+    if (SERVER_CATEGORY_TAGS && SERVER_CATEGORY_TAGS[name]) {
+      return SERVER_CATEGORY_TAGS[name];
+    }
     const key = normalise(name);
     if (TAG_MAP[key]) return TAG_MAP[key];
     for (const [k, v] of Object.entries(TAG_MAP)) {
@@ -924,7 +1902,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.it-card[data-name]').forEach(card => {
-      card.dataset.tag = getTag(card.dataset.name);
+      const catName = card.dataset.category || card.dataset.name;
+      card.dataset.tag = getTag(catName);
     });
   });
 
@@ -960,5 +1939,821 @@
     document.getElementById('it-search').value = '';
   }
 </script>
+
+{% if is_admin %}
+<script>
+  (function () {
+    const grid = document.getElementById('it-grid');
+    const toggleBtn = document.getElementById('it-reorder-toggle');
+    const toastEl = document.getElementById('it-toast');
+
+    let reorderActive = false;
+    let savedOrder = [];
+    let draggedCard = null;
+    let toastTimer = null;
+
+    function showToast(msg, isError) {
+      if (!toastEl) return;
+      toastEl.textContent = '';
+      const icon = document.createElement('i');
+      icon.className = isError ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
+      toastEl.appendChild(icon);
+      toastEl.appendChild(document.createTextNode(' ' + msg));
+      toastEl.classList.toggle('error', !!isError);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    function getCards() {
+      return Array.from(grid.querySelectorAll('.it-card[data-category]'));
+    }
+
+    function getCurrentOrder() {
+      return getCards().map(c => c.dataset.category);
+    }
+
+    function arraysEqual(a, b) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
+    }
+
+    function refreshBadgesAndButtons() {
+      const cards = getCards();
+      cards.forEach((card, idx) => {
+        const badge = card.querySelector('.it-pos-badge');
+        if (badge) badge.textContent = String(idx + 1);
+        const prevBtn = card.querySelector('.it-move-prev');
+        const nextBtn = card.querySelector('.it-move-next');
+        if (prevBtn) prevBtn.disabled = idx === 0;
+        if (nextBtn) nextBtn.disabled = idx === cards.length - 1;
+      });
+      if (saveBtn) {
+        saveBtn.disabled = arraysEqual(getCurrentOrder(), savedOrder);
+      }
+    }
+
+    function applyOrderToDOM(orderList) {
+      const map = new Map(getCards().map(c => [c.dataset.category, c]));
+      const emptyEl = document.getElementById('it-empty');
+      orderList.forEach(name => {
+        const card = map.get(name);
+        if (card) {
+          grid.insertBefore(card, emptyEl || null);
+          map.delete(name);
+        }
+      });
+      map.forEach(card => grid.insertBefore(card, emptyEl || null));
+      refreshBadgesAndButtons();
+    }
+
+    const reorderModal = document.getElementById('it-reorder-modal');
+    const roListEl = document.getElementById('it-ro-list');
+    const roSearchInput = document.getElementById('it-ro-search');
+    const roUnsavedPill = document.getElementById('it-ro-unsaved');
+    const saveBtn = document.getElementById('it-reorder-save');
+    const resetBtn = document.getElementById('it-reorder-reset');
+    const cancelBtn = document.getElementById('it-reorder-cancel');
+
+    let roInitialOrder = [];
+    let roWorkingOrder = [];
+    let roFilterQuery = '';
+
+    function moveWorkingCategory(fromIdx, toIdx) {
+      const maxIdx = roWorkingOrder.length - 1;
+      toIdx = Math.max(0, Math.min(maxIdx, toIdx));
+      if (fromIdx < 0 || fromIdx > maxIdx || fromIdx === toIdx) return;
+      const [item] = roWorkingOrder.splice(fromIdx, 1);
+      roWorkingOrder.splice(toIdx, 0, item);
+      renderCategoryReorderList();
+    }
+
+    function updateCatDirtyState() {
+      const dirty = !arraysEqual(roWorkingOrder, roInitialOrder);
+      if (saveBtn) saveBtn.disabled = !dirty;
+      if (roUnsavedPill) roUnsavedPill.classList.toggle('show', dirty);
+    }
+
+    function renderCategoryReorderList() {
+      if (!roListEl) return;
+      const prevScroll = roListEl.scrollTop;
+      roListEl.textContent = '';
+
+      const cardMap = new Map(getCards().map(c => [c.dataset.category, c]));
+      const q = roFilterQuery.trim().toLowerCase();
+      let shown = 0;
+
+      roWorkingOrder.forEach((catName, idx) => {
+        if (q && !catName.toLowerCase().includes(q)) return;
+        shown++;
+        const card = cardMap.get(catName);
+        const imgEl = card ? card.querySelector('.it-card-icon-ring img') : null;
+
+        const row = document.createElement('div');
+        row.className = 'it-ro-item';
+        row.dataset.category = catName;
+
+        const grip = document.createElement('span');
+        grip.className = 'it-ro-grip';
+        grip.title = 'Drag to move';
+        grip.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
+        grip.addEventListener('pointerdown', (e) => startCatPointerDrag(e, row, catName));
+        row.appendChild(grip);
+
+        const posInput = document.createElement('input');
+        posInput.type = 'number';
+        posInput.className = 'it-ro-pos';
+        posInput.min = '1';
+        posInput.max = String(roWorkingOrder.length);
+        posInput.value = String(idx + 1);
+        posInput.title = 'Type position number & press Enter to jump';
+        const commitPos = () => {
+          const parsed = parseInt(posInput.value, 10);
+          if (!isNaN(parsed)) moveWorkingCategory(idx, parsed - 1);
+          else posInput.value = String(idx + 1);
+        };
+        posInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitPos(); }
+        });
+        posInput.addEventListener('change', commitPos);
+        row.appendChild(posInput);
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'it-ro-icon';
+        if (imgEl) {
+          const ic = document.createElement('img');
+          ic.src = imgEl.src;
+          ic.alt = catName;
+          iconWrap.appendChild(ic);
+        }
+        row.appendChild(iconWrap);
+
+        const nm = document.createElement('div');
+        nm.className = 'it-ro-name';
+        nm.textContent = catName;
+        row.appendChild(nm);
+
+        const btns = document.createElement('div');
+        btns.className = 'it-ro-btns';
+
+        const topBtn = document.createElement('button');
+        topBtn.type = 'button';
+        topBtn.className = 'it-ro-btn';
+        topBtn.title = 'Move to #1 (Top)';
+        topBtn.disabled = idx === 0;
+        topBtn.innerHTML = '<i class="fa-solid fa-angles-up"></i>';
+        topBtn.addEventListener('click', () => moveWorkingCategory(idx, 0));
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'it-ro-btn';
+        upBtn.title = 'Move up 1';
+        upBtn.disabled = idx === 0;
+        upBtn.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+        upBtn.addEventListener('click', () => moveWorkingCategory(idx, idx - 1));
+
+        const dnBtn = document.createElement('button');
+        dnBtn.type = 'button';
+        dnBtn.className = 'it-ro-btn';
+        dnBtn.title = 'Move down 1';
+        dnBtn.disabled = idx === roWorkingOrder.length - 1;
+        dnBtn.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+        dnBtn.addEventListener('click', () => moveWorkingCategory(idx, idx + 1));
+
+        btns.appendChild(topBtn);
+        btns.appendChild(upBtn);
+        btns.appendChild(dnBtn);
+        row.appendChild(btns);
+
+        roListEl.appendChild(row);
+      });
+
+      if (shown === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'it-ro-empty';
+        empty.textContent = 'No matching categories.';
+        roListEl.appendChild(empty);
+      }
+
+      roListEl.scrollTop = prevScroll;
+      updateCatDirtyState();
+    }
+
+    function startCatPointerDrag(e, row, dragCat) {
+      e.preventDefault();
+      if (roFilterQuery.trim()) {
+        showToast('Clear filter before dragging.', true);
+        return;
+      }
+      row.classList.add('dragging');
+      let targetCat = dragCat;
+      let placeAfter = false;
+
+      const clearMarkers = () => {
+        roListEl.querySelectorAll('.it-ro-item').forEach(el => el.classList.remove('drop-above', 'drop-below'));
+      };
+
+      const onMove = (ev) => {
+        const listRect = roListEl.getBoundingClientRect();
+        if (ev.clientY < listRect.top + 48) roListEl.scrollTop -= 12;
+        else if (ev.clientY > listRect.bottom - 48) roListEl.scrollTop += 12;
+
+        clearMarkers();
+        const items = Array.from(roListEl.querySelectorAll('.it-ro-item')).filter(el => el !== row);
+        for (const el of items) {
+          const r = el.getBoundingClientRect();
+          if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
+            placeAfter = ev.clientY > (r.top + r.height / 2);
+            targetCat = el.dataset.category;
+            el.classList.add(placeAfter ? 'drop-below' : 'drop-above');
+            break;
+          }
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        row.classList.remove('dragging');
+        clearMarkers();
+
+        if (targetCat && targetCat !== dragCat) {
+          const fromIdx = roWorkingOrder.indexOf(dragCat);
+          roWorkingOrder.splice(fromIdx, 1);
+          let toIdx = roWorkingOrder.indexOf(targetCat);
+          if (placeAfter) toIdx += 1;
+          roWorkingOrder.splice(toIdx, 0, dragCat);
+          renderCategoryReorderList();
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    if (roSearchInput) {
+      roSearchInput.addEventListener('input', () => {
+        roFilterQuery = roSearchInput.value;
+        renderCategoryReorderList();
+      });
+    }
+
+    function setSavingState(busy) {
+      if (saveBtn) {
+        saveBtn.disabled = busy || arraysEqual(roWorkingOrder, roInitialOrder);
+        saveBtn.innerHTML = busy
+          ? '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'
+          : '<i class="fa-solid fa-floppy-disk"></i> Save Order';
+      }
+      if (resetBtn) resetBtn.disabled = busy;
+      if (cancelBtn) cancelBtn.disabled = busy;
+    }
+
+    window.enterReorderMode = function () {
+      const names = getCurrentOrder();
+      if (names.length < 2) {
+        showToast('Add at least 2 categories to reorder.', true);
+        return;
+      }
+      roInitialOrder = names.slice();
+      roWorkingOrder = names.slice();
+      roFilterQuery = '';
+      if (roSearchInput) roSearchInput.value = '';
+      renderCategoryReorderList();
+      if (reorderModal) {
+        reorderModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+    };
+
+    window.closeCategoryReorderModal = function () {
+      if (reorderModal) reorderModal.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+    window.cancelReorderMode = window.closeCategoryReorderModal;
+
+    if (reorderModal) {
+      reorderModal.addEventListener('click', (e) => {
+        if (e.target === reorderModal) closeCategoryReorderModal();
+      });
+    }
+
+    window.saveCategoryOrder = async function () {
+      setSavingState(true);
+      try {
+        const res = await fetch('/api/catalogue/fancy/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order: roWorkingOrder }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to save category order.');
+        const finalOrder = Array.isArray(data.order) ? data.order : roWorkingOrder.slice();
+        applyOrderToDOM(finalOrder);
+        roInitialOrder = finalOrder.slice();
+        closeCategoryReorderModal();
+        showToast('Category order saved — live for all visitors!', false);
+      } catch (err) {
+        showToast(err.message || 'Could not save order.', true);
+      } finally {
+        setSavingState(false);
+      }
+    };
+
+    window.resetCategoryOrder = async function () {
+      if (!confirm('Reset all categories back to the default order for all visitors?')) return;
+      setSavingState(true);
+      try {
+        const res = await fetch('/api/catalogue/fancy/order/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to reset category order.');
+        const finalOrder = Array.isArray(data.order) ? data.order : [];
+        if (finalOrder.length) {
+          applyOrderToDOM(finalOrder);
+          roInitialOrder = finalOrder.slice();
+        }
+        closeCategoryReorderModal();
+        showToast('Category order reset to default.', false);
+      } catch (err) {
+        showToast(err.message || 'Could not reset order.', true);
+      } finally {
+        setSavingState(false);
+      }
+    };
+
+    // Prevent accidental navigation & handle arrow buttons during reorder mode
+    grid.addEventListener('click', (e) => {
+      if (!reorderActive) return;
+      const movePrev = e.target.closest('.it-move-prev');
+      const moveNext = e.target.closest('.it-move-next');
+      if (movePrev || moveNext) {
+        e.preventDefault();
+        e.stopPropagation();
+        const card = e.target.closest('.it-card');
+        if (!card) return;
+        const cards = getCards();
+        const idx = cards.indexOf(card);
+        if (movePrev && idx > 0) {
+          grid.insertBefore(card, cards[idx - 1]);
+          refreshBadgesAndButtons();
+        } else if (moveNext && idx < cards.length - 1) {
+          grid.insertBefore(cards[idx + 1], card);
+          refreshBadgesAndButtons();
+        }
+        return;
+      }
+      if (e.target.closest('.it-card')) {
+        e.preventDefault();
+      }
+    });
+
+    // HTML5 Drag & Drop reordering
+    grid.addEventListener('dragstart', (e) => {
+      if (!reorderActive) return;
+      const card = e.target.closest('.it-card');
+      if (!card) return;
+      draggedCard = card;
+      card.classList.add('is-dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', card.dataset.category || '');
+      }
+    });
+
+    grid.addEventListener('dragover', (e) => {
+      if (!reorderActive || !draggedCard) return;
+      const target = e.target.closest('.it-card');
+      if (!target || target === draggedCard) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      getCards().forEach(c => c.classList.toggle('is-drag-over', c === target));
+    });
+
+    grid.addEventListener('dragleave', (e) => {
+      const target = e.target.closest('.it-card');
+      if (target && !target.contains(e.relatedTarget)) {
+        target.classList.remove('is-drag-over');
+      }
+    });
+
+    grid.addEventListener('drop', (e) => {
+      if (!reorderActive || !draggedCard) return;
+      const target = e.target.closest('.it-card');
+      if (!target || target === draggedCard) return;
+      e.preventDefault();
+      const cards = getCards();
+      const fromIdx = cards.indexOf(draggedCard);
+      const toIdx = cards.indexOf(target);
+      if (fromIdx < toIdx) {
+        grid.insertBefore(draggedCard, target.nextSibling);
+      } else {
+        grid.insertBefore(draggedCard, target);
+      }
+      target.classList.remove('is-drag-over');
+      refreshBadgesAndButtons();
+    });
+
+    grid.addEventListener('dragend', () => {
+      if (draggedCard) draggedCard.classList.remove('is-dragging');
+      draggedCard = null;
+      getCards().forEach(c => c.classList.remove('is-drag-over'));
+    });
+
+    // ── Add Category & Upload Photos Admin Modals ──
+    const addCatModal = document.getElementById('it-add-cat-modal');
+    const addCatForm = document.getElementById('it-add-cat-form');
+    const catDropzone = document.getElementById('it-cat-dropzone');
+    const catIconInput = document.getElementById('it-cat-icon-input');
+    const catPreviewRow = document.getElementById('it-cat-preview-row');
+    const catPreviewImg = document.getElementById('it-cat-preview-img');
+    const catPreviewName = document.getElementById('it-cat-preview-name');
+    const catPreviewSize = document.getElementById('it-cat-preview-size');
+    const catError = document.getElementById('it-cat-error');
+    const catResults = document.getElementById('it-cat-results');
+    const catSubmit = document.getElementById('it-cat-submit');
+
+    const editCatModal = document.getElementById('it-edit-cat-modal');
+    const editCatForm = document.getElementById('it-edit-cat-form');
+    const editCatTarget = document.getElementById('it-edit-cat-target');
+    const editCatIconImg = document.getElementById('it-edit-cat-icon-img');
+    const editCatCurName = document.getElementById('it-edit-cat-cur-name');
+    const editCatCurFolder = document.getElementById('it-edit-cat-cur-folder');
+    const editCatName = document.getElementById('it-edit-cat-name');
+    const editCatTag = document.getElementById('it-edit-cat-tag');
+    const editCatIcon = document.getElementById('it-edit-cat-icon');
+    const editCatError = document.getElementById('it-edit-cat-error');
+    const editCatSubmit = document.getElementById('it-edit-cat-submit');
+
+    const delCatModal = document.getElementById('it-del-cat-modal');
+    const delCatNameLbl = document.getElementById('it-del-cat-name-lbl');
+    const delCatHintName = document.getElementById('it-del-cat-hint-name');
+    const delCatInput = document.getElementById('it-del-cat-confirm-input');
+    const delCatError = document.getElementById('it-del-cat-error');
+    const delCatSubmit = document.getElementById('it-del-cat-submit');
+    let pendingDelCat = { name: '', folder: '', card: null };
+
+    function fmtKB(bytes) {
+      return (bytes / 1024).toFixed(1) + ' KB';
+    }
+
+    function wireDropzone(zone, input, onFiles) {
+      if (!zone || !input) return;
+      zone.addEventListener('click', () => input.click());
+      zone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          input.click();
+        }
+      });
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('dragover');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          input.files = e.dataTransfer.files;
+          onFiles(input.files);
+        }
+      });
+      input.addEventListener('change', () => onFiles(input.files));
+    }
+
+    let previewObjectUrl = null;
+    wireDropzone(catDropzone, catIconInput, (files) => {
+      if (!files || !files.length) {
+        catPreviewRow.classList.remove('show');
+        return;
+      }
+      const f = files[0];
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = URL.createObjectURL(f);
+      catPreviewImg.src = previewObjectUrl;
+      catPreviewName.textContent = f.name;
+      catPreviewSize.textContent = fmtKB(f.size) + ' raw input';
+      catPreviewRow.classList.add('show');
+    });
+
+    window.openAddCategoryModal = function () {
+      if (reorderActive) cancelReorderMode();
+      catError.classList.remove('show');
+      catResults.classList.remove('show');
+      catResults.textContent = '';
+      addCatModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      document.getElementById('it-cat-name').focus();
+    };
+
+    window.closeAddCategoryModal = function () {
+      addCatModal.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    window.openEditCatFromCard = function (card) {
+      if (!card || reorderActive) return;
+      const catName = card.dataset.category || '';
+      const folder = card.dataset.folder || catName;
+      const tag = card.dataset.tag || 'fun';
+      const img = card.querySelector('.it-card-icon-ring img');
+      editCatError.classList.remove('show');
+      editCatTarget.value = folder;
+      editCatCurName.textContent = catName;
+      editCatCurFolder.textContent = 'Folder: ' + folder;
+      editCatName.value = catName;
+      editCatTag.value = ['divine', 'nature', 'culture', 'fun'].includes(tag) ? tag : 'fun';
+      editCatIcon.value = '';
+      if (img) editCatIconImg.src = img.src;
+      editCatModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.closeEditCatCardModal = function () {
+      editCatModal.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    window.openDeleteCatFromCard = function (card) {
+      if (!card || reorderActive) return;
+      const catName = card.dataset.category || '';
+      const folder = card.dataset.folder || catName;
+      pendingDelCat = { name: catName, folder: folder, card: card };
+      delCatError.classList.remove('show');
+      delCatNameLbl.textContent = '"' + catName + '"';
+      delCatHintName.textContent = catName;
+      delCatInput.value = '';
+      delCatInput.placeholder = catName;
+      delCatSubmit.disabled = true;
+      delCatModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => delCatInput.focus(), 50);
+    };
+
+    window.closeDeleteCatCardModal = function () {
+      delCatModal.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    [addCatModal, editCatModal, delCatModal].forEach(modal => {
+      if (!modal) return;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.remove('open');
+          document.body.style.overflow = '';
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (addCatModal && addCatModal.classList.contains('open')) closeAddCategoryModal();
+        if (editCatModal && editCatModal.classList.contains('open')) closeEditCatCardModal();
+        if (delCatModal && delCatModal.classList.contains('open')) closeDeleteCatCardModal();
+        if (reorderModal && reorderModal.classList.contains('open')) closeCategoryReorderModal();
+      }
+    });
+
+    function refreshCategoryCounts() {
+      const newCount = getCards().length;
+      const countEl = document.getElementById('it-count');
+      if (countEl) countEl.textContent = newCount + ' categor' + (newCount === 1 ? 'y' : 'ies');
+      const heroCountEl = document.getElementById('it-hero-cat-count');
+      if (heroCountEl) heroCountEl.textContent = String(newCount);
+      const emptyEl = document.getElementById('it-empty');
+      if (emptyEl) emptyEl.style.display = newCount === 0 ? 'flex' : 'none';
+    }
+
+    function appendCategoryCard(cat) {
+      const emptyEl = document.getElementById('it-empty');
+      const a = document.createElement('a');
+      a.href = cat.url || ('/catalogue/fancy/' + encodeURIComponent(cat.folder) + '/');
+      a.className = 'it-card';
+      a.dataset.name = cat.name.toLowerCase();
+      a.dataset.category = cat.name;
+      a.dataset.folder = cat.folder;
+      a.dataset.tag = cat.tag || 'fun';
+
+      if (typeof SERVER_CATEGORY_TAGS === 'object' && SERVER_CATEGORY_TAGS) {
+        SERVER_CATEGORY_TAGS[cat.name] = cat.tag || 'fun';
+      }
+
+      const totalNow = getCards().length + 1;
+      const posBadge = document.createElement('span');
+      posBadge.className = 'it-pos-badge';
+      posBadge.textContent = String(totalNow);
+      a.appendChild(posBadge);
+
+      const grip = document.createElement('span');
+      grip.className = 'it-drag-grip';
+      grip.title = 'Drag to reorder';
+      grip.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
+      a.appendChild(grip);
+
+      const acts = document.createElement('div');
+      acts.className = 'it-card-admin-acts';
+      const eb = document.createElement('button');
+      eb.type = 'button';
+      eb.className = 'it-card-act';
+      eb.title = 'Edit ' + cat.name;
+      eb.innerHTML = '<i class="fa-solid fa-pen"></i>';
+      eb.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openEditCatFromCard(a);
+      });
+      const db = document.createElement('button');
+      db.type = 'button';
+      db.className = 'it-card-act del';
+      db.title = 'Delete ' + cat.name;
+      db.innerHTML = '<i class="fa-solid fa-trash"></i>';
+      db.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openDeleteCatFromCard(a);
+      });
+      acts.appendChild(eb);
+      acts.appendChild(db);
+      a.appendChild(acts);
+
+      const ring = document.createElement('div');
+      ring.className = 'it-card-icon-ring';
+      const img = document.createElement('img');
+      img.src = cat.icon_url;
+      img.alt = cat.name;
+      img.width = 52;
+      img.height = 52;
+      img.decoding = 'async';
+      img.draggable = false;
+      ring.appendChild(img);
+      a.appendChild(ring);
+
+      const body = document.createElement('div');
+      body.className = 'it-card-body';
+
+      const title = document.createElement('div');
+      title.className = 'it-card-title';
+      title.textContent = cat.name;
+      body.appendChild(title);
+
+      const cta = document.createElement('span');
+      cta.className = 'it-card-cta';
+      cta.appendChild(document.createTextNode('View Collection '));
+      const arr = document.createElement('i');
+      arr.className = 'fa-solid fa-arrow-right';
+      cta.appendChild(arr);
+      body.appendChild(cta);
+
+      const moves = document.createElement('div');
+      moves.className = 'it-move-controls';
+      const prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = 'it-move-btn it-move-prev';
+      prev.title = 'Move earlier';
+      prev.innerHTML = '<i class="fa-solid fa-arrow-left"></i>';
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'it-move-btn it-move-next';
+      next.title = 'Move later';
+      next.innerHTML = '<i class="fa-solid fa-arrow-right"></i>';
+      moves.appendChild(prev);
+      moves.appendChild(next);
+      body.appendChild(moves);
+
+      a.appendChild(body);
+      grid.insertBefore(a, emptyEl || null);
+      refreshCategoryCounts();
+    }
+
+    if (addCatForm) {
+      addCatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        catError.classList.remove('show');
+        catResults.classList.remove('show');
+        catResults.textContent = '';
+
+        const origHtml = catSubmit.innerHTML;
+        catSubmit.disabled = true;
+        catSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing Icon...';
+
+        try {
+          const fd = new FormData(addCatForm);
+          const res = await fetch('/api/catalogue/fancy/categories', { method: 'POST', body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Could not create category.');
+          }
+          const cat = data.category;
+          appendCategoryCard(cat);
+
+          addCatForm.reset();
+          catPreviewRow.classList.remove('show');
+          closeAddCategoryModal();
+          showToast(data.message || ('Category "' + cat.name + '" added!'), false);
+        } catch (err) {
+          catError.textContent = err.message || 'Failed to create category.';
+          catError.classList.add('show');
+          showToast(err.message || 'Failed to create category.', true);
+        } finally {
+          catSubmit.disabled = false;
+          catSubmit.innerHTML = origHtml;
+        }
+      });
+    }
+
+    if (editCatForm) {
+      editCatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        editCatError.classList.remove('show');
+        const origHtml = editCatSubmit.innerHTML;
+        editCatSubmit.disabled = true;
+        editCatSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+        try {
+          const fd = new FormData(editCatForm);
+          const res = await fetch('/api/catalogue/fancy/categories/update', { method: 'POST', body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || 'Could not update category.');
+
+          const c = data.category;
+          const card = getCards().find(el => el.dataset.folder === c.old_folder || el.dataset.category === c.old_name);
+          if (card) {
+            card.href = c.url;
+            card.dataset.name = c.name.toLowerCase();
+            card.dataset.category = c.name;
+            card.dataset.folder = c.folder;
+            card.dataset.tag = c.tag || 'fun';
+            const titleEl = card.querySelector('.it-card-title');
+            if (titleEl) titleEl.textContent = c.name;
+            const imgEl = card.querySelector('.it-card-icon-ring img');
+            if (imgEl) {
+              imgEl.src = c.icon_url + (c.icon ? ('?v=' + Date.now()) : '');
+              imgEl.alt = c.name;
+            }
+          }
+          if (typeof SERVER_CATEGORY_TAGS === 'object' && SERVER_CATEGORY_TAGS) {
+            SERVER_CATEGORY_TAGS[c.name] = c.tag || 'fun';
+          }
+          closeEditCatCardModal();
+          showToast(data.message || 'Category updated!', false);
+        } catch (err) {
+          editCatError.textContent = err.message || 'Update failed.';
+          editCatError.classList.add('show');
+        } finally {
+          editCatSubmit.disabled = false;
+          editCatSubmit.innerHTML = origHtml;
+        }
+      });
+    }
+
+    if (delCatInput) {
+      delCatInput.addEventListener('input', () => {
+        delCatSubmit.disabled = delCatInput.value.trim().toLowerCase() !== pendingDelCat.name.trim().toLowerCase();
+      });
+    }
+
+    if (delCatSubmit) {
+      delCatSubmit.addEventListener('click', async () => {
+        delCatError.classList.remove('show');
+        const origHtml = delCatSubmit.innerHTML;
+        delCatSubmit.disabled = true;
+        delCatSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+        try {
+          const res = await fetch('/api/catalogue/fancy/categories/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              target: pendingDelCat.folder,
+              confirm_name: delCatInput.value.trim(),
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || 'Could not delete category.');
+
+          if (pendingDelCat.card) pendingDelCat.card.remove();
+          refreshCategoryCounts();
+          closeDeleteCatCardModal();
+          showToast(data.message || 'Category deleted.', false);
+        } catch (err) {
+          delCatError.textContent = err.message || 'Delete failed.';
+          delCatError.classList.add('show');
+          delCatSubmit.disabled = delCatInput.value.trim().toLowerCase() !== pendingDelCat.name.trim().toLowerCase();
+        } finally {
+          delCatSubmit.innerHTML = origHtml;
+        }
+      });
+    }
+  })();
+</script>
+{% endif %}
 
 {% endblock %}
